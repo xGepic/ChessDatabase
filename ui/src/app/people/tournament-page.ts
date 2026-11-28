@@ -1,0 +1,84 @@
+import { DecimalPipe } from '@angular/common';
+import { Component, inject, input } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, of, switchMap } from 'rxjs';
+import { Api, GameSummary, OwnerColour, Tournament, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { ScoreBar } from './score-bar';
+import { dateSpan, pointsLabel } from './tournament-labels';
+
+/** One tournament: the Owner's score in it and its Games in round order. */
+@Component({
+  selector: 'app-tournament-page',
+  imports: [RouterLink, ScoreBar, DecimalPipe],
+  template: `
+    @if (state(); as s) {
+      @if (s.tournament; as t) {
+        <section class="card list-card">
+          <header class="card-head">
+            <h1 data-testid="tournament-name">{{ t.name }}</h1>
+            <span class="hint mono">{{ dateSpan(t) }}</span>
+            <span class="spacer"></span>
+            <a routerLink="/tournaments">All tournaments</a>
+          </header>
+          <div class="head-to-head">
+            <span class="big-score mono" data-testid="tournament-score">{{ pointsLabel(t.score) }}</span>
+            <app-score-bar [score]="t.score" />
+            <span class="hint">{{ t.score.wins }} won · {{ t.score.draws }} drawn · {{ t.score.losses }} lost
+              @if (t.averageOpponentElo !== null) { · ⌀ Opponent {{ t.averageOpponentElo | number: '1.0-0' }} }</span>
+          </div>
+          <table class="game-table" data-testid="tournament-games">
+            <thead><tr><th>Round</th><th>Date</th><th>Opponent</th><th class="num">Elo</th><th>I played</th><th>Result</th><th>ECO</th></tr></thead>
+            <tbody>
+              @for (g of t.games; track g.id) {
+                <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
+                  <td class="mono">{{ g.round ?? '' }}</td>
+                  <td class="mono">{{ g.date ?? '' }}</td>
+                  <td><a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
+                  <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
+                  <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
+                  <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>
+                  <td class="mono" [title]="g.openingName ?? ''">{{ g.eco ?? '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else {
+        <p class="empty" role="alert">{{ s.error }}</p>
+      }
+    } @else {
+      <p class="empty">Loading…</p>
+    }
+  `,
+})
+export class TournamentPage {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+
+  /** Route parameter: the Event's id. */
+  readonly id = input.required<string>();
+
+  protected readonly state = toSignal(
+    toObservable(this.id).pipe(
+      switchMap((id) =>
+        this.api.tournament(Number(id)).pipe(
+          switchMap((tournament: Tournament) => of({ tournament, error: '' })),
+          catchError((e) => of({ tournament: null, error: problemMessage(e) })),
+        ),
+      ),
+    ),
+  );
+  protected readonly dateSpan = dateSpan;
+  protected readonly pointsLabel = pointsLabel;
+  protected readonly resultLabel = resultLabel;
+  protected readonly outcome = outcomeOf;
+
+  protected opponentElo(g: GameSummary): number | null {
+    return g.ownerColour === ('white' as OwnerColour) ? g.blackElo : g.whiteElo;
+  }
+
+  protected openGame(id: number) {
+    this.router.navigate(['/games', id]);
+  }
+}

@@ -25,7 +25,7 @@ export class NewGame {
   protected readonly date = signal(new Date().toISOString().slice(0, 10));
   protected readonly event = signal('');
   protected readonly round = signal('');
-  protected readonly searchEvents = (term: string) => this.api.searchEvents(term).pipe(map((l) => l.map((e) => e.name)));
+  protected readonly searchEvents = (term: string) => this.api.recentEvents(term).pipe(map((l) => l.map((e) => e.name)));
   protected readonly error = signal('');
   protected readonly saving = signal(false);
 

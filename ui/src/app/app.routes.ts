@@ -10,6 +10,8 @@ import { MasterGamePage } from './research/master-game';
 import { PlayersPage } from './people/players-page';
 import { DossierPage } from './people/dossier-page';
 import { OwnerStatisticsPage } from './people/owner-statistics-page';
+import { TournamentsPage } from './people/tournaments-page';
+import { TournamentPage } from './people/tournament-page';
 import { RepertoirePage } from './training/repertoire-page';
 import { DeviationsPage } from './training/deviations-page';
 import { TrainingPage } from './training/training-page';
@@ -30,6 +32,8 @@ export const routes: Routes = [
   { path: 'statistics', component: OwnerStatisticsPage, title: 'My statistics · Chess Database' },
   { path: 'players', component: PlayersPage, title: 'Players · Chess Database' },
   { path: 'players/:id', component: DossierPage, title: 'Dossier · Chess Database' },
+  { path: 'tournaments', component: TournamentsPage, title: 'Tournaments · Chess Database' },
+  { path: 'tournaments/:id', component: TournamentPage, title: 'Tournament · Chess Database' },
   { path: 'masters/:id', component: MasterGamePage, title: 'Master Game · Chess Database' },
   { path: 'search', component: PositionSearch, title: 'Position Search · Chess Database' },
   { path: 'settings', component: SettingsPage, title: 'Settings · Chess Database' },

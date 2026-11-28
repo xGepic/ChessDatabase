@@ -815,6 +815,33 @@ owhere\stockfish.exe");
     }
 
     [Fact]
+    public async Task Put_ticked_games_into_a_tournament_and_find_it_suggested_and_listed()
+    {
+        await _app.CreateGameAsync("e4", "e5");
+        await _app.CreateGameAsync("d4", "d5");
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByTestId("game-row")).ToHaveCountAsync(2);
+
+        await Page.GetByTestId("select-all").CheckAsync();
+        await Page.GetByTestId("set-event").ClickAsync();
+        await Page.GetByTestId("set-event-input").FillAsync("Smoke Open 2026");
+        await Page.GetByTestId("apply-event").ClickAsync();
+        await Expect(Page.GetByTestId("game-event")).ToHaveTextAsync(["Smoke Open 2026", "Smoke Open 2026"]);
+
+        await Page.GetByTestId("tab-tournaments").ClickAsync();
+        await Expect(Page.GetByTestId("tournament-row")).ToHaveCountAsync(1);
+        await Expect(Page.GetByTestId("tournament-points")).ToHaveTextAsync("2/2");
+        await Page.GetByTestId("tournament-row").ClickAsync();
+        await Expect(Page.GetByTestId("tournament-name")).ToHaveTextAsync("Smoke Open 2026");
+        await Expect(Page.GetByTestId("tournament-game")).ToHaveCountAsync(2);
+
+        // New Game suggests the tournament as soon as the Event field is focused.
+        await Page.GotoAsync($"{_app.BaseUrl}/games/new");
+        await Page.GetByTestId("new-event").FocusAsync();
+        await Expect(Page.Locator(".picker-list li")).ToHaveTextAsync(["Smoke Open 2026"]);
+    }
+
+    [Fact]
     public async Task The_material_balance_under_the_board_follows_the_move_shown()
     {
         var gameId = await _app.CreateGameAsync("e4", "d5", "exd5", "Qxd5");

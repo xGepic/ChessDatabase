@@ -20,7 +20,8 @@ public record GameSummaryDto(
     EventDto? Event,
     string? Eco,
     string? OpeningName,
-    bool Analysed);
+    bool Analysed,
+    string? Round = null);
 
 /// <summary>
 /// A Game with its move tree as a flat node list. <see cref="FirstMoves"/> are the children of the

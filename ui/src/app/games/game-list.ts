@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, combineLatest, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 import { Api, GameSummary, eloLabel, problemMessage, resultLabel } from '../api/api';
 import { AnalysisQueueService } from '../engine/analysis-queue';
+import { SuggestInput } from '../shared/suggest-input';
 
 /** The filter fields, as they appear in the URL and in the API's query parameters. */
 const FILTER_KEYS = ['opponentId', 'eventId', 'from', 'to', 'result', 'ownerColour'];
@@ -23,7 +24,7 @@ interface Column {
  */
 @Component({
   selector: 'app-game-list',
-  imports: [RouterLink],
+  imports: [RouterLink, SuggestInput],
   templateUrl: './game-list.html',
 })
 export class GameList {
@@ -97,7 +98,36 @@ export class GameList {
     this.reload.pipe(startWith(undefined), switchMap(() => this.api.searchPlayers(''))),
     { initialValue: [] },
   );
-  protected readonly events = toSignal(this.api.searchEvents(''), { initialValue: [] });
+  /** Reloaded with the list: setting a tournament can create an Event. */
+  protected readonly events = toSignal(
+    this.reload.pipe(startWith(undefined), switchMap(() => this.api.searchEvents(''))),
+    { initialValue: [] },
+  );
+  protected readonly searchEvents = (term: string) => this.api.recentEvents(term).pipe(map((l) => l.map((e) => e.name)));
+
+  /** "Set tournament…" is open; the name typed so far (empty takes the Games out of any). */
+  protected readonly settingEvent = signal(false);
+  protected readonly pendingEvent = signal('');
+
+  protected startSettingEvent() {
+    this.pendingEvent.set('');
+    this.settingEvent.set(true);
+  }
+
+  /** Puts the ticked Games into the tournament, then reloads the list. */
+  protected applyEvent() {
+    const ids = [...this.selected()];
+    if (!ids.length) return;
+    this.queueError.set('');
+    this.api.setEvent(ids, this.pendingEvent()).subscribe({
+      next: () => {
+        this.settingEvent.set(false);
+        this.selected.set(new Set());
+        this.reload.next();
+      },
+      error: (e) => this.queueError.set(problemMessage(e)),
+    });
+  }
 
   protected value(key: string): string {
     return this.params()[key] ?? '';

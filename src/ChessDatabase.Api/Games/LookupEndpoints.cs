@@ -12,9 +12,23 @@ public static class LookupEndpoints
 {
     public static void MapLookupEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/events", async (string? search, CollectionDbContext db) =>
-            EventsAndTags.Search(await db.Events.AsNoTracking().ToListAsync(), e => e.Name, search)
-                .Select(e => new EventDto(e.Id, e.Name)));
+        // recent=true: Events with Games, the most recently used first (for suggestions on an empty field).
+        app.MapGet("/api/events", async (string? search, bool? recent, CollectionDbContext db) =>
+        {
+            var events = await db.Events.AsNoTracking().ToListAsync();
+            if (recent != true) return EventsAndTags.Search(events, e => e.Name, search).Select(e => new EventDto(e.Id, e.Name));
+
+            var lastUsed = await db.Games.Where(g => g.EventId != null)
+                .GroupBy(g => g.EventId!.Value)
+                .Select(g => new { EventId = g.Key, Last = g.Max(x => x.Id) })
+                .ToDictionaryAsync(x => x.EventId, x => x.Last);
+            var term = search?.Trim() ?? "";
+            return events
+                .Where(e => lastUsed.ContainsKey(e.Id) && (term.Length == 0 || e.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)))
+                .OrderByDescending(e => lastUsed[e.Id])
+                .Take(20)
+                .Select(e => new EventDto(e.Id, e.Name));
+        });
 
         app.MapGet("/api/tags", async (string? search, CollectionDbContext db) =>
             EventsAndTags.Search(await db.Tags.AsNoTracking().ToListAsync(), t => t.Name, search)

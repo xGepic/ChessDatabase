@@ -33,7 +33,7 @@
 
     <label for="new-event">Event</label>
     <app-suggest-input inputId="new-event" testId="new-event" placeholder="Tournament or league (optional)"
-                       [value]="event()" [search]="searchEvents" (commit)="event.set($event)" />
+                       [value]="event()" [search]="searchEvents" [suggestOnFocus]="true" (commit)="event.set($event)" />
 
     <label for="new-round">Round</label>
     <input id="new-round" class="short" data-testid="new-round" placeholder="optional" [value]="round()"

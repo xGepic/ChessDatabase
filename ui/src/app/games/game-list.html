@@ -8,7 +8,15 @@
         <span class="confirm" role="alert">Delete {{ selectedLabel() }}? This can't be undone.</span>
         <button type="button" class="danger" data-testid="confirm-delete-selected" (click)="deleteSelected()">Delete</button>
         <button type="button" data-testid="keep-selected" (click)="confirmingDelete.set(false)">Keep</button>
+      } @else if (settingEvent()) {
+        <label class="set-event" for="set-event-input">Tournament for {{ selectedLabel() }}
+          <app-suggest-input inputId="set-event-input" testId="set-event-input" placeholder="Name, or empty for none"
+                             [search]="searchEvents" [suggestOnFocus]="true" (commit)="pendingEvent.set($event)" />
+        </label>
+        <button type="button" class="primary" data-testid="apply-event" (click)="applyEvent()">Set</button>
+        <button type="button" data-testid="cancel-event" (click)="settingEvent.set(false)">Cancel</button>
       } @else {
+        <button type="button" data-testid="set-event" (click)="startSettingEvent()">Set tournament…</button>
         <button type="button" data-testid="analyse-selected" (click)="analyseSelected(games() ?? [])">Analyse {{ selectedLabel() }}</button>
         <button type="button" class="danger" data-testid="delete-selected" (click)="confirmingDelete.set(true)">Delete {{ selectedLabel() }}</button>
       }

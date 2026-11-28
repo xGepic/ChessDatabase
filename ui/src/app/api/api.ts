@@ -25,6 +25,7 @@ export interface GameSummary {
   openingName: string | null;
   /** Has an Engine Assessment. */
   analysed: boolean;
+  round: string | null;
 }
 
 /** An Event or a Tag. */
@@ -472,6 +473,22 @@ export interface Dossier {
   games: GameSummary[];
 }
 
+/** An Event (tournament, league, match) with the Owner's figures in it. Dates may be partial. */
+export interface TournamentRow {
+  id: number;
+  name: string;
+  from: string | null;
+  to: string | null;
+  score: Score;
+  /** Over rated Opponents only. */
+  averageOpponentElo: number | null;
+}
+
+export interface Tournament extends TournamentRow {
+  /** In round order. */
+  games: GameSummary[];
+}
+
 /** The Owner's statistics over the Games the filters keep. */
 export interface OwnerStatistics {
   score: Score;
@@ -607,6 +624,21 @@ export class Api {
   // Autocomplete
   searchEvents(search: string): Observable<Named[]> {
     return this.http.get<Named[]>('/api/events', { params: { search } });
+  }
+  /** Events that have Games, the most recently used first: suggestions for the Event field. */
+  recentEvents(search: string): Observable<Named[]> {
+    return this.http.get<Named[]>('/api/events', { params: { search, recent: true } });
+  }
+  /** Every tournament (Event with Games), the latest first. */
+  tournaments(): Observable<TournamentRow[]> {
+    return this.http.get<TournamentRow[]>('/api/tournaments');
+  }
+  tournament(id: number): Observable<Tournament> {
+    return this.http.get<Tournament>(`/api/tournaments/${id}`);
+  }
+  /** Puts the Games into the Event of that name (created if new); an empty name takes them out of any Event. */
+  setEvent(gameIds: number[], event: string): Observable<{ updated: number; event: Named | null }> {
+    return this.http.put<{ updated: number; event: Named | null }>('/api/games/event', { gameIds, event });
   }
   searchSites(search: string): Observable<string[]> {
     return this.http.get<string[]>('/api/sites', { params: { search } });

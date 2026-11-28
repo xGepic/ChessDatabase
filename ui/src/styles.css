@@ -188,6 +188,12 @@ a.button { text-decoration: none; }
 .status { color: var(--good); margin-left: 8px; }
 .field-error { color: var(--danger); font-size: 12.5px; margin: 4px 0 0; }
 .confirm { color: var(--danger); font-weight: 600; }
+/* "Set tournament…" for the ticked Games, inline in the list header */
+.set-event { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--chalk-2); }
+.set-event app-suggest-input { width: 260px; }
+/* a result in a tournament's Game list, coloured from the Owner's side */
+.outcome[data-outcome="won"] { color: var(--good); }
+.outcome[data-outcome="lost"] { color: var(--danger); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .colour-dot {

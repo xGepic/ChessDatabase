@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { sameName } from './names';
 
 /**
- * A text field that suggests values used before (Events, Sites, Tags). The value is committed
+ * A text field that suggests values used before (Events, Tags). The value is committed
  * when the Owner picks a suggestion, presses Enter or leaves the field.
  */
 @Component({
@@ -19,6 +19,7 @@ import { sameName } from './names';
         [placeholder]="placeholder()"
         [value]="text()"
         (input)="onInput($any($event.target).value)"
+        (focus)="onFocus()"
         (keydown)="onKey($event)"
       />
       @if (open() && suggestions().length > 0) {
@@ -38,6 +39,8 @@ export class SuggestInput {
   readonly placeholder = input('');
   readonly value = input<string | null>(null);
   readonly search = input.required<(term: string) => Observable<string[]>>();
+  /** Suggest straight away on focus, and for an empty field too (the search then gets ""). */
+  readonly suggestOnFocus = input(false);
   /** Empty the field after each commit (for adding Tags one by one). */
   readonly clearOnCommit = input(false);
   readonly commit = output<string>();
@@ -61,13 +64,20 @@ export class SuggestInput {
     this.open.set(true);
     this.active.set(-1);
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      const term = value.trim();
-      if (!term) return this.suggestions.set([]);
-      this.search()(term).subscribe((list) =>
-        this.suggestions.set(list.filter((s) => !sameName(s, term)).slice(0, 8)),
-      );
-    }, 150);
+    this.timer = setTimeout(() => this.suggest(value), 150);
+  }
+
+  protected onFocus() {
+    if (!this.suggestOnFocus()) return;
+    this.open.set(true);
+    this.active.set(-1);
+    this.suggest(this.text());
+  }
+
+  private suggest(value: string) {
+    const term = value.trim();
+    if (!term && !this.suggestOnFocus()) return this.suggestions.set([]);
+    this.search()(term).subscribe((list) => this.suggestions.set(list.filter((s) => !sameName(s, term)).slice(0, 8)));
   }
 
   protected onKey(event: KeyboardEvent) {

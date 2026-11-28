@@ -46,7 +46,7 @@ const NOTES_DEBOUNCE_MS = 500;
 
         <label for="details-event">Event</label>
         <app-suggest-input inputId="details-event" testId="event-input" placeholder="Tournament or league"
-                           [value]="game().event?.name ?? null" [search]="searchEvents" (commit)="save({ event: $event })" />
+                           [value]="game().event?.name ?? null" [search]="searchEvents" [suggestOnFocus]="true" (commit)="save({ event: $event })" />
 
         <label for="details-date">Date</label>
         <input id="details-date" data-testid="date-input" [value]="game().date ?? ''" placeholder="YYYY, YYYY-MM or YYYY-MM-DD"
@@ -104,7 +104,7 @@ export class GameDetailsCard implements OnDestroy {
   protected readonly error = signal('');
   protected readonly confirmingDelete = signal(false);
 
-  protected readonly searchEvents = (term: string) => this.api.searchEvents(term).pipe(map((l) => l.map((e) => e.name)));
+  protected readonly searchEvents = (term: string) => this.api.recentEvents(term).pipe(map((l) => l.map((e) => e.name)));
   protected readonly searchTags = (term: string) => this.api.searchTags(term).pipe(map((l) => l.map((t) => t.name)));
 
   private readonly savedWhiteElo = computed(() => this.game().whiteElo);
