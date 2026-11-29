@@ -50,4 +50,8 @@
     <Exec Command="npm run build" WorkingDirectory="$(UiRoot)" />
   </Target>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\PgnSeed.cs" Link="Shared\PgnSeed.cs" />
+  </ItemGroup>
+
 </Project>

@@ -115,19 +115,14 @@ public class OpeningTreeTests
     }
 
     [Fact]
-    public async Task Imported_Games_are_in_the_tree()
+    public async Task Moves_loaded_from_pgn_are_in_the_tree()
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
         await client.SetOwnerNameAsync("Max Mustermann");
 
-        await client.ImportTextAsync("""
-            [White "Mustermann, Max"]
-            [Black "Huber, Thomas"]
-            [Result "1-0"]
-
-            1. e4 c5 (1... e5 2. Nf3) 2. Nf3 1-0
-            """);
+        var game = await client.CreateGameAsync();
+        await client.LoadPgnAsync(game.Id, "1. e4 c5 (1... e5 2. Nf3) 2. Nf3 1-0");
 
         var tree = await client.TreeAsync("e4");
         Assert.Equal(["c5"], tree.Moves.Select(m => m.San));
@@ -187,7 +182,7 @@ public class OpeningTreeTests
 
             1. e4 e5 1-0
             """));
-        Assert.Equal(55, (await client.ImportTextAsync(pgn, allowDuplicates: true)).Imported);
+        Assert.Equal(55, (await client.SeedPgnAsync(pgn)).Count);
 
         var tree = await client.TreeAsync();
         var search = (await client.GetFromJsonAsync<PositionSearchDto>(

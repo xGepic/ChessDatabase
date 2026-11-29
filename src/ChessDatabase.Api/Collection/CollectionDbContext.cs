@@ -12,7 +12,6 @@ public sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> op
     public DbSet<EventRecord> Events => Set<EventRecord>();
     public DbSet<TagRecord> Tags => Set<TagRecord>();
     public DbSet<SettingsRecord> Settings => Set<SettingsRecord>();
-    public DbSet<ImportReviewItemRecord> ImportReviewItems => Set<ImportReviewItemRecord>();
     public DbSet<EngineRecord> Engines => Set<EngineRecord>();
     public DbSet<EngineAssessmentRecord> EngineAssessments => Set<EngineAssessmentRecord>();
     public DbSet<PositionIndexRecord> PositionIndex => Set<PositionIndexRecord>();
@@ -412,19 +411,3 @@ public sealed class EngineAssessmentRecord
 
 /// <summary>The Engine's score (from the side to move, as UCI reports it) and best line (UCI).</summary>
 public sealed record StoredEvaluation(int? Cp, int? Mate, List<string> Line);
-
-/// <summary>
-/// A PGN entry held back from the Collection until the Owner resolves it: no side matched the Owner,
-/// the result was missing, or the Opponent only resembles an existing Player. Kept as its PGN text;
-/// it becomes a Game when resolved.
-/// </summary>
-public sealed class ImportReviewItemRecord
-{
-    public int Id { get; set; }
-    public string Pgn { get; set; } = "";
-    public string Reason { get; set; } = "";
-    public string? White { get; set; }
-    public string? Black { get; set; }
-    public string? Date { get; set; }
-    public DateTime CreatedAt { get; set; }
-}

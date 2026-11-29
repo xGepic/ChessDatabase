@@ -224,7 +224,7 @@ public class SmokeTests : IAsyncLifetime
     public async Task Filter_and_sort_the_game_list_then_export_what_is_shown()
     {
         await _app.SetOwnerNameAsync("Smoke Owner");
-        await _app.ImportAsync("""
+        await _app.SeedPgnAsync("""
             [Date "2025.01.10"]
             [White "Owner, Smoke"]
             [Black "Zeller, Zoe"]

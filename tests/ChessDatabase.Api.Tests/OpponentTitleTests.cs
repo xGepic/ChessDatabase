@@ -39,7 +39,7 @@ public class OpponentTitleTests
     }
 
     [Fact]
-    public async Task The_opponent_title_exports_on_the_opponent_side_and_imports_back()
+    public async Task The_opponent_title_exports_on_the_opponent_side()
     {
         using var source = new CollectionFactory();
         var sourceClient = source.CreateClient();
@@ -52,12 +52,5 @@ public class OpponentTitleTests
         var pgn = await sourceClient.GetStringAsync($"/api/games/{game.Id}/pgn");
         Assert.Contains("[WhiteTitle \"GM\"]", pgn);
         Assert.DoesNotContain("BlackTitle", pgn);
-
-        using var target = new CollectionFactory();
-        var targetClient = target.CreateClient();
-        await targetClient.SetOwnerNameAsync("Max Mustermann");
-        await targetClient.ImportTextAsync(pgn);
-        var imported = Assert.Single(await targetClient.ListGamesAsync());
-        Assert.Equal("GM", (await targetClient.GetGameAsync(imported.Id)).OpponentTitle);
     }
 }

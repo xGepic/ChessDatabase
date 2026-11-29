@@ -45,19 +45,14 @@ public static class TestApi
         (await client.PutAsJsonAsync($"/api/games/{game.Id}", body)).EnsureSuccessStatusCode();
     }
 
-    public static async Task<ImportSummaryDto> ImportTextAsync(this HttpClient client, string pgn, bool allowDuplicates = false)
-    {
-        var response = await client.PostAsJsonAsync("/api/import/text", new { pgn, allowDuplicates });
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ImportSummaryDto>())!;
-    }
+    /// <summary>Adds the Games of a PGN as the Owner would: details from the tags, then the moves loaded.</summary>
+    public static Task<List<int>> SeedPgnAsync(this HttpClient client, string pgn) =>
+        ChessDatabase.Tests.Shared.PgnSeed.AddAsync(client, pgn);
 
-    public static async Task<List<ReviewItemDto>> ReviewListAsync(this HttpClient client) =>
-        (await client.GetFromJsonAsync<List<ReviewItemDto>>("/api/import/review"))!;
-
-    public static async Task<GameDto> ResolveAsync(this HttpClient client, int itemId, object resolution)
+    /// <summary>Loads PGN moves into a Game without moves.</summary>
+    public static async Task<GameDto> LoadPgnAsync(this HttpClient client, int gameId, string pgn)
     {
-        var response = await client.PostAsJsonAsync($"/api/import/review/{itemId}/resolve", resolution);
+        var response = await client.PostAsJsonAsync($"/api/games/{gameId}/moves/pgn", new { pgn });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<GameDto>())!;
     }

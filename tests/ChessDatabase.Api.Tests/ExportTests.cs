@@ -53,7 +53,7 @@ public class ExportTests
     }
 
     [Fact]
-    public async Task Exported_pgn_reimports_into_an_empty_collection_unchanged()
+    public async Task Exported_pgn_loads_back_into_a_new_game_with_the_same_details_and_moves()
     {
         using var source = new CollectionFactory();
         var sourceClient = source.CreateClient();
@@ -63,9 +63,7 @@ public class ExportTests
         using var target = new CollectionFactory();
         var targetClient = target.CreateClient();
         await targetClient.SetOwnerNameAsync("Max Mustermann");
-        var summary = await targetClient.ImportTextAsync(pgn);
-
-        var copy = await targetClient.GetGameAsync(Assert.Single(summary.Games).GameId!.Value);
+        var copy = await targetClient.GetGameAsync(Assert.Single(await targetClient.SeedPgnAsync(pgn)));
         Assert.Equal(Details(original), Details(copy));
         Assert.Equal(Tree(original), Tree(copy));
     }
@@ -101,8 +99,8 @@ public class ExportTests
         using var target = new CollectionFactory();
         var targetClient = target.CreateClient();
         await targetClient.SetOwnerNameAsync("Max Mustermann");
-        var summary = await targetClient.ImportTextAsync(pgn);
-        Assert.Equal(2, summary.Imported);
+        Assert.Equal(2, (await targetClient.SeedPgnAsync(pgn)).Count);
+        Assert.Equal(["A", "B"], (await targetClient.ListGamesAsync()).Select(g => g.Opponent.Name).Order());
     }
 
     [Fact]

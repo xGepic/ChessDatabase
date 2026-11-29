@@ -4,7 +4,6 @@ using ChessDatabase.Api.Collection;
 using ChessDatabase.Api.Engines;
 using ChessDatabase.Api.Export;
 using ChessDatabase.Api.Games;
-using ChessDatabase.Api.Import;
 using ChessDatabase.Api.Openings;
 using ChessDatabase.Api.Players;
 using ChessDatabase.Api.Research;
@@ -30,7 +29,6 @@ public static class ChessDatabaseApp
         builder.Services.AddCollection();
         builder.Services.AddSingleton<OpeningClassifier>();
         builder.Services.AddScoped<GameMoves>();
-        builder.Services.AddScoped<PgnImporter>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<CollectionBackup>();
         builder.Services.AddHostedService<DailyBackups>();
@@ -86,8 +84,6 @@ public static class ChessDatabaseApp
         app.MapRepertoireTrainingEndpoints();
         app.MapMistakeTrainingEndpoints();
         app.MapLookupEndpoints();
-        app.MapImportEndpoints();
-        app.MapImportReviewEndpoints();
         app.MapBackupEndpoints();
         app.MapEngineEndpoints();
         app.MapAnalysisEndpoints();

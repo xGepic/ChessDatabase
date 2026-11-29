@@ -32,6 +32,26 @@ public class LoadPgnTests
     }
 
     [Fact]
+    public async Task Nested_variations_a_comment_before_the_first_move_and_both_symbol_forms_are_kept()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        var game = await client.CreateGameAsync();
+
+        var loaded = await client.LoadPgnAsync(game.Id,
+            "{A good game.} 1. e4 e5 2. Sf3 $1 Sc6 (2... d6 {Philidor} 3. d4 (3. Lc4)) 3. Lb5 a6!? 4. La4 Sf6 5. O-O Le7 1-0");
+
+        var main = loaded.MainLine();
+        Assert.Equal(["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7"], main.Select(n => n.San));
+        Assert.Equal("A good game.", main[0].CommentBefore);
+        Assert.Equal([1], main[2].Nags);
+        Assert.Equal([5], main[5].Nags);
+        var d6 = loaded.Node(loaded.Node(main[2].Id).Children[1]);
+        Assert.Equal(("d6", "Philidor"), (d6.San, d6.CommentAfter));
+        Assert.Equal(["d4", "Bc4"], d6.Children.Select(id => loaded.Node(id).San));
+    }
+
+    [Fact]
     public async Task Plain_movetext_without_tags_is_enough()
     {
         using var factory = new CollectionFactory();
@@ -48,6 +68,7 @@ public class LoadPgnTests
     [InlineData("1. e4 e5 *\n\n[White \"X\"]\n\n1. d4 *", "2 Games")]
     [InlineData("[FEN \"8/8/8/8/8/8/8/K6k w - - 0 1\"]\n\n1. Kb1 *", "custom starting position")]
     [InlineData("   ", "Paste")]
+    [InlineData("1. e4 {unterminated 1-0", "")]
     public async Task Pgn_that_cannot_become_this_games_moves_is_refused_and_nothing_changes(string pgn, string reason)
     {
         using var factory = new CollectionFactory();

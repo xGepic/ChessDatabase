@@ -32,8 +32,7 @@ public class GameListFilterTests
     {
         var client = factory.CreateClient();
         await client.SetOwnerNameAsync("Max Mustermann");
-        var summary = await client.ImportTextAsync(Seed.Replace("] [", "]\n["));
-        Assert.Equal(5, summary.Imported);
+        Assert.Equal(5, (await client.SeedPgnAsync(Seed.Replace("] [", "]\n["))).Count);
         return client;
     }
 

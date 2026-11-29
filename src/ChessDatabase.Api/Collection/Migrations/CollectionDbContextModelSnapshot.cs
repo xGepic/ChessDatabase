@@ -15,7 +15,7 @@ partial class CollectionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129101726_OpponentTitle";
+    public override string LastMigrationId => "20261129105031_RemoveImportReview";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -214,37 +214,6 @@ partial class CollectionDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OpponentId");
 
                 b.ToTable("Games");
-            });
-
-        modelBuilder.Entity("ChessDatabase.Api.Collection.ImportReviewItemRecord", b =>
-            {
-                b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("Black")
-                    .HasColumnType("TEXT");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Date")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Pgn")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Reason")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("White")
-                    .HasColumnType("TEXT");
-
-                b.HasKey("Id");
-
-                b.ToTable("ImportReviewItems");
             });
 
         modelBuilder.Entity("ChessDatabase.Api.Collection.MoveNodeRecord", b =>

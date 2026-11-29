@@ -27,4 +27,8 @@
     <ProjectReference Include="..\ChessDatabase.FakeEngine\ChessDatabase.FakeEngine.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\PgnSeed.cs" Link="Shared\PgnSeed.cs" />
+  </ItemGroup>
+
 </Project>
