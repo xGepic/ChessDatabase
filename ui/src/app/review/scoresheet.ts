@@ -89,7 +89,7 @@ export class Scoresheet {
   /** A Game (its result ends the sheet) or any other move tree, such as a Repertoire. */
   readonly game = input.required<MoveTreeView & { result?: GameResult }>();
   readonly currentId = input<number | null>(null);
-  /** Move Classifications from the Engine Assessment, by move. Shown as a coloured mark, never as a symbol. */
+  /** Move Classifications from the Engine Assessment, by move (good ones too). Shown as a coloured mark, never as a symbol. */
   readonly marks = input<ReadonlyMap<number, Classification>>(new Map());
   /** The Deviation: the move where the Game left the Owner's Repertoire. */
   readonly deviationId = input<number | null>(null);

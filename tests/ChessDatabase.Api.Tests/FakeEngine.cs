@@ -34,6 +34,13 @@ public sealed class FakeEngine : IDisposable
         return this;
     }
 
+    /// <summary>Canned output for a search of the position after the given moves restricted by "searchmoves" (the best other move).</summary>
+    public FakeEngine AnswerOthers(string[] moves, string bestmove, params string[] infos)
+    {
+        _positions[Key(moves) + " searchmoves"] = new { infos, bestmove };
+        return this;
+    }
+
     /// <summary>The arguments the engine is started with: its script, written now, and its log.</summary>
     public string Arguments()
     {

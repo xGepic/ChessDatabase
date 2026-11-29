@@ -15,6 +15,7 @@ import { Chessground } from '@lichess-org/chessground';
 import type { Api as BoardApi } from '@lichess-org/chessground/api';
 import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
+import { CLASSIFICATION_SYMBOLS, type Classification } from '../api/api';
 
 type Promotion = 'q' | 'r' | 'b' | 'n';
 
@@ -22,10 +23,8 @@ type Promotion = 'q' | 'r' | 'b' | 'n';
 export interface BoardBadge {
   /** The square, e.g. "f6". */
   square: string;
-  mark: 'inaccuracy' | 'mistake' | 'blunder';
+  mark: Classification;
 }
-
-const SYMBOLS: Record<BoardBadge['mark'], string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
 /**
  * The board. chess.js only offers instant feedback on which moves are possible; the backend
@@ -78,7 +77,7 @@ export class Board implements OnDestroy {
     const white = this.orientation() === 'white';
     const col = white ? file : 7 - file;
     const row = white ? 7 - rank : rank;
-    return [{ key: `${this.fen()}|${b.square}|${b.mark}`, mark: b.mark, symbol: SYMBOLS[b.mark], left: (col + 1) * 12.5, top: row * 12.5 }];
+    return [{ key: `${this.fen()}|${b.square}|${b.mark}`, mark: b.mark, symbol: CLASSIFICATION_SYMBOLS[b.mark], left: (col + 1) * 12.5, top: row * 12.5 }];
   });
 
   protected readonly promotionPieces: { role: Promotion; name: string }[] = [

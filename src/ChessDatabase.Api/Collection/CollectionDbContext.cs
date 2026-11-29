@@ -385,4 +385,11 @@ public sealed class EngineAssessmentRecord
 }
 
 /// <summary>The Engine's score (from the side to move, as UCI reports it) and best line (UCI).</summary>
-public sealed record StoredEvaluation(int? Cp, int? Mate, List<string> Line);
+/// <param name="Second">
+/// The score of the best other move, only where the Game's move was the Engine's (to recognise a
+/// Great Move); null where it wasn't looked for, as in Engine Assessments made before it was.
+/// </param>
+public sealed record StoredEvaluation(int? Cp, int? Mate, List<string> Line, StoredScore? Second = null);
+
+/// <summary>An Engine score from the side to move.</summary>
+public sealed record StoredScore(int? Cp, int? Mate);

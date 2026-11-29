@@ -26,10 +26,11 @@ public sealed record EngineAssessmentDto(
 /// <summary>Reading a Game's Engine Assessment the way the API shows it.</summary>
 public static class AssessmentQueries
 {
-    /// <summary>Classifications and Accuracy worked out from the stored evaluations. Book moves are never classified.</summary>
+    /// <summary>Move Classifications and Accuracy worked out from the stored evaluations. Book moves are never classified.</summary>
     public static GameAssessment Assess(EngineAssessmentRecord record) =>
         Assessor.Assess(
-            [.. record.Positions.Select(p => new PositionEvaluation(new EngineScore(p.Cp, p.Mate), p.Line))], record.MainLine,
+            [.. record.Positions.Select(p => new PositionEvaluation(
+                new EngineScore(p.Cp, p.Mate), p.Line, p.Second is { } s ? new EngineScore(s.Cp, s.Mate) : null))], record.MainLine,
             OpeningClassifier.BookMoves(Line.FromUci(record.MainLine).Positions.Skip(1)));
 
     /// <summary>

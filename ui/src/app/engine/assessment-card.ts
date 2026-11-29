@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { ANALYSIS_SECONDS, AnalysisQueue, Api, EngineAssessment, MistakeSide, OwnerColour, playedBy } from '../api/api';
+import { ANALYSIS_SECONDS, AnalysisQueue, Api, Classification, EngineAssessment, MistakeSide, OwnerColour, isGoodMove, playedBy } from '../api/api';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
@@ -52,12 +52,13 @@ import { numberedLine } from './scores';
                         (click)="goToPly.emit(m.ply)">
                   <span class="mark-dot"></span>
                   <span class="mono">{{ numberedLine(m.ply, [m.san]) }}</span>
-                  <span class="classified-kind">{{ m.classification }}</span>
-                  @if (m.bestSan) { <span class="classified-best">best <span class="mono" data-testid="best-move">{{ numberedLine(m.ply, [m.bestSan]) }}</span></span> }
+                  <span class="classified-kind">{{ kindLabel(m.classification!) }}</span>
+                  @if (m.bestSan && !isGoodMove(m.classification)) { <span class="classified-best">best <span class="mono" data-testid="best-move">{{ numberedLine(m.ply, [m.bestSan]) }}</span></span> }
                 </button>
                 <button type="button" class="copy-move" data-testid="copy-move" [disabled]="m.nodeId === null"
                         [attr.aria-label]="'Copy ' + numberedLine(m.ply, [m.san]) + ' into the Game'"
-                        title="Copy into the Game: the symbol and the Engine line as a Variation" (click)="copy.emit(m.ply)">Copy</button>
+                        [title]="isGoodMove(m.classification) ? 'Copy into the Game: the symbol' : 'Copy into the Game: the symbol and the Engine line as a Variation'"
+                        (click)="copy.emit(m.ply)">Copy</button>
               </li>
             }
           </ul>
@@ -65,9 +66,11 @@ import { numberedLine } from './scores';
           <p class="assessment-note" data-testid="no-classified">{{ side() === 'mine' ? 'You made' : 'Your Opponent made' }} no inaccuracies, mistakes or blunders.</p>
         }
         @if (selected(); as m) {
+          @if (!isGoodMove(m.classification)) {
           <div class="best-line" data-testid="best-line">
             <p>Instead of <span class="mono">{{ numberedLine(m.ply, [m.san]) }}</span>, the Engine plays <span class="mono">{{ numberedLine(m.ply, m.bestLineSan) }}</span></p>
           </div>
+          }
         }
         @if (copyMessage()) {
           <p class="assessment-note" role="status" data-testid="copy-status">{{ copyMessage() }}</p>
@@ -80,7 +83,8 @@ import { numberedLine } from './scores';
           {{ a.analysedAt | date: 'mediumDate' }}
         </p>
       } @else if (!running() && !waiting()) {
-        <p class="assessment-note">The Engine goes through every move of the main line and marks inaccuracies, mistakes and blunders.
+        <p class="assessment-note">The Engine goes through every move of the main line and marks inaccuracies, mistakes and blunders,
+          and great and brilliant moves.
           Your own Annotations stay untouched.</p>
       }
 
@@ -118,6 +122,11 @@ export class AssessmentCard {
   protected readonly defaultSeconds = signal(2);
   protected readonly seconds = ANALYSIS_SECONDS;
   protected readonly numberedLine = numberedLine;
+  protected readonly isGoodMove = isGoodMove;
+
+  protected kindLabel(c: Classification): string {
+    return c === 'great' ? 'great move' : c === 'brilliant' ? 'brilliant move' : c;
+  }
 
   constructor() {
     // The default time is the one set for Game Analysis in Settings.

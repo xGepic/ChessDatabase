@@ -10,7 +10,8 @@ public sealed record CopyResultDto(int Copied, GameDto Game);
 
 /// <summary>
 /// The only route from Engine Assessment to Annotations (ADR 0003): on the Owner's request, a
-/// classified move gets its symbol (?!, ?, ??) and the Engine's line becomes a Variation beside it.
+/// classified move gets its symbol (?!, ?, ??, or ! and !! for a great or brilliant move) and, for a
+/// move the Engine had something against, the Engine's line becomes a Variation beside it.
 /// A move symbol the Owner already set is kept, comments are never touched, and a line already in
 /// the Game is followed rather than added again.
 /// </summary>
@@ -45,7 +46,7 @@ public static class CopyAssessmentEndpoints
                 node.Nags = [SymbolFor(move.Classification!.Value), .. node.Nags];
                 changed = true;
             }
-            if (move.BestLineUci.Count > 0 && move.BestLineUci[0] != node.Uci)
+            if (!IsGood(move.Classification!.Value) && move.BestLineUci.Count > 0 && move.BestLineUci[0] != node.Uci)
                 changed |= (await edit.AddLineAsync(node.ParentId, [.. move.BestLineUci])).Changed;
             if (changed) copied++;
         }
@@ -57,6 +58,11 @@ public static class CopyAssessmentEndpoints
     {
         MoveClassification.Inaccuracy => Nags.Dubious,
         MoveClassification.Mistake => Nags.Mistake,
-        _ => Nags.Blunder,
+        MoveClassification.Blunder => Nags.Blunder,
+        MoveClassification.Great => Nags.Good,
+        _ => Nags.Brilliant,
     };
+
+    private static bool IsGood(MoveClassification classification) =>
+        classification is MoveClassification.Great or MoveClassification.Brilliant;
 }

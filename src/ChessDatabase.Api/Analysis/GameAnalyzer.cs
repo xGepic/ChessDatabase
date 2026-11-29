@@ -1,7 +1,9 @@
 using System.Threading.Channels;
+using ChessDatabase.Api.Assessment;
 using ChessDatabase.Api.Collection;
 using ChessDatabase.Api.Engines;
 using ChessDatabase.Api.Games;
+using ChessDatabase.Api.Openings;
 using ChessDatabase.Rules;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +12,8 @@ namespace ChessDatabase.Api.Analysis;
 /// <summary>
 /// Game Analysis of one Game: the Engine evaluates every position of the main line to a fixed depth,
 /// capped by the time per position (MultiPV 1), and the result replaces the Game's Engine Assessment.
+/// Where the Game's move was the Engine's and could be a Great Move, the Engine searches the position
+/// once more without that move, for the score of the best other one.
 /// The move tree is only read. Stockfish runs as several engines side by side, each taking the next
 /// position (see <see cref="Workers"/>).
 /// </summary>
@@ -52,6 +56,7 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
 
         var total = mainLine.Count + 1;
         var line = Line.FromUci(mainLine);
+        var book = OpeningClassifier.BookMoves(line.Positions.Skip(1));
         var positions = new StoredEvaluation[total];
         var engineName = definition.Name;
         var next = -1;
@@ -69,7 +74,15 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
                 engineName = engine.Name;
                 for (var ply = Interlocked.Increment(ref next); ply < total; ply = Interlocked.Increment(ref next))
                 {
-                    positions[ply] = await EvaluateAsync(engine, mainLine[..ply], line.Positions[ply], time, failed.Token);
+                    var evaluation = await EvaluateAsync(engine, mainLine[..ply], line.Positions[ply], time, failed.Token);
+                    if (ply < mainLine.Count && ply >= book && evaluation.Line is [var best, ..] && best == mainLine[ply]
+                        && Assessor.CouldBeGreat(line, ply))
+                    {
+                        var others = line.Positions[ply].LegalMoves().Select(m => m.ToUci()).Where(m => m != best).ToList();
+                        var second = await EvaluateAsync(engine, mainLine[..ply], line.Positions[ply], time, failed.Token, others);
+                        evaluation = evaluation with { Second = new StoredScore(second.Cp, second.Mate) };
+                    }
+                    positions[ply] = evaluation;
                     var count = Interlocked.Increment(ref done);
                     await reporting.WaitAsync(failed.Token);
                     try { await progress(count, total); } finally { reporting.Release(); }
@@ -168,8 +181,10 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
         return engine;
     }
 
+    /// <param name="searchMoves">Only these moves are searched (UCI "searchmoves"); null searches all.</param>
     private static async Task<StoredEvaluation> EvaluateAsync(
-        UciEngine engine, IReadOnlyList<string> moves, Position position, int msPerMove, CancellationToken cancellationToken)
+        UciEngine engine, IReadOnlyList<string> moves, Position position, int msPerMove, CancellationToken cancellationToken,
+        IReadOnlyList<string>? searchMoves = null)
     {
         // The rules settle positions without a legal move; the Engine isn't asked.
         if (position.LegalMoves().Count == 0)
@@ -177,7 +192,7 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
 
         engine.SetPosition(moves);
         // Depth bounds the work in clear positions; the time per position is the cap for hard ones.
-        engine.Send($"go depth {AnalysisDepth} movetime {msPerMove}");
+        engine.Send($"go depth {AnalysisDepth} movetime {msPerMove}" + (searchMoves is null ? "" : " searchmoves " + string.Join(' ', searchMoves)));
 
         UciInfo? best = null;
         string? bestmove = null;

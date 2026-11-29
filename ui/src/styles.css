@@ -32,6 +32,9 @@
   --mark-inaccuracy: #ecc65a;
   --mark-mistake: #e38a4c;
   --mark-blunder: #e85a3f;
+  /* good moves: the green of the palette, and a bluer teal for the rarer brilliant one */
+  --mark-great: #8fc29a;
+  --mark-brilliant: #5ec4bd;
   --danger: #e85a3f;
 
   --radius: 4px;
@@ -313,6 +316,8 @@ app-root:has(.analysis-strip) .review { --strip: 44px; }
 .move-badge[data-mark="inaccuracy"] { --mark: var(--mark-inaccuracy); }
 .move-badge[data-mark="mistake"] { --mark: var(--mark-mistake); }
 .move-badge[data-mark="blunder"] { --mark: var(--mark-blunder); }
+.move-badge[data-mark="great"] { --mark: var(--mark-great); }
+.move-badge[data-mark="brilliant"] { --mark: var(--mark-brilliant); }
 @keyframes badge-in { from { opacity: 0; scale: .4; } }
 @media (prefers-reduced-motion: reduce) { .move-badge { animation: none; } }
 /* the Lichess wood4 board (public/board, AGPLv3+, see the README there) */
@@ -427,6 +432,8 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .move[data-mark="inaccuracy"], .classified-move[data-mark="inaccuracy"], .graph-dot.inaccuracy { --mark: var(--mark-inaccuracy); }
 .move[data-mark="mistake"], .classified-move[data-mark="mistake"], .graph-dot.mistake { --mark: var(--mark-mistake); }
 .move[data-mark="blunder"], .classified-move[data-mark="blunder"], .graph-dot.blunder { --mark: var(--mark-blunder); }
+.move[data-mark="great"], .classified-move[data-mark="great"], .graph-dot.great { --mark: var(--mark-great); }
+.move[data-mark="brilliant"], .classified-move[data-mark="brilliant"], .graph-dot.brilliant { --mark: var(--mark-brilliant); }
 .mistake-side { margin: 4px 16px 8px; }
 .sheet-empty { color: var(--chalk-2); font-family: var(--ui-font); padding: 10px 16px; margin: 0; }
 .load-pgn { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px; }

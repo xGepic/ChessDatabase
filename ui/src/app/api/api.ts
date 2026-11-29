@@ -231,7 +231,18 @@ export interface AnalysisUpdate {
   lines: AnalysisLine[];
 }
 
-export type Classification = 'inaccuracy' | 'mistake' | 'blunder';
+/** Move Classification: what a move gave away, or that it was exceptionally good (great: the only good move; brilliant: a sound sacrifice). */
+export type Classification = 'inaccuracy' | 'mistake' | 'blunder' | 'great' | 'brilliant';
+
+/** Great and brilliant moves: nothing better to show, nothing to train. */
+export function isGoodMove(c: Classification | null | undefined): boolean {
+  return c === 'great' || c === 'brilliant';
+}
+
+/** The move symbol for a Move Classification, as Copy writes it into the Game. */
+export const CLASSIFICATION_SYMBOLS: Record<Classification, string> = {
+  inaccuracy: '?!', mistake: '?', blunder: '??', great: '!', brilliant: '!!',
+};
 
 /** A position's evaluation from White's side. mate 0: the side to move is checkmated. */
 export interface AssessedPosition {

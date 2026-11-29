@@ -13,7 +13,7 @@ using ChessDatabase.Rules;
 //   "options": ["Threads", "Hash", "MultiPV"],   // the UCI options it announces (this is the default)
 //   "quitOnIsReady": false,                // exit instead of answering "isready" (like Lc0 with a bad weights file)
 //   "positions": {
-//     "<FEN, first four fields>": {
+//     "<FEN, first four fields>[ searchmoves]": {     // " searchmoves": the answer to "go ... searchmoves ..."
 //       "infos": ["depth 1 multipv 1 score cp 20 pv e2e4 e7e5", ...],   // text after "info "
 //       "bestmove": "e2e4"
 //     }
@@ -21,6 +21,8 @@ using ChessDatabase.Rules;
 // }
 //
 // A position missing from the script gets "depth 1 multipv 1 score cp 0 pv <first legal move>".
+// A "go ... searchmoves" without its own answer gets the position's answer, with the first allowed
+// move as its line and best move (so the same score).
 // "go infinite" sends the infos and waits for "stop"; any other "go" answers at once.
 // With --log, every command received is appended to the file.
 
@@ -71,7 +73,8 @@ while (Console.ReadLine() is { } command)
             await StopSearchAsync();
             var infinite = words.Contains("infinite");
             search = new CancellationTokenSource();
-            var answer = script.AnswerFor(position);
+            var searchMovesAt = Array.IndexOf(words, "searchmoves");
+            var answer = script.AnswerFor(position, searchMovesAt < 0 ? null : words[(searchMovesAt + 1)..]);
             var token = search.Token;
             searchTask = Task.Run(() => SearchAsync(answer, infinite, token));
             if (!infinite) await searchTask;
@@ -144,9 +147,20 @@ sealed class Script
     public bool QuitOnIsReady { get; init; }
     public Dictionary<string, Answer> Positions { get; init; } = [];
 
-    public Answer AnswerFor(Position position)
+    public Answer AnswerFor(Position position, string[]? searchMoves = null)
     {
         var key = string.Join(' ', position.ToFen().Split(' ').Take(4));
+        if (searchMoves is { Length: > 0 })
+        {
+            if (Positions.TryGetValue(key + " searchmoves", out var restricted)) return restricted;
+            var full = AnswerFor(position);
+            var allowed = searchMoves[0];
+            return new Answer
+            {
+                Infos = [.. full.Infos.Select(i => i.Contains(" pv ") ? i[..(i.IndexOf(" pv ") + 4)] + allowed : i)],
+                Bestmove = allowed,
+            };
+        }
         if (Positions.TryGetValue(key, out var answer)) return answer;
         var moves = position.LegalMoves();
         if (moves.Count == 0)

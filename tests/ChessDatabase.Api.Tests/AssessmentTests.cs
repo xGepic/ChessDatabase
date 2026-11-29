@@ -121,6 +121,63 @@ public class AssessmentTests
         Assert.Equal(2.5, WinningChances.WhitePercent(mated.Score, Rules.Color.White), 1);
     }
 
+    [Theory]
+    [InlineData(-200, MoveClassification.Great)] // anything else would have been a mistake
+    [InlineData(-60, null)] // the next best move was only an inaccuracy worse
+    public void The_Engine_move_is_a_Great_Move_when_every_other_move_was_a_mistake(int othersCp, MoveClassification? expected)
+    {
+        var assessment = Assessor.Assess(
+            [Eval(30, "e2e4") with { Second = new EngineScore(othersCp, null) }, Eval(30, "e7e5", blackToMove: true)], ["e2e4"]);
+
+        Assert.Equal(expected, assessment.Moves[0].Classification);
+    }
+
+    [Fact]
+    public void A_recapture_or_a_checkmate_is_never_a_Great_Move()
+    {
+        // 1.e4 d5 2.exd5 Qxd5: taking back the pawn is obvious, however bad the alternatives.
+        var recapture = Rules.Line.FromUci(["e2e4", "d7d5", "e4d5", "d8d5"]);
+        Assert.True(Assessor.CouldBeGreat(recapture, 2)); // 2.exd5 starts the exchange
+        Assert.False(Assessor.CouldBeGreat(recapture, 3));
+        // 1.f3 e5 2.g4 Qh4#
+        Assert.False(Assessor.CouldBeGreat(Rules.Line.FromUci(["f2f3", "e7e5", "g2g4", "d8h4"]), 3));
+
+        var played = new[] { "e2e4", "d7d5", "e4d5", "d8d5" };
+        var evals = played.Select((m, i) => Eval(0, m, blackToMove: i % 2 == 1) with { Second = new EngineScore(-500, null) })
+            .Append(Eval(0, "b1c3")).ToList();
+        Assert.Equal([MoveClassification.Great, MoveClassification.Great, MoveClassification.Great, null],
+            Assessor.Assess(evals, played).Moves.Select(m => m.Classification));
+    }
+
+    /// <summary>1.e4 e5 2.Bc4 Nc6 3.Bxf7+: the bishop for a pawn, and the Engine's line takes it (3...Kxf7 4.Qh5+).</summary>
+    private static readonly string[] BishopSacrifice = ["e2e4", "e7e5", "f1c4", "b8c6", "c4f7"];
+
+    private static List<PositionEvaluation> SacrificeEvals(int whiteCp, params string[] lineAfter) =>
+    [
+        Eval(30, "e2e4"), Eval(30, "e7e5", blackToMove: true), Eval(30, "f1c4"), Eval(30, "b8c6", blackToMove: true),
+        Eval(whiteCp, "c4f7"),
+        new(new EngineScore(-whiteCp, null), lineAfter),
+    ];
+
+    [Fact]
+    public void A_sound_sacrifice_is_a_Brilliant_Move()
+    {
+        var assessment = Assessor.Assess(SacrificeEvals(50, "e8f7", "d1h5"), BishopSacrifice);
+
+        Assert.Equal(MoveClassification.Brilliant, assessment.Moves[4].Classification);
+    }
+
+    [Fact]
+    public void Material_won_back_at_once_or_a_sacrifice_in_a_won_position_is_not_Brilliant()
+    {
+        // The Engine's line declines the bishop: nothing is given up.
+        Assert.Null(Assessor.Assess(SacrificeEvals(50, "e8e7", "f7g8"), BishopSacrifice).Moves[4].Classification);
+        // Already completely winning (+8): a sacrifice there is no feat.
+        Assert.Null(Assessor.Assess(SacrificeEvals(800, "e8f7", "d1h5"), BishopSacrifice).Moves[4].Classification);
+        // Losing on with it (−3): unsound.
+        Assert.NotEqual(MoveClassification.Brilliant, Assessor.Assess(SacrificeEvals(-300, "e8f7", "d1h5"), BishopSacrifice).Moves[4].Classification);
+    }
+
     /// <summary>An evaluation as the Engine reports it: from the side to move.</summary>
     private static PositionEvaluation Eval(int whiteCp, string best, bool blackToMove = false) =>
         new(new EngineScore(blackToMove ? -whiteCp : whiteCp, null), [best]);

@@ -103,6 +103,39 @@ public class GameAnalysisTests
     }
 
     [Fact]
+    public async Task An_only_move_becomes_a_Great_Move_with_one_more_search_and_copies_as_a_good_move()
+    {
+        // 1.h4 a5 2.Rh3 Ra6 3.Re3: out of book; 3.Re3 is the Engine's move, and anything else drops to −3.
+        string[] moves = ["h2h4", "a7a5", "h1h3", "a8a6", "h3e3"];
+        Assert.True(ChessDatabase.Api.Openings.OpeningClassifier.BookMoves(ChessDatabase.Rules.Line.FromUci(moves).Positions.Skip(1)) < 4);
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        using var engine = new FakeEngine()
+            .Answer(moves[..4], "h3e3", "depth 20 multipv 1 score cp 30 pv h3e3 a6e6")
+            .AnswerOthers(moves[..4], "e2e4", "depth 20 multipv 1 score cp -300 pv e2e4 a6e6");
+        await client.UseAsync(engine, threads: 1);
+        await client.SetOwnerNameAsync("Max Mustermann");
+        var game = await client.PlayMainLineAsync((await client.CreateGameAsync()).Id, moves);
+
+        (await client.PostAsJsonAsync($"/api/games/{game.Id}/analysis", new { })).EnsureSuccessStatusCode();
+        var assessment = await client.WaitForAssessmentAsync(game.Id);
+
+        Assert.Equal("great", assessment.Moves[4].Classification);
+        // Only that position is searched again, without the Engine's move.
+        var restricted = Assert.Single(engine.Commands(), c => c.Contains("searchmoves"));
+        var searched = restricted[(restricted.IndexOf("searchmoves") + 12)..].Split(' ');
+        Assert.DoesNotContain("h3e3", searched);
+        Assert.Contains("e2e4", searched);
+        Assert.Equal(ChessDatabase.Rules.Line.FromUci(moves[..4]).End.LegalMoves().Count - 1, searched.Length);
+
+        // Copying writes "!" and no Variation: there is nothing better to show.
+        var copied = await client.CopyMoveAsync(game.Id, ply: 5);
+        var re3 = copied.MainLine()[4];
+        Assert.Equal([1], re3.Nags);
+        Assert.Single(copied.Node(re3.ParentId!.Value).Children);
+    }
+
+    [Fact]
     public async Task The_Engine_Assessment_is_kept_and_shown_again_without_reanalysis()
     {
         using var factory = new CollectionFactory();
