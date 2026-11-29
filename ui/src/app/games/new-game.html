@@ -11,8 +11,11 @@
 
     <label for="opponent">Opponent</label>
     <div class="title-and-name">
-      <input class="title" data-testid="opponent-title" aria-label="Opponent's title" placeholder="Title" maxlength="10"
-             [value]="opponentTitle()" (input)="opponentTitle.set($any($event.target).value)" />
+      <select class="title" data-testid="opponent-title" aria-label="Opponent's title"
+              (change)="opponentTitle.set($any($event.target).value)">
+        <option value="" [selected]="!opponentTitle()">–</option>
+        @for (t of titles; track t) { <option [value]="t" [selected]="opponentTitle() === t">{{ t }}</option> }
+      </select>
       <app-player-picker inputId="opponent" [player]="opponent()" (playerChange)="opponent.set($event)" />
     </div>
 

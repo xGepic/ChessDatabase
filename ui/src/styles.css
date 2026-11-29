@@ -236,7 +236,7 @@ th.num, .tree-table th.num { font-family: var(--ui-font); }
 .form-grid textarea { width: 100%; resize: vertical; }
 .title-and-name { display: flex; gap: 8px; }
 .title-and-name > app-player-picker { flex: 1; min-width: 0; }
-.form-grid .title-and-name input.title { width: 64px; flex: none; }
+.title-and-name select.title { width: 72px; flex: none; }
 .form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .backup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 

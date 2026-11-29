@@ -1,6 +1,6 @@
 import { Component, OnDestroy, computed, effect, inject, input, output, signal } from '@angular/core';
 import { map } from 'rxjs';
-import { Api, Game, GameDetails, OUTCOMES, Outcome, OwnerColour, Player, outcomeOf, problemMessage, resultFor } from '../api/api';
+import { Api, Game, GameDetails, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, Player, outcomeOf, problemMessage, resultFor } from '../api/api';
 import { PlayerPicker } from '../shared/player-picker';
 import { Icon } from '../shared/icon';
 import { SuggestInput } from '../shared/suggest-input';
@@ -27,8 +27,11 @@ const NOTES_DEBOUNCE_MS = 500;
 
         <label for="details-opponent">Opponent</label>
         <div class="title-and-name">
-          <input class="title" data-testid="details-opponent-title" aria-label="Opponent's title" placeholder="Title" maxlength="10"
-                 [value]="game().opponentTitle ?? ''" (change)="save({ opponentTitle: $any($event.target).value.trim() || null })" />
+          <select class="title" data-testid="details-opponent-title" aria-label="Opponent's title"
+                  (change)="save({ opponentTitle: $any($event.target).value || null })">
+            <option value="" [selected]="!game().opponentTitle">–</option>
+            @for (t of titles(); track t) { <option [value]="t" [selected]="game().opponentTitle === t">{{ t }}</option> }
+          </select>
           <app-player-picker inputId="details-opponent" [player]="game().opponent" (playerChange)="setOpponent($event)" />
         </div>
 
@@ -101,6 +104,11 @@ export class GameDetailsCard implements OnDestroy {
   readonly deleted = output<void>();
 
   protected readonly outcomes = OUTCOMES;
+  /** The usual titles, plus the Game's own when it is another one (e.g. WGM from an imported PGN). */
+  protected readonly titles = computed<string[]>(() => {
+    const own = this.game().opponentTitle;
+    return own && !(PLAYER_TITLES as readonly string[]).includes(own) ? [...PLAYER_TITLES, own] : [...PLAYER_TITLES];
+  });
   protected readonly outcome = computed(() => outcomeOf(this.game().result, this.game().ownerColour));
   protected readonly whiteElo = signal('');
   protected readonly blackElo = signal('');

@@ -30,6 +30,9 @@ export interface GameSummary {
   opponentTitle: string | null;
 }
 
+/** The titles offered for an Opponent. A Game may hold another one, e.g. from an imported PGN. */
+export const PLAYER_TITLES = ['CM', 'FM', 'IM', 'GM', 'AFM'] as const;
+
 /** An Event or a Tag. */
 export interface Named {
   id: number;

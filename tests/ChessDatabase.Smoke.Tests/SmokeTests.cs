@@ -37,7 +37,7 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("colour-white").ClickAsync();
         await Page.GetByTestId("opponent-input").FillAsync("Smoke Opponent");
         await Page.GetByTestId("opponent-create").ClickAsync();
-        await Page.GetByTestId("opponent-title").FillAsync("FM");
+        await Page.GetByTestId("opponent-title").SelectOptionAsync("FM");
         await Page.GetByTestId("owner-elo").FillAsync("1650");
         await Page.GetByTestId("opponent-elo").FillAsync("0");
         await Page.GetByTestId("result-won").ClickAsync();
