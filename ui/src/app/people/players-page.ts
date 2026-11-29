@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, startWith, switchMap } from 'rxjs';
 import { Api, PlayerRow } from '../api/api';
+import { dateLabel } from '../shared/dates';
 
 /** Every Player the Owner has played, with the Owner's score against them; each opens its Dossier. */
 @Component({
@@ -29,7 +30,7 @@ import { Api, PlayerRow } from '../api/api';
                   <td><a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
                   <td class="num">{{ p.score.games }}</td>
                   <td class="num mono">{{ p.score.games ? p.score.percent + '%' : '' }}</td>
-                  <td class="mono">{{ p.lastDate ?? '' }}</td>
+                  <td class="mono">{{ dateLabel(p.lastDate) }}</td>
                 </tr>
               }
             </tbody>
@@ -42,6 +43,7 @@ import { Api, PlayerRow } from '../api/api';
   `,
 })
 export class PlayersPage {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly search = new Subject<string>();

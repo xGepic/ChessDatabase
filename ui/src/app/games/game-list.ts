@@ -5,6 +5,7 @@ import { Subject, catchError, combineLatest, forkJoin, map, of, startWith, switc
 import { Api, GameSummary, eloLabel, problemMessage, resultLabel } from '../api/api';
 import { AnalysisQueueService } from '../engine/analysis-queue';
 import { SuggestInput } from '../shared/suggest-input';
+import { dateLabel } from '../shared/dates';
 
 /** The filter fields, as they appear in the URL and in the API's query parameters. */
 const FILTER_KEYS = ['opponentId', 'eventId', 'from', 'to', 'result', 'ownerColour'];
@@ -48,6 +49,7 @@ export class GameList {
   protected readonly confirmingDelete = signal(false);
 
   protected readonly eloLabel = eloLabel;
+  protected readonly dateLabel = dateLabel;
   protected readonly resultLabel = resultLabel;
   protected readonly columns: Column[] = [
     { key: 'date', label: 'Date' },

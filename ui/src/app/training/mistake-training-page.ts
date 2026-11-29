@@ -6,6 +6,7 @@ import { Board } from '../review/board';
 import { openGameAt } from '../shared/chess';
 import { TrainingNav } from './training-nav';
 import { TrainingSession } from './training-session';
+import { dateLabel } from '../shared/dates';
 
 /**
  * Mistake Training: positions from the Owner's analysed Games where the Owner made a mistake or
@@ -34,7 +35,7 @@ import { TrainingSession } from './training-session';
           @if (loading()) {
             <p class="hint">Loading…</p>
           } @else if (item(); as it) {
-            <p class="hint" data-testid="mistake-source">Your Game against {{ it.opponent }}{{ it.date ? ', ' + it.date : '' }}</p>
+            <p class="hint" data-testid="mistake-source">Your Game against {{ it.opponent }}{{ it.date ? ', ' + dateLabel(it.date) : '' }}</p>
             @if (answer(); as a) {
               @if (a.correct) {
                 <p class="training-verdict right" role="status" data-testid="mistake-verdict">Right: that keeps your position.</p>
@@ -66,6 +67,7 @@ import { TrainingSession } from './training-session';
   `,
 })
 export class MistakeTrainingPage extends TrainingSession<MistakeItem, MistakeAnswer> {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

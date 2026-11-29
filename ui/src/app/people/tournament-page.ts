@@ -6,6 +6,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { Api, GameSummary, OwnerColour, Tournament, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { ScoreBar } from './score-bar';
 import { dateSpan, pointsLabel } from './tournament-labels';
+import { dateLabel } from '../shared/dates';
 
 /** One tournament: the Owner's score in it and its Games in round order. */
 @Component({
@@ -33,7 +34,7 @@ import { dateSpan, pointsLabel } from './tournament-labels';
               @for (g of t.games; track g.id) {
                 <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ g.round ?? '' }}</td>
-                  <td class="mono">{{ g.date ?? '' }}</td>
+                  <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td><a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
                   <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
@@ -53,6 +54,7 @@ import { dateSpan, pointsLabel } from './tournament-labels';
   `,
 })
 export class TournamentPage {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

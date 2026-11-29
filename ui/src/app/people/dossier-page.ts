@@ -5,6 +5,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { Api, Dossier, problemMessage, resultLabel } from '../api/api';
 import { TimeChart, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
+import { dateLabel } from '../shared/dates';
 
 /**
  * A Player's Dossier: the Owner's head-to-head score, the Player's rating history (from the
@@ -69,7 +70,7 @@ import { ScoreBar } from './score-bar';
             <tbody>
               @for (g of d.games; track g.id) {
                 <tr tabindex="0" data-testid="dossier-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
-                  <td class="mono">{{ g.date ?? '' }}</td>
+                  <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td [class.owner]="g.ownerColour === 'white'">{{ g.white }}{{ g.whiteElo ? ' (' + g.whiteElo + ')' : '' }}</td>
                   <td [class.owner]="g.ownerColour === 'black'">{{ g.black }}{{ g.blackElo ? ' (' + g.blackElo + ')' : '' }}</td>
                   <td class="mono">{{ resultLabel(g.result) }}</td>
@@ -89,6 +90,7 @@ import { ScoreBar } from './score-bar';
   `,
 })
 export class DossierPage {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

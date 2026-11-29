@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { Api, BoardMove, Game, MasterGameRef, Masters, OpeningTree, PositionGame, problemMessage, resultLabel } from '../api/api';
+import { dateLabel } from '../shared/dates';
 
 /**
  * The Opening Tree for the board position, from the Owner's Games: every move played from here
@@ -119,7 +120,7 @@ import { Api, BoardMove, Game, MasterGameRef, Masters, OpeningTree, PositionGame
               <li>
                 <button type="button" class="position-game" data-testid="tree-game" (click)="openGame.emit(p)"
                         [class.current]="p.game.id === game().id">
-                  <span class="mono">{{ p.game.date ?? '' }}</span>
+                  <span class="mono">{{ dateLabel(p.game.date) }}</span>
                   <span>{{ p.game.white }} – {{ p.game.black }}</span>
                   <span class="mono">{{ resultLabel(p.game.result) }}</span>
                   <span class="hint">move {{ p.moveNumber }}</span>
@@ -140,6 +141,7 @@ import { Api, BoardMove, Game, MasterGameRef, Masters, OpeningTree, PositionGame
   `,
 })
 export class OpeningTreePanel {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
 
   /** The position on the board. */

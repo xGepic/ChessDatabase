@@ -1,9 +1,10 @@
+import { dateLabel } from '../shared/dates';
 import { Score } from '../api/api';
 
-/** "2026-05-14 – 2026-05-18", one date when they match, "" when no Game is dated. */
+/** "14.05.2026 – 18.05.2026", one date when they match, "" when no Game is dated. */
 export function dateSpan(t: { from: string | null; to: string | null }): string {
   if (!t.from || !t.to) return '';
-  return t.from === t.to ? t.from : `${t.from} – ${t.to}`;
+  return t.from === t.to ? dateLabel(t.from) : `${dateLabel(t.from)} – ${dateLabel(t.to)}`;
 }
 
 /** Points as a tournament crosstable shows them: "4½/7". */

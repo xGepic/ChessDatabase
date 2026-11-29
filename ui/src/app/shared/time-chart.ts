@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { AccuracyPoint, RatingPoint } from '../api/api';
+import { dateLabel } from './dates';
 
 /** A value at a (possibly partial) date: "2024", "2024-03" or "2024-03-05". */
 export interface TimePoint {
@@ -62,7 +63,7 @@ function timeOf(date: string): number {
         </svg>
         @if (hover(); as h) {
           <div class="chart-tooltip" role="status" [style.left.%]="(h.x / width) * 100" [style.top.%]="(h.y / height) * 100">
-            <span class="mono">{{ h.date }}</span> · <strong class="mono">{{ format(h.value) }}</strong>
+            <span class="mono">{{ dateLabel(h.date) }}</span> · <strong class="mono">{{ format(h.value) }}</strong>
           </div>
         }
       </div>
@@ -72,7 +73,7 @@ function timeOf(date: string): number {
           <thead><tr><th>Date</th><th class="num">{{ valueName() }}</th></tr></thead>
           <tbody>
             @for (p of points(); track $index) {
-              <tr><td class="mono">{{ p.date }}</td><td class="num mono">{{ format(p.value) }}</td></tr>
+              <tr><td class="mono">{{ dateLabel(p.date) }}</td><td class="num mono">{{ format(p.value) }}</td></tr>
             }
           </tbody>
         </table>
@@ -81,6 +82,7 @@ function timeOf(date: string): number {
   `,
 })
 export class TimeChart implements OnDestroy {
+  protected readonly dateLabel = dateLabel;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private resize: ResizeObserver | undefined;
   /** Drawn at the width it is shown at, so text keeps its size in any card. */
@@ -163,10 +165,10 @@ export class TimeChart implements OnDestroy {
     const first = placed[0];
     const last = placed[placed.length - 1];
     return first.date === last.date
-      ? [{ label: first.date, x: first.x, anchor: 'middle' }]
+      ? [{ label: dateLabel(first.date), x: first.x, anchor: 'middle' }]
       : [
-          { label: first.date, x: first.x, anchor: 'start' },
-          { label: last.date, x: last.x, anchor: 'end' },
+          { label: dateLabel(first.date), x: first.x, anchor: 'start' },
+          { label: dateLabel(last.date), x: last.x, anchor: 'end' },
         ];
   });
 

@@ -6,6 +6,7 @@ import { Api, MasterGame, problemMessage } from '../api/api';
 import { Board } from '../review/board';
 import { Icon } from '../shared/icon';
 import { INITIAL_FEN } from '../shared/chess';
+import { dateLabel } from '../shared/dates';
 
 /**
  * A Master Game from Lichess, replayed read-only. It is not a Game: it is never stored in the
@@ -75,7 +76,7 @@ export class MasterGamePage {
   protected readonly lastMove = computed(() => this.current()?.uci ?? null);
   protected readonly meta = computed(() => {
     const g = this.game();
-    return g ? [g.event, g.site, g.date].filter((x) => !!x).join(' · ') : '';
+    return g ? [g.event, g.site, dateLabel(g.date)].filter((x) => !!x).join(' · ') : '';
   });
 
   constructor() {

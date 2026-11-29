@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, OwnerDeviation, problemMessage } from '../api/api';
 import { numberedChoices, numberedLine } from '../engine/scores';
 import { openGameAt } from '../shared/chess';
+import { dateLabel } from '../shared/dates';
 
 /**
  * The Games where the Owner left their own Repertoire, with the move played and the move the
@@ -39,7 +40,7 @@ import { openGameAt } from '../shared/chess';
             <tbody>
               @for (d of list; track d.game.id) {
                 <tr tabindex="0" data-testid="deviation-row" (click)="open(d)" (keydown.enter)="open(d)">
-                  <td class="mono">{{ d.game.date ?? '' }}</td>
+                  <td class="mono">{{ dateLabel(d.game.date) }}</td>
                   <td>{{ d.game.opponent.name }}</td>
                   <td>{{ d.game.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="mono">{{ numbered(d.ply, d.san) }}</td>
@@ -58,6 +59,7 @@ import { openGameAt } from '../shared/chess';
   `,
 })
 export class DeviationsPage {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

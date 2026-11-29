@@ -4,6 +4,7 @@ import { Api, PositionGame, PositionSearchResult, problemMessage, resultLabel } 
 import { INITIAL_FEN, openGameAt } from '../shared/chess';
 import { PositionEditor } from './position-editor';
 import { TablebasePanel } from './tablebase-panel';
+import { dateLabel } from '../shared/dates';
 
 /**
  * Position Search: find every Game whose main line reached a position. The position comes from
@@ -41,7 +42,7 @@ import { TablebasePanel } from './tablebase-panel';
               <tbody>
                 @for (p of r; track p.game.id) {
                   <tr tabindex="0" data-testid="search-result" (click)="open(p)" (keydown.enter)="open(p)">
-                    <td class="mono">{{ p.game.date ?? '' }}</td>
+                    <td class="mono">{{ dateLabel(p.game.date) }}</td>
                     <td [class.owner]="p.game.ownerColour === 'white'">{{ p.game.white }}</td>
                     <td [class.owner]="p.game.ownerColour === 'black'">{{ p.game.black }}</td>
                     <td class="mono">{{ resultLabel(p.game.result) }}</td>
@@ -63,6 +64,7 @@ import { TablebasePanel } from './tablebase-panel';
   `,
 })
 export class PositionSearch implements OnInit {
+  protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

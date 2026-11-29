@@ -23,6 +23,7 @@ import { MaterialBalance } from './material-balance';
 import { Icon } from '../shared/icon';
 import { TreeAction, TreePort, TreeSession } from './tree-session';
 import { LoadPgn } from './load-pgn';
+import { dateLabel } from '../shared/dates';
 
 type SideTab = 'analysis' | 'tree' | 'details';
 
@@ -101,7 +102,7 @@ export class GameReview {
   /** Event · Round · Date, as far as known. */
   protected readonly meta = computed(() => {
     const g = this.game();
-    return g ? [g.event?.name, g.round ? `Round ${g.round}` : null, g.date].filter((x) => !!x).join(" · ") : "";
+    return g ? [g.event?.name, g.round ? `Round ${g.round}` : null, dateLabel(g.date)].filter((x) => !!x).join(" · ") : "";
   });
   /** Moves shown on from the Game's position without saving them (Opening Tree, board). */
   protected readonly explore = this.session.explore;

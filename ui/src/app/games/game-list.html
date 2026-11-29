@@ -99,7 +99,7 @@
                 <input type="checkbox" [attr.aria-label]="'Select ' + game.white + ' – ' + game.black" data-testid="select-game"
                        [checked]="isSelected(game.id)" (change)="toggle(game.id)" />
               </td>
-              <td class="mono" data-testid="game-date">{{ game.date ?? '' }}</td>
+              <td class="mono" data-testid="game-date">{{ dateLabel(game.date) }}</td>
               <td [class.owner]="game.ownerColour === 'white'">{{ game.white }}</td>
               <td class="num" [class.unrated]="!game.whiteElo">{{ eloLabel(game.whiteElo) }}</td>
               <td [class.owner]="game.ownerColour === 'black'">{{ game.black }}</td>
