@@ -299,6 +299,22 @@ app-root:has(.analysis-strip) .review { --strip: 44px; }
 }
 .board-with-bar .board-frame { padding: 0 0 26px 26px; background: none; border-radius: 0; }
 .board { width: 100%; aspect-ratio: 1; position: relative; }
+/* the Move Classification of the move on the board, on the corner of the square it went to */
+.board-area { position: relative; container-type: inline-size; }
+.move-badge {
+  position: absolute; z-index: 3; pointer-events: none;
+  width: 5.2cqw; height: 5.2cqw; transform: translate(-70%, -30%);
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--mark); color: var(--shell);
+  font: 800 2.7cqw/1 var(--ui-font); letter-spacing: -.06em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 0 1.5px rgba(34, 23, 15, .55);
+  animation: badge-in 180ms var(--ease-out) 120ms both;
+}
+.move-badge[data-mark="inaccuracy"] { --mark: var(--mark-inaccuracy); }
+.move-badge[data-mark="mistake"] { --mark: var(--mark-mistake); }
+.move-badge[data-mark="blunder"] { --mark: var(--mark-blunder); }
+@keyframes badge-in { from { opacity: 0; scale: .4; } }
+@media (prefers-reduced-motion: reduce) { .move-badge { animation: none; } }
 /* the Lichess wood4 board (public/board, AGPLv3+, see the README there) */
 .board cg-board {
   background: url('/board/wood4.jpg') 0 0 / cover;

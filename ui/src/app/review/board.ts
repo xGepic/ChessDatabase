@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  computed,
   viewChild,
 } from '@angular/core';
 import { Chessground } from '@lichess-org/chessground';
@@ -16,6 +17,15 @@ import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
 
 type Promotion = 'q' | 'r' | 'b' | 'n';
+
+/** A symbol drawn on a square's corner, e.g. the Move Classification of the move that landed there. */
+export interface BoardBadge {
+  /** The square, e.g. "f6". */
+  square: string;
+  mark: 'inaccuracy' | 'mistake' | 'blunder';
+}
+
+const SYMBOLS: Record<BoardBadge['mark'], string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
 /**
  * The board. chess.js only offers instant feedback on which moves are possible; the backend
@@ -26,7 +36,13 @@ type Promotion = 'q' | 'r' | 'b' | 'n';
   schemas: [NO_ERRORS_SCHEMA],
   template: `
     <div class="board-frame">
-      <div class="board" #board data-testid="board"></div>
+      <div class="board-area">
+        <div class="board" #board data-testid="board"></div>
+        @for (b of badges(); track b.key) {
+          <span class="move-badge" [attr.data-mark]="b.mark" [style.left.%]="b.left" [style.top.%]="b.top"
+                data-testid="move-badge" [attr.aria-label]="b.mark" role="img">{{ b.symbol }}</span>
+        }
+      </div>
       @if (pendingPromotion(); as p) {
         <div class="promotion cg-wrap" role="dialog" aria-label="Promote to">
           @for (piece of promotionPieces; track piece.role) {
@@ -49,7 +65,21 @@ export class Board implements OnDestroy {
   readonly viewOnly = input(false);
   /** A move to draw as an arrow, in UCI (the Engine's best move); null draws none. */
   readonly arrow = input<string | null>(null);
+  /** A symbol on the corner of a square (Chess.com style); null draws none. */
+  readonly badge = input<BoardBadge | null>(null);
   readonly move = output<string>();
+
+  /** The badge placed on the board's top-right corner of its square; keyed by position so it pops in again on every move. */
+  protected readonly badges = computed(() => {
+    const b = this.badge();
+    if (!b) return [];
+    const file = b.square.charCodeAt(0) - 97;
+    const rank = Number(b.square[1]) - 1;
+    const white = this.orientation() === 'white';
+    const col = white ? file : 7 - file;
+    const row = white ? 7 - rank : rank;
+    return [{ key: `${this.fen()}|${b.square}|${b.mark}`, mark: b.mark, symbol: SYMBOLS[b.mark], left: (col + 1) * 12.5, top: row * 12.5 }];
+  });
 
   protected readonly promotionPieces: { role: Promotion; name: string }[] = [
     { role: 'q', name: 'queen' },

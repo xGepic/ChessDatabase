@@ -14,7 +14,7 @@ import { TablebasePanel } from '../research/tablebase-panel';
 import { EnginePanel } from '../engine/engine-panel';
 import { EngineSession } from '../engine/engine-session';
 import { EvalBar } from '../engine/eval-bar';
-import { Board } from './board';
+import { Board, BoardBadge } from './board';
 import { ExportTools } from './export-tools';
 import { AnnotationCard } from './annotation-card';
 import { GameDetailsCard } from './game-details';
@@ -85,6 +85,15 @@ export class GameReview {
         .filter((m) => m.nodeId !== null && m.classification && playedBy(m.ply, this.mistakeSide(), ownerColour))
         .map((m) => [m.nodeId!, m.classification as Classification]),
     );
+  });
+
+  /** The Classification of the move on the board, shown on its square (not while exploring). */
+  protected readonly badge = computed<BoardBadge | null>(() => {
+    const id = this.currentId();
+    const last = this.lastMove();
+    if (id === null || !last || this.explore().length) return null;
+    const mark = this.marks().get(id);
+    return mark ? { square: last.slice(2, 4), mark } : null;
   });
 
   protected readonly nodes = this.session.nodes;

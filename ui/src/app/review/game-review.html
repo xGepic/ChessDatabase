@@ -3,7 +3,7 @@
     <div class="board-column">
       <div class="board-with-bar">
         <app-eval-bar [line]="engine.on() ? (engine.update()?.lines?.[0] ?? null) : null" [orientation]="orientation()" />
-        <app-board [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" [arrow]="engineArrow()"
+        <app-board [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" [arrow]="engineArrow()" [badge]="badge()"
                    (move)="onBoardMove($event)" />
       </div>
       <app-material-balance [fen]="fen()" />

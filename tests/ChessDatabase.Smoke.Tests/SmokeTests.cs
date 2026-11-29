@@ -403,6 +403,13 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("classified-move").ClickAsync();
         await Expect(Page.Locator("button.move.current")).ToHaveTextAsync("Nf6");
         await Expect(Page.GetByTestId("best-line")).ToContainTextAsync("3...g6 4.Qf3 Nf6");
+        // The board marks the blunder on the square it went to, and only while that move is shown.
+        await Expect(Page.GetByTestId("move-badge")).ToHaveTextAsync("??");
+        await Expect(Page.GetByTestId("move-badge")).ToHaveAttributeAsync("data-mark", "blunder");
+        await Page.Keyboard.PressAsync("ArrowRight");
+        await Expect(Page.GetByTestId("move-badge")).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("ArrowLeft");
+        await Expect(Page.GetByTestId("move-badge")).ToHaveCountAsync(1);
 
         // Clicking the start of the graph goes back to the starting position.
         var graph = await Page.GetByTestId("eval-graph").BoundingBoxAsync();
