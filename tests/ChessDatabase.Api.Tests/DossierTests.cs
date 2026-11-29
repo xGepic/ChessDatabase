@@ -105,16 +105,16 @@ public class DossierTests
     }
 
     [Fact]
-    public async Task FIDE_ID_and_club_can_be_recorded()
+    public async Task A_FIDE_ID_can_be_recorded()
     {
         using var factory = new CollectionFactory();
         var (client, huber, _) = await SeedAsync(factory);
 
-        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name = "Huber, Thomas", fideId = " 1601234 ", club = "SK Neustadt" });
+        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name = "Huber, Thomas", fideId = " 1601234 " });
 
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
         var player = (await client.DossierAsync(huber)).Player;
-        Assert.Equal(("1601234", "SK Neustadt"), (player.FideId, player.Club));
+        Assert.Equal("1601234", player.FideId);
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class DossierTests
         using var factory = new CollectionFactory();
         var (client, huber, _) = await SeedAsync(factory);
 
-        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name, fideId, club = "" });
+        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name, fideId });
 
         Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
         Assert.Contains($"\"{field}\"", await put.Content.ReadAsStringAsync());
@@ -144,7 +144,7 @@ public class DossierTests
 
 public sealed record ScoreDto(int Games, int Wins, int Draws, int Losses, double Percent);
 
-public sealed record PlayerDetailsDto(int Id, string Name, string? FideId, string? Club);
+public sealed record PlayerDetailsDto(int Id, string Name, string? FideId);
 
 public sealed record RatingPointDto(string Date, int Elo, int GameId);
 
@@ -153,7 +153,7 @@ public sealed record OpeningScoreDto(string? Eco, string? Name, ScoreDto Score);
 public sealed record DossierDto(
     PlayerDetailsDto Player, ScoreDto Score, List<RatingPointDto> RatingHistory, List<OpeningScoreDto> Openings, List<GameSummaryDto> Games);
 
-public sealed record PlayerRowDto(int Id, string Name, string? FideId, string? Club, ScoreDto Score, string? LastDate);
+public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate);
 
 public static class DossierTestExtensions
 {

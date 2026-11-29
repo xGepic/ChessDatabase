@@ -427,7 +427,6 @@ export interface PlayerDetails {
   id: number;
   name: string;
   fideId: string | null;
-  club: string | null;
 }
 
 /** A row of the Players list. lastDate: the newest dated Game against them. */
@@ -635,11 +634,11 @@ export class Api {
   dossier(playerId: number): Observable<Dossier> {
     return this.http.get<Dossier>(`/api/players/${playerId}/dossier`);
   }
-  updatePlayer(playerId: number, details: { name: string; fideId: string; club: string }): Observable<Player> {
+  updatePlayer(playerId: number, details: { name: string; fideId: string }): Observable<Player> {
     return this.http.put<Player>(`/api/players/${playerId}`, details);
   }
   /** Moves every Game of mergeId to keptId, which takes the given details; mergeId is removed. */
-  mergePlayers(keptId: number, merge: { mergeId: number; name: string; fideId: string; club: string }): Observable<Player> {
+  mergePlayers(keptId: number, merge: { mergeId: number; name: string; fideId: string }): Observable<Player> {
     return this.http.post<Player>(`/api/players/${keptId}/merge`, merge);
   }
 

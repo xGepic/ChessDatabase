@@ -12,9 +12,8 @@ public class MergePlayersTests
         var full = await client.CreatePlayerAsync("Huber, Thomas");
         var shortName = await client.CreatePlayerAsync("Huber T.");
         var other = await client.CreatePlayerAsync("Someone, Else");
-        await client.PutAsJsonAsync($"/api/players/{shortName.Id}", new { name = "Huber T.", fideId = "1601234", club = "" });
-        await client.PutAsJsonAsync($"/api/players/{full.Id}", new { name = "Huber, Thomas", fideId = "", club = "SK Neustadt" });
-        await GameAsync(client, full.Id, "1-0", "2024-01-10", 1850);
+        await client.PutAsJsonAsync($"/api/players/{shortName.Id}", new { name = "Huber T.", fideId = "1601234" });
+                await GameAsync(client, full.Id, "1-0", "2024-01-10", 1850);
         await GameAsync(client, shortName.Id, "0-1", "2024-03-05", 1900);
         await GameAsync(client, shortName.Id, "1/2-1/2", "2024-06-20", null);
         await GameAsync(client, other.Id, "1-0", "2024-02-01", null);
@@ -31,11 +30,11 @@ public class MergePlayersTests
         var (client, full, shortName, _) = await SeedAsync(factory);
 
         var response = await client.PostAsJsonAsync($"/api/players/{full}/merge",
-            new { mergeId = shortName, name = "Huber, Thomas", fideId = "1601234", club = "SK Neustadt" });
+            new { mergeId = shortName, name = "Huber, Thomas", fideId = "1601234" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var dossier = await client.DossierAsync(full);
-        Assert.Equal(new PlayerDetailsDto(full, "Huber, Thomas", "1601234", "SK Neustadt"), dossier.Player);
+        Assert.Equal(new PlayerDetailsDto(full, "Huber, Thomas", "1601234"), dossier.Player);
         Assert.Equal(new ScoreDto(3, 1, 1, 1, 50), dossier.Score);
         Assert.Equal([("2024-01-10", 1850), ("2024-03-05", 1900)], dossier.RatingHistory.Select(p => (p.Date, p.Elo)));
         Assert.Equal(3, dossier.Games.Count);

@@ -10,22 +10,19 @@ public sealed record CreatePlayerRequest(string? Name);
 
 /// <summary>The details the Owner records for a Player, as entered: trimmed and checked by <see cref="Validate"/>.</summary>
 /// <param name="FideId">Digits only; empty means none.</param>
-/// <param name="Club">Empty means none.</param>
-public sealed record PlayerDetails(string? Name, string? FideId, string? Club)
+public sealed record PlayerDetails(string? Name, string? FideId)
 {
     /// <summary>A 400 problem for invalid details, or null. The name may only be shared with the Players in <paramref name="self"/>.</summary>
     public IResult? Validate(IEnumerable<PlayerRecord> all, params int[] self)
     {
         var name = Name?.Trim() ?? "";
         var fideId = FideId?.Trim() ?? "";
-        var club = Club?.Trim() ?? "";
         var errors = new Dictionary<string, string[]>();
         if (name.Length == 0) errors["name"] = ["A Player needs a name."];
         else if (all.Any(p => !self.Contains(p.Id) && string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase)))
             errors["name"] = ["Another Player already has that name. To make them one, merge the two Players."];
         if (fideId.Length > 0 && (fideId.Length > PlayerRecord.MaxFideIdLength || !fideId.All(char.IsAsciiDigit)))
             errors["fideId"] = [$"A FIDE ID is up to {PlayerRecord.MaxFideIdLength} digits."];
-        if (club.Length > PlayerRecord.MaxClubLength) errors["club"] = [$"At most {PlayerRecord.MaxClubLength} characters."];
         return errors.Count > 0 ? Results.ValidationProblem(errors) : null;
     }
 
@@ -34,20 +31,19 @@ public sealed record PlayerDetails(string? Name, string? FideId, string? Club)
     {
         player.Name = Name!.Trim();
         player.FideId = FideId?.Trim() is { Length: > 0 } f ? f : null;
-        player.Club = Club?.Trim() is { Length: > 0 } c ? c : null;
     }
 }
 
 /// <param name="FideId">Digits only; empty removes it.</param>
-public sealed record UpdatePlayerRequest(string? Name, string? FideId, string? Club)
+public sealed record UpdatePlayerRequest(string? Name, string? FideId)
 {
-    public PlayerDetails Details => new(Name, FideId, Club);
+    public PlayerDetails Details => new(Name, FideId);
 }
 
-/// <summary>Merge <paramref name="MergeId"/> into the Player in the route, keeping these details (empty FIDE ID or club: none).</summary>
-public sealed record MergePlayersRequest(int MergeId, string? Name, string? FideId, string? Club)
+/// <summary>Merge <paramref name="MergeId"/> into the Player in the route, keeping these details (empty FIDE ID: none).</summary>
+public sealed record MergePlayersRequest(int MergeId, string? Name, string? FideId)
 {
-    public PlayerDetails Details => new(Name, FideId, Club);
+    public PlayerDetails Details => new(Name, FideId);
 }
 
 public static class PlayerEndpoints

@@ -630,7 +630,7 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Open_a_players_dossier_from_the_list_and_record_a_club()
+    public async Task Open_a_players_dossier_from_the_list_and_record_a_FIDE_ID()
     {
         var first = await _app.CreateGameAsync("e4", "e5");
         var second = await _app.CreateGameAsync("d4", "d5");
@@ -654,13 +654,12 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("dossier-game")).ToHaveCountAsync(2);
         await Expect(Page.Locator("[data-testid=time-chart] circle")).ToHaveCountAsync(2);
 
-        await Page.GetByTestId("player-club").FillAsync("SK Neustadt");
-        await Page.GetByTestId("player-club").PressAsync("Tab");
+        await Page.GetByTestId("player-fide").FillAsync("1601234");
+        await Page.GetByTestId("player-fide").PressAsync("Tab");
         await Expect(Page.GetByTestId("player-status")).ToHaveTextAsync("Saved");
 
         await Page.GetByTestId("tab-players").ClickAsync();
         await Expect(Page.GetByTestId("player-row")).ToHaveCountAsync(1);
-        await Expect(Page.GetByTestId("player-row")).ToContainTextAsync("SK Neustadt");
         await Page.GetByTestId("player-search").FillAsync("nobody");
         await Expect(Page.GetByTestId("player-row")).ToHaveCountAsync(0);
     }

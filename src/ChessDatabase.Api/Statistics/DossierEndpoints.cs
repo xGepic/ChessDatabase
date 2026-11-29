@@ -5,9 +5,9 @@ using Microsoft.EntityFrameworkCore;
 namespace ChessDatabase.Api.Statistics;
 
 /// <summary>A Player with the details the Owner recorded.</summary>
-public sealed record PlayerDetailsDto(int Id, string Name, string? FideId, string? Club)
+public sealed record PlayerDetailsDto(int Id, string Name, string? FideId)
 {
-    public static PlayerDetailsDto Of(PlayerRecord p) => new(p.Id, p.Name, p.FideId, p.Club);
+    public static PlayerDetailsDto Of(PlayerRecord p) => new(p.Id, p.Name, p.FideId);
 }
 
 /// <summary>A Player's Dossier: everything about the Owner's Games against them.</summary>
@@ -21,7 +21,7 @@ public sealed record DossierDto(
 
 /// <summary>A row of the Players list.</summary>
 /// <param name="LastDate">The date of the newest dated Game against them.</param>
-public sealed record PlayerRowDto(int Id, string Name, string? FideId, string? Club, ScoreDto Score, string? LastDate);
+public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate);
 
 public static class DossierEndpoints
 {
@@ -38,7 +38,7 @@ public static class DossierEndpoints
             var games = (await db.Games.AsNoTracking().Where(g => ids.Contains(g.OpponentId)).ToListAsync()).ToLookup(g => g.OpponentId);
             return players
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(p => new PlayerRowDto(p.Id, p.Name, p.FideId, p.Club, ScoreDto.Of(games[p.Id]),
+                .Select(p => new PlayerRowDto(p.Id, p.Name, p.FideId, ScoreDto.Of(games[p.Id]),
                     games[p.Id].Select(g => g.Date).Where(d => d is not null).Max(StringComparer.Ordinal)))
                 .ToList();
         });

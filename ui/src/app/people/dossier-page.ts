@@ -27,9 +27,7 @@ import { ScoreBar } from './score-bar';
           <div class="form-grid compact">
             <label for="player-fide">FIDE ID</label>
             <input id="player-fide" class="elo" data-testid="player-fide" inputmode="numeric" [value]="d.player.fideId ?? ''"
-                   (change)="saveDetails(fide.value, club.value)" #fide />
-            <label for="player-club">Club</label>
-            <input id="player-club" data-testid="player-club" [value]="d.player.club ?? ''" (change)="saveDetails(fide.value, club.value)" #club />
+                   (change)="saveDetails(fide.value)" #fide />
             <span></span>
             <p class="hint">@if (status()) { <span class="status" data-testid="player-status">{{ status() }}</span> }
               @if (d.player.fideId) { <a [href]="'https://ratings.fide.com/profile/' + d.player.fideId" target="_blank" rel="noopener">FIDE profile</a> }</p>
@@ -140,13 +138,13 @@ export class DossierPage {
     this.reload.next();
   }
 
-  protected saveDetails(fideId: string, club: string) {
+  protected saveDetails(fideId: string) {
     const d = this.dossier();
     if (!d) return;
-    this.api.updatePlayer(d.player.id, { name: d.player.name, fideId, club }).subscribe({
+    this.api.updatePlayer(d.player.id, { name: d.player.name, fideId }).subscribe({
       next: () => {
         this.status.set('Saved');
-        this.dossier.set({ ...d, player: { ...d.player, fideId: fideId.trim() || null, club: club.trim() || null } });
+        this.dossier.set({ ...d, player: { ...d.player, fideId: fideId.trim() || null } });
       },
       error: (e) => this.status.set(problemMessage(e)),
     });

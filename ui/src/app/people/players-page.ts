@@ -22,12 +22,11 @@ import { Api, PlayerRow } from '../api/api';
           <p class="empty">No Players found.</p>
         } @else {
           <table class="game-table">
-            <thead><tr><th>Name</th><th>Club</th><th class="num">Games</th><th class="num">My score</th><th>Last Game</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th class="num">Games</th><th class="num">My score</th><th>Last Game</th><th></th></tr></thead>
             <tbody>
               @for (p of list; track p.id) {
                 <tr tabindex="0" data-testid="player-row" (click)="open(p)" (keydown.enter)="open(p)">
                   <td><a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
-                  <td>{{ p.club ?? '' }}</td>
                   <td class="num">{{ p.score.games }}</td>
                   <td class="num mono">{{ p.score.games ? p.score.percent + '%' : '' }}</td>
                   <td class="mono">{{ p.lastDate ?? '' }}</td>

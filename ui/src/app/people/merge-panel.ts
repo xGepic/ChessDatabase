@@ -4,8 +4,8 @@ import { Subject, debounceTime, switchMap } from 'rxjs';
 import { Api, PlayerDetails, PlayerRow, problemMessage } from '../api/api';
 
 /**
- * Merges another Player into this one: the Owner picks the other Player, chooses which name,
- * FIDE ID and club to keep, and confirms. Nothing happens before the confirmation.
+ * Merges another Player into this one: the Owner picks the other Player, chooses which name
+ * and FIDE ID to keep, and confirms. Nothing happens before the confirmation.
  */
 @Component({
   selector: 'app-merge-panel',
@@ -20,7 +20,7 @@ import { Api, PlayerDetails, PlayerRow, problemMessage } from '../api/api';
           <ul class="merge-candidates">
             @for (p of candidates(); track p.id) {
               <li><button type="button" class="link-button" data-testid="merge-candidate" (click)="choose(p)">
-                {{ p.name }} <span class="hint">{{ p.score.games }} {{ p.score.games === 1 ? 'Game' : 'Games' }}{{ p.club ? ' · ' + p.club : '' }}</span>
+                {{ p.name }} <span class="hint">{{ p.score.games }} {{ p.score.games === 1 ? 'Game' : 'Games' }}</span>
               </button></li>
             }
           </ul>
@@ -40,14 +40,6 @@ import { Api, PlayerDetails, PlayerRow, problemMessage } from '../api/api';
             <div class="segmented" role="radiogroup" aria-label="FIDE ID to keep">
               @for (v of options('fideId'); track v) {
                 <button type="button" role="radio" [class.on]="fideId() === v" [attr.aria-checked]="fideId() === v" (click)="fideId.set(v)">{{ v || 'none' }}</button>
-              }
-            </div>
-          }
-          @if (options('club').length > 1) {
-            <span class="label">Club</span>
-            <div class="segmented" role="radiogroup" aria-label="Club to keep">
-              @for (v of options('club'); track v) {
-                <button type="button" role="radio" [class.on]="club() === v" [attr.aria-checked]="club() === v" (click)="club.set(v)">{{ v || 'none' }}</button>
               }
             </div>
           }
@@ -76,7 +68,6 @@ export class MergePanel {
   protected readonly other = signal<PlayerRow | null>(null);
   protected readonly name = signal('');
   protected readonly fideId = signal('');
-  protected readonly club = signal('');
   protected readonly error = signal('');
   protected readonly candidates = computed(() => this.found().filter((p) => p.id !== this.player().id).slice(0, 12));
 
@@ -91,12 +82,11 @@ export class MergePanel {
     this.other.set(other);
     this.name.set(kept.name);
     this.fideId.set(kept.fideId ?? other.fideId ?? '');
-    this.club.set(kept.club ?? other.club ?? '');
     this.error.set('');
   }
 
-  /** The distinct values of a detail across the two Players; for FIDE ID and club, "none" too when one has none. */
-  protected options(field: 'name' | 'fideId' | 'club'): string[] {
+  /** The distinct values of a detail across the two Players; for the FIDE ID, "none" too when one has none. */
+  protected options(field: 'name' | 'fideId'): string[] {
     const other = this.other();
     if (!other) return [];
     const values = [this.player()[field] ?? '', other[field] ?? ''];
@@ -106,7 +96,7 @@ export class MergePanel {
   protected merge() {
     const other = this.other();
     if (!other) return;
-    this.api.mergePlayers(this.player().id, { mergeId: other.id, name: this.name(), fideId: this.fideId(), club: this.club() }).subscribe({
+    this.api.mergePlayers(this.player().id, { mergeId: other.id, name: this.name(), fideId: this.fideId() }).subscribe({
       next: () => this.merged.emit(),
       error: (e) => this.error.set(problemMessage(e)),
     });

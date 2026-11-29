@@ -374,7 +374,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 - [x] A Players list with search links to each Dossier
 - [x] Head-to-head score, rating history chart, openings and the Games list are correct for a seeded Collection
 - [x] Unrated Games are left out of the rating history
-- [x] FIDE ID and club can be edited
+- [x] FIDE ID and club can be edited (club later removed)
 - [x] API tests cover the Dossier figures
 
 ---
