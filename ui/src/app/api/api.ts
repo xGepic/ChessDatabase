@@ -637,10 +637,6 @@ export class Api {
   updatePlayer(playerId: number, details: { name: string; fideId: string }): Observable<Player> {
     return this.http.put<Player>(`/api/players/${playerId}`, details);
   }
-  /** Moves every Game of mergeId to keptId, which takes the given details; mergeId is removed. */
-  mergePlayers(keptId: number, merge: { mergeId: number; name: string; fideId: string }): Observable<Player> {
-    return this.http.post<Player>(`/api/players/${keptId}/merge`, merge);
-  }
 
   // Research
   openingTree(fen: string): Observable<OpeningTree> {

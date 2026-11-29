@@ -76,7 +76,7 @@ Delivery happens in five phases. Each phase leaves the app usable:
 37. As the Owner, I want Games where one side matches my name or an Alias assigned to me automatically, so that most imports need no attention.
 38. As the Owner, I want Games where neither side matches me to go to a review list where I pick my side, so that nothing is assigned to me wrongly.
 39. As the Owner, I want imported Games without a result to go to the review list, so that every Game in my Collection is complete.
-40. As the Owner, I want Opponent names that closely match an existing Player (e.g. "Huber T." vs "Huber, Thomas") suggested as the same person, so that I can merge them with one click.
+40. As the Owner, I want Opponent names that closely match an existing Player (e.g. "Huber T." vs "Huber, Thomas") suggested as the same person, so that I can merge them with one click. (Later removed with merging.)
 41. As the Owner, I want Players never merged without my confirmation, so that two different people with similar names stay separate.
 42. As the Owner, I want imported Games that duplicate existing ones flagged, so that importing the same file twice doesn't double my Collection.
 43. As the Owner, I want a missing or zero Elo in PGN imported as unrated, so that imports follow the same rule as manual entry.
@@ -147,7 +147,7 @@ Delivery happens in five phases. Each phase leaves the app usable:
 84. As the Owner, I want to see which openings an Opponent played against me, so that I can prepare for our next Game.
 85. As the Owner, I want to list all my Games against a Player, so that I can review them before a rematch.
 86. As the Owner, I want to record a Player's FIDE ID, so that I can tell people apart and look them up.
-87. As the Owner, I want to merge two Players later, so that I can fix duplicates I missed during import.
+87. As the Owner, I want to merge two Players later, so that I can fix duplicates I missed during import. (Later removed: the New Game form picks existing Players from a dropdown.)
 88. As the Owner, I want my own Dossier with my score by colour and by opening, so that I know my strong and weak openings.
 89. As the Owner, I want my rating history charted from my Games, so that I see my progress.
 90. As the Owner, I want my average opponent rating, with unrated Opponents left out, so that my statistics aren't distorted.
@@ -202,13 +202,13 @@ Delivery happens in five phases. Each phase leaves the app usable:
 - **Move tree**: stored as nodes. Each node has a parent, its order among siblings (the first child is the main continuation), the move, a comment before and after, and NAGs. Promoting, deleting and inserting Variations are tree operations validated by Chess Rules.
 - **Position index**: one row per main-line position of each Game: position hash, Game, ply, and the move played from that position. Variations are excluded. This drives the Opening Tree (My games), Position Search and Deviation checks. It is rebuilt for a Game whenever its main line changes.
 - **Engine Assessment**: belongs to one Game. It records the engine name and version and the settings used, plus per-ply records: evaluation before and after, best move and line, and Move Classification, together with Accuracy per side. Re-running replaces it. It never writes into the move tree. Copying into the Game is an explicit operation that creates Annotations and Variations (ADR 0003).
-- **Player**: name, optional FIDE ID. Merging Players re-points their Games.
+- **Player**: name, optional FIDE ID.
 - **Settings**: Owner name, Aliases, engine definitions (path, options), Game Analysis time per move, backup folder.
 
 ### API shape (resource level)
 
 - Games: list with filter and sort, get, create, update metadata, delete; move tree operations (add move, which automatically creates a Variation when it differs from the existing continuation; promote; delete Variation; delete from here; set comment; set NAGs).
-- Players: list with search for autocomplete, create, update, merge. Events and Tags: list for autocomplete.
+- Players: list with search for autocomplete, create, update. Events and Tags: list for autocomplete.
 - Import: submit a PGN file or text; get the import result; resolve review-list items (choose the Owner's side, set the result, confirm or reject Player matches).
 - Analysis: queue Game Analysis for one or many Games; get the Engine Assessment; copy parts of an assessment into the Game. Hub: start, update and stop an Interactive Analysis session; receive info lines and Game Analysis progress.
 - Research, Statistics, Training and Export endpoints get added in their phases, following the same conventions.

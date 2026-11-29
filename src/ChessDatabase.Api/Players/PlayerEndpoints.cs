@@ -20,7 +20,7 @@ public sealed record PlayerDetails(string? Name, string? FideId)
         var errors = new Dictionary<string, string[]>();
         if (name.Length == 0) errors["name"] = ["A Player needs a name."];
         else if (all.Any(p => !self.Contains(p.Id) && string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase)))
-            errors["name"] = ["Another Player already has that name. To make them one, merge the two Players."];
+            errors["name"] = ["Another Player already has that name."];
         if (fideId.Length > 0 && (fideId.Length > PlayerRecord.MaxFideIdLength || !fideId.All(char.IsAsciiDigit)))
             errors["fideId"] = [$"A FIDE ID is up to {PlayerRecord.MaxFideIdLength} digits."];
         return errors.Count > 0 ? Results.ValidationProblem(errors) : null;
@@ -36,12 +36,6 @@ public sealed record PlayerDetails(string? Name, string? FideId)
 
 /// <param name="FideId">Digits only; empty removes it.</param>
 public sealed record UpdatePlayerRequest(string? Name, string? FideId)
-{
-    public PlayerDetails Details => new(Name, FideId);
-}
-
-/// <summary>Merge <paramref name="MergeId"/> into the Player in the route, keeping these details (empty FIDE ID: none).</summary>
-public sealed record MergePlayersRequest(int MergeId, string? Name, string? FideId)
 {
     public PlayerDetails Details => new(Name, FideId);
 }
@@ -90,27 +84,6 @@ public static class PlayerEndpoints
             body.Details.ApplyTo(player);
             await db.SaveChangesAsync();
             return Results.Ok(new PlayerDto(player.Id, player.Name));
-        });
-
-        // Two Player records that are really one person: the merged one's Games move to the kept one,
-        // which takes the chosen details; the merged one is deleted. All or nothing.
-        players.MapPost("/{id:int}/merge", async (int id, MergePlayersRequest body, CollectionDbContext db) =>
-        {
-            if (body.MergeId == id) return Invalid("mergeId", "Choose another Player to merge with.");
-            // Checked inside the transaction, so nothing can change the Players between the check and the merge.
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            var all = await db.Players.ToListAsync();
-            if (all.FirstOrDefault(p => p.Id == id) is not { } kept || all.FirstOrDefault(p => p.Id == body.MergeId) is not { } merged)
-                return Results.NotFound();
-            if (body.Details.Validate(all, id, merged.Id) is { } problem) return problem;
-
-            await db.Games.Where(g => g.OpponentId == merged.Id).ExecuteUpdateAsync(s => s.SetProperty(g => g.OpponentId, kept.Id));
-            db.Players.Remove(merged);
-            await db.SaveChangesAsync(); // the merged Player's name is free before the kept one may take it
-            body.Details.ApplyTo(kept);
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
-            return Results.Ok(new PlayerDto(kept.Id, kept.Name));
         });
     }
 }
