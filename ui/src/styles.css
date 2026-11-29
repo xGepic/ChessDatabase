@@ -690,13 +690,30 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .dossier > .card, .stats > .card { border-radius: 0; }
 .dossier > .card:nth-child(n + 3) { grid-column: 1 / -1; }
 .dossier-wide, .stats-wide { grid-column: 1 / -1; }
-.stats { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+/* two by two (Score and rating, Accuracy and Highlights), or all four in a row once there is room: never one left alone */
+.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1760px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .head-to-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 10px 16px 16px; }
 .head-to-head .hint { grid-column: 1 / -1; margin: 0; }
 .big-score { font-size: 30px; font-weight: 600; font-family: var(--num-font); letter-spacing: -.01em; }
 .score-rows { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px 12px; align-items: center; padding: 10px 16px; }
 .stat-tile { display: grid; gap: 2px; padding: 10px 16px 16px; }
 .stat-tile strong { font-size: 24px; font-weight: 600; font-family: var(--num-font); }
+/* Highlights: label on the left, the Game (or figure) on the right */
+.highlights { display: grid; gap: 0; margin: 0; padding: 4px 16px 12px; }
+.highlights > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 7px 0; }
+.highlights > div + div { border-top: 1px solid var(--rule); }
+.highlights dt { color: var(--chalk-2); font-size: 13px; }
+.highlights dd { margin: 0; display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.highlight-figure { font-size: 17px; font-weight: 700; color: var(--chalk); }
+.highlight-game {
+  display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%;
+  padding: 0; border: none; background: none; color: var(--chalk); font: inherit; text-align: left; cursor: pointer;
+}
+.highlight-game:hover .highlight-name { text-decoration: underline; text-underline-offset: 3px; }
+.highlight-game .player-title { margin-right: 0; align-self: center; }
+.highlight-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.highlight-elo { color: var(--chalk-2); }
 @media (max-width: 1100px) { .dossier { grid-template-columns: 1fr; } }
 
 /* time charts: one series, recessive axes */

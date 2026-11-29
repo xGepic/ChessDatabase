@@ -1,8 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { Api, OwnerStatistics, problemMessage } from '../api/api';
+import { Api, GameSummary, OwnerStatistics, Streak, problemMessage } from '../api/api';
+import { dateLabel } from '../shared/dates';
 import { TimeChart, accuracyPoints, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
 
@@ -10,11 +12,12 @@ const FILTERS = ['from', 'to'] as const;
 
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, rating history, average
- * opponent rating and Accuracy over time. One date range applies to every figure.
+ * opponent rating, Accuracy over time and the highlights (best win and draw, worst loss, biggest upset,
+ * best Accuracy, longest streaks). One date range applies to every figure.
  */
 @Component({
   selector: 'app-owner-statistics-page',
-  imports: [TimeChart, ScoreBar],
+  imports: [TimeChart, ScoreBar, NgTemplateOutlet],
   template: `
     <div class="stats">
       <section class="card stats-wide">
@@ -63,6 +66,62 @@ const FILTERS = ['from', 'to'] as const;
           </div>
         </section>
 
+        <section class="card" data-testid="stats-highlights">
+          <header class="card-head"><h2>Highlights</h2></header>
+          <dl class="highlights">
+            <div>
+              <dt>Best win</dt>
+              <dd>
+                @if (s.highlights.bestWin; as g) {
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-win' }" />
+                } @else { <span class="hint">No win against a rated Opponent.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Best draw</dt>
+              <dd>
+                @if (s.highlights.bestDraw; as g) {
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-draw' }" />
+                } @else { <span class="hint">No draw against a rated Opponent.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Worst loss</dt>
+              <dd>
+                @if (s.highlights.worstLoss; as g) {
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'worst-loss' }" />
+                } @else { <span class="hint">No loss against a rated Opponent.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Biggest upset</dt>
+              <dd>
+                @if (s.highlights.biggestUpset; as u) {
+                  <strong class="highlight-figure mono" data-testid="biggest-upset">+{{ u.eloGap }}</strong>
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: u.game, testid: 'biggest-upset-game' }" />
+                } @else { <span class="hint">No win against a higher-rated Opponent.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Best Accuracy</dt>
+              <dd>
+                @if (s.highlights.bestAccuracy; as a) {
+                  <strong class="highlight-figure mono" data-testid="best-accuracy">{{ a.accuracy.toFixed(1) }}%</strong>
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: a.game, testid: 'best-accuracy-game' }" />
+                } @else { <span class="hint">No analysed Games.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Winning streak</dt>
+              <dd><ng-container *ngTemplateOutlet="streak; context: { $implicit: s.highlights.longestWinningStreak, testid: 'winning-streak' }" /></dd>
+            </div>
+            <div>
+              <dt>Unbeaten streak</dt>
+              <dd><ng-container *ngTemplateOutlet="streak; context: { $implicit: s.highlights.longestUnbeatenStreak, testid: 'unbeaten-streak' }" /></dd>
+            </div>
+          </dl>
+        </section>
+
         <section class="card stats-wide">
           <header class="card-head"><h2>By opening</h2></header>
           <table class="game-table" data-testid="stats-openings">
@@ -86,6 +145,24 @@ const FILTERS = ['from', 'to'] as const;
         <p class="empty">Loading…</p>
       }
     </div>
+
+    <!-- A highlighted Game: the Opponent (with title and Elo) and the date; opens the Game. -->
+    <ng-template #gameLink let-g let-testid="testid">
+      <button type="button" class="highlight-game" [attr.data-testid]="testid" (click)="openGame(g.id)" title="Open the Game">
+        @if (g.opponentTitle) { <span class="player-title">{{ g.opponentTitle }}</span> }
+        <span class="highlight-name">{{ g.opponent.name }}</span>
+        @if (opponentElo(g); as elo) { <span class="mono highlight-elo">{{ elo }}</span> }
+        @if (g.date) { <span class="hint mono">{{ dateLabel(g.date) }}</span> }
+      </button>
+    </ng-template>
+
+    <ng-template #streak let-s let-testid="testid">
+      @if (s) {
+        <strong class="highlight-figure mono" [attr.data-testid]="testid">{{ s.games }}</strong>
+        <span>{{ s.games === 1 ? 'Game' : 'Games' }}</span>
+        <span class="hint mono">{{ streakDates(s) }}</span>
+      } @else { <span class="hint">None yet.</span> }
+    </ng-template>
   `,
 })
 export class OwnerStatisticsPage {
@@ -129,6 +206,17 @@ export class OwnerStatisticsPage {
 
   protected clear() {
     this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+
+  protected readonly dateLabel = dateLabel;
+
+  /** The Opponent's Elo in a Game, from the Owner's colour. */
+  protected opponentElo(g: GameSummary): number | null {
+    return g.ownerColour === 'white' ? g.blackElo : g.whiteElo;
+  }
+
+  protected streakDates(s: Streak): string {
+    return s.from === s.to ? dateLabel(s.from) : `${dateLabel(s.from)} – ${dateLabel(s.to)}`;
   }
 
   protected openGame(id: number) {

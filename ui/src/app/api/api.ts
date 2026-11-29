@@ -505,6 +505,32 @@ export interface OwnerStatistics {
   ratedOpponentGames: number;
   /** Only Games with an Engine Assessment and a date. */
   accuracy: AccuracyPoint[];
+  highlights: Highlights;
+}
+
+/** Games in a row, oldest to newest; from and to are the first and last Game's dates. */
+export interface Streak {
+  games: number;
+  from: string;
+  to: string;
+}
+
+/**
+ * The Owner's standout Games and runs; each null when no Game qualifies. Elo ones only count
+ * Games where the Opponent's Elo is recorded.
+ */
+export interface Highlights {
+  /** The highest-rated Opponent beaten. */
+  bestWin: GameSummary | null;
+  /** The highest-rated Opponent held to a draw. */
+  bestDraw: GameSummary | null;
+  /** The lowest-rated Opponent lost to. */
+  worstLoss: GameSummary | null;
+  /** The win with the largest Elo gap in the Opponent's favour. */
+  biggestUpset: { game: GameSummary; eloGap: number } | null;
+  bestAccuracy: { game: GameSummary; accuracy: number } | null;
+  longestWinningStreak: Streak | null;
+  longestUnbeatenStreak: Streak | null;
 }
 
 /** Whose classified moves Game Analysis shows: the Owner's or the Opponent's. */

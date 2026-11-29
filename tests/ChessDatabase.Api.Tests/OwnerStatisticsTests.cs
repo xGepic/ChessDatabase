@@ -88,6 +88,46 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
+    public async Task Highlights_pick_out_the_best_win_and_draw_best_Accuracy_and_the_longest_streaks()
+    {
+        using var factory = new CollectionFactory();
+        var (client, ids, engine) = await SeedAsync(factory);
+        using var _e = engine;
+
+        var h = (await client.OwnerStatisticsAsync()).Highlights;
+
+        Assert.Equal(ids[0], h.BestWin!.Id); // 1900; G4 (1800) and G5 (1700) were wins too
+        Assert.Equal(ids[1], h.BestDraw!.Id);
+        Assert.Null(h.WorstLoss); // the only loss was against an unrated Opponent
+        Assert.Null(h.BiggestUpset); // every rated win was against a lower-rated Opponent
+        Assert.Equal((ids[4], 88.0), (h.BestAccuracy!.Game.Id, h.BestAccuracy.Accuracy));
+        // W D L W W: two wins in a row at the end; two unbeaten Games at the start ties with the end, the earlier one counts.
+        Assert.Equal(new StreakDto(2, "2024-04-10", "2024-05-10"), h.LongestWinningStreak);
+        Assert.Equal(new StreakDto(2, "2024-01-10", "2024-02-10"), h.LongestUnbeatenStreak);
+    }
+
+    [Fact]
+    public async Task The_worst_loss_is_the_lowest_rated_Opponent_and_the_biggest_upset_the_largest_gap()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        await client.SetOwnerNameAsync("Max Mustermann");
+        var upset = await GameAsync(client, "white", "1-0", "2024-01-10", 1900, 2200, "90+30");
+        await GameAsync(client, "white", "1-0", "2024-02-10", 2000, 2100, "90+30");
+        await GameAsync(client, "black", "1-0", "2024-03-10", 1500, 1950, "90+30");
+        var worst = await GameAsync(client, "white", "0-1", "2024-04-10", 1950, 1400, "90+30");
+
+        var h = (await client.OwnerStatisticsAsync()).Highlights;
+
+        Assert.Equal(upset, h.BestWin!.Id);
+        Assert.Equal((upset, 300), (h.BiggestUpset!.Game.Id, h.BiggestUpset.EloGap));
+        Assert.Equal(worst, h.WorstLoss!.Id);
+        Assert.Null(h.BestDraw);
+        Assert.Null(h.BestAccuracy);
+        Assert.Equal(new StreakDto(2, "2024-01-10", "2024-02-10"), h.LongestWinningStreak);
+    }
+
+    [Fact]
     public async Task The_date_range_applies_to_every_figure()
     {
         using var factory = new CollectionFactory();
@@ -118,7 +158,17 @@ public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
 
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings, List<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, List<AccuracyPointDto> Accuracy);
+    double? AverageOpponentElo, int RatedOpponentGames, List<AccuracyPointDto> Accuracy, HighlightsDto Highlights);
+
+public sealed record UpsetDto(GameSummaryDto Game, int EloGap);
+
+public sealed record AccuracyHighlightDto(GameSummaryDto Game, double Accuracy);
+
+public sealed record StreakDto(int Games, string From, string To);
+
+public sealed record HighlightsDto(
+    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, UpsetDto? BiggestUpset,
+    AccuracyHighlightDto? BestAccuracy, StreakDto? LongestWinningStreak, StreakDto? LongestUnbeatenStreak);
 
 public static class OwnerStatisticsTestExtensions
 {

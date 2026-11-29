@@ -707,6 +707,13 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("50%");
         await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1880");
         await Expect(Page.Locator("app-time-chart").First.Locator("circle")).ToHaveCountAsync(2);
+        // Highlights: the win was against 1910, the loss against 1850; a highlighted Game opens.
+        await Expect(Page.GetByTestId("best-win")).ToContainTextAsync("1910");
+        await Expect(Page.GetByTestId("worst-loss")).ToContainTextAsync("1850");
+        await Expect(Page.GetByTestId("winning-streak")).ToHaveTextAsync("1");
+        await Page.GetByTestId("best-win").ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{later}$"));
+        await Page.GoBackAsync();
 
         await Page.GetByTestId("stats-from").FillAsync("2024-03");
         await Page.GetByTestId("stats-from").PressAsync("Enter");

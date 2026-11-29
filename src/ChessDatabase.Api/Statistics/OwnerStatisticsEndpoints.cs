@@ -18,9 +18,10 @@ public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
 /// <param name="AverageOpponentElo">Over rated Opponents only; null when there are none.</param>
 /// <param name="RatedOpponentGames">How many Games the average is over.</param>
 /// <param name="Accuracy">The Owner's Accuracy per Game, only Games with an Engine Assessment and a date, oldest first.</param>
+/// <param name="Highlights">Best win, best draw, worst loss, biggest upset, best Accuracy and the longest streaks.</param>
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, IReadOnlyList<OwnerOpeningScoreDto> Openings, IReadOnlyList<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, IReadOnlyList<AccuracyPointDto> Accuracy);
+    double? AverageOpponentElo, int RatedOpponentGames, IReadOnlyList<AccuracyPointDto> Accuracy, HighlightsDto Highlights);
 
 public static class OwnerStatisticsEndpoints
 {
@@ -34,7 +35,9 @@ public static class OwnerStatisticsEndpoints
         {
             var query = new GameListQuery(From: GameValues.OptionalText(from), To: GameValues.OptionalText(to));
             if (query.Validate() is { Count: > 0 } errors) return Results.ValidationProblem(errors);
-            var games = (await query.RunAsync(db)).Select(r => r.Game).ToList();
+            var rows = await query.RunAsync(db);
+            var games = rows.Select(r => r.Game).ToList();
+            var accuracy = await OwnerAccuracyAsync(db, games);
 
             var openings = Figures.ByOpening(games, g => (g.Eco, g.OwnerColour),
                 (key, name, score) => new OwnerOpeningScoreDto(key.Eco, name, key.OwnerColour, score));
@@ -48,24 +51,27 @@ public static class OwnerStatisticsEndpoints
                 Figures.RatingHistory(games, g => g.OwnerElo()),
                 opponentElos.Count > 0 ? Math.Round(opponentElos.Average(), 1) : null,
                 opponentElos.Count,
-                await AccuracyAsync(db, games)));
+                [.. games
+                    .Where(g => g.Date is not null && accuracy.ContainsKey(g.Id))
+                    .Select(g => new AccuracyPointDto(g.Date!, Math.Round(accuracy[g.Id], 1), g.Id))
+                    .OrderBy(p => p.Date, StringComparer.Ordinal).ThenBy(p => p.GameId)],
+                Highlights.Of(rows, accuracy)));
         });
     }
 
-    /// <summary>The Owner's Accuracy in each dated, analysed Game, worked out from the stored evaluations.</summary>
-    private static async Task<List<AccuracyPointDto>> AccuracyAsync(CollectionDbContext db, List<GameRecord> games)
+    /// <summary>The Owner's Accuracy in each analysed Game, by Game id, worked out from the stored evaluations.</summary>
+    private static async Task<Dictionary<int, double>> OwnerAccuracyAsync(CollectionDbContext db, List<GameRecord> games)
     {
-        var dated = games.Where(g => g.Date is not null).ToDictionary(g => g.Id);
-        var ids = dated.Keys.ToList();
+        var byId = games.ToDictionary(g => g.Id);
+        var ids = byId.Keys.ToList();
         var assessments = await db.EngineAssessments.AsNoTracking().Where(a => ids.Contains(a.GameId)).ToListAsync();
-        var points = new List<AccuracyPointDto>();
+        var result = new Dictionary<int, double>();
         foreach (var record in assessments)
         {
-            var game = dated[record.GameId];
             var assessment = AssessmentQueries.Assess(record);
-            var accuracy = game.OwnerColour == OwnerColour.White ? assessment.WhiteAccuracy : assessment.BlackAccuracy;
-            if (accuracy is { } value) points.Add(new AccuracyPointDto(game.Date!, Math.Round(value, 1), game.Id));
+            var accuracy = byId[record.GameId].OwnerColour == OwnerColour.White ? assessment.WhiteAccuracy : assessment.BlackAccuracy;
+            if (accuracy is { } value) result[record.GameId] = value;
         }
-        return [.. points.OrderBy(p => p.Date, StringComparer.Ordinal).ThenBy(p => p.GameId)];
+        return result;
     }
 }
