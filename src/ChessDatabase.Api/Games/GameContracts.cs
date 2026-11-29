@@ -34,7 +34,6 @@ public sealed record GameDto : GameSummaryDto
         : base(summary)
     {
         Site = game.Site;
-        Round = game.Round;
         TimeControl = game.TimeControl;
         Notes = game.Notes;
         Tags = [.. game.Tags.Select(t => t.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
@@ -44,7 +43,6 @@ public sealed record GameDto : GameSummaryDto
     }
 
     public string? Site { get; }
-    public string? Round { get; }
     public string? TimeControl { get; }
     public string? Notes { get; }
     public IReadOnlyList<string> Tags { get; }
