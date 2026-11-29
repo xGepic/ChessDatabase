@@ -388,6 +388,11 @@ public class SmokeTests : IAsyncLifetime
 
         await Expect(Page.GetByTestId("accuracy-white")).ToHaveTextAsync("88.0%");
         await Expect(Page.GetByTestId("accuracy-black")).ToHaveTextAsync("20.0%");
+        // The summary counts both sides' moves by kind: the Engine's own moves as "Best".
+        await Expect(Page.GetByTestId("summary-best").GetByTestId("count-white")).ToHaveTextAsync("3");
+        await Expect(Page.GetByTestId("summary-best").GetByTestId("count-black")).ToHaveTextAsync("2");
+        await Expect(Page.GetByTestId("summary-blunder").GetByTestId("count-black")).ToHaveTextAsync("1");
+        await Expect(Page.GetByTestId("summary-blunder").GetByTestId("count-white")).ToHaveTextAsync("0");
         // I played White and made no mistake; the blunder is my Opponent's, shown after switching.
         await Expect(Page.GetByTestId("side-mine")).ToHaveTextAsync("My moves (0)");
         await Expect(Page.GetByTestId("no-classified")).ToHaveTextAsync("You made no inaccuracies, mistakes or blunders.");

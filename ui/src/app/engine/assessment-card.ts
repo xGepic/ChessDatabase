@@ -27,13 +27,34 @@ import { numberedLine } from './scores';
       @if (error()) { <p class="assessment-note error" role="alert" data-testid="analysis-error">{{ error() }}</p> }
 
       @if (assessment(); as a) {
-        <div class="accuracy" data-testid="accuracy">
-          <div [class.owner]="ownerColour() === 'white'"><span class="colour-dot"></span>White
-            <strong class="mono" data-testid="accuracy-white">{{ a.whiteAccuracy === null ? '–' : (a.whiteAccuracy | number: '1.1-1') + '%' }}</strong></div>
-          <div [class.owner]="ownerColour() === 'black'"><span class="colour-dot black"></span>Black
-            <strong class="mono" data-testid="accuracy-black">{{ a.blackAccuracy === null ? '–' : (a.blackAccuracy | number: '1.1-1') + '%' }}</strong></div>
-          <span class="accuracy-label">Accuracy</span>
-        </div>
+        <table class="game-summary" data-testid="game-summary">
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">Players</span></th>
+              <th scope="col" class="summary-player" [class.owner]="ownerColour() === 'white'" data-testid="summary-white">
+                <span class="colour-dot"></span><span class="summary-name">{{ whiteName() }}</span></th>
+              <th scope="col"><span class="visually-hidden">Symbol</span></th>
+              <th scope="col" class="summary-player" [class.owner]="ownerColour() === 'black'" data-testid="summary-black">
+                <span class="colour-dot black"></span><span class="summary-name">{{ blackName() }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="summary-accuracy" data-testid="accuracy">
+              <th scope="row">Accuracy</th>
+              <td><strong class="accuracy-box white" data-testid="accuracy-white">{{ a.whiteAccuracy === null ? '–' : (a.whiteAccuracy | number: '1.1-1') }}<small>{{ a.whiteAccuracy === null ? '' : '%' }}</small></strong></td>
+              <td></td>
+              <td><strong class="accuracy-box black" data-testid="accuracy-black">{{ a.blackAccuracy === null ? '–' : (a.blackAccuracy | number: '1.1-1') }}<small>{{ a.blackAccuracy === null ? '' : '%' }}</small></strong></td>
+            </tr>
+            @for (row of summary(); track row.kind; let first = $first) {
+              <tr class="summary-row" [class.first]="first" [attr.data-mark]="row.kind" [attr.data-testid]="'summary-' + row.kind">
+                <th scope="row">{{ row.label }}</th>
+                <td class="mono summary-count" [class.zero]="!row.white" data-testid="count-white">{{ row.white }}</td>
+                <td><span class="summary-badge" [attr.data-mark]="row.kind" aria-hidden="true">{{ row.symbol }}</span></td>
+                <td class="mono summary-count" [class.zero]="!row.black" data-testid="count-black">{{ row.black }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
         <app-eval-graph [positions]="a.positions" [moves]="shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
 
         <div class="segmented mistake-side" role="radiogroup" aria-label="Whose moves">
@@ -107,6 +128,8 @@ export class AssessmentCard {
   readonly queue = input.required<AnalysisQueue>();
   readonly error = input('');
   readonly ownerColour = input<OwnerColour>('white');
+  readonly whiteName = input('White');
+  readonly blackName = input('Black');
   /** The move on the board. */
   readonly currentId = input<number | null>(null);
   readonly analyse = output<number | undefined>();
@@ -152,6 +175,29 @@ export class AssessmentCard {
       opponent: moves.filter((m) => playedBy(m.ply, 'opponent', this.ownerColour())).length,
     };
   });
+  /**
+   * The Game at a glance, for both sides at once (the switch doesn't apply): how many moves of each
+   * kind. "Best" is the Engine's own move, when it wasn't great or brilliant.
+   */
+  protected readonly summary = computed(() => {
+    const moves = this.assessment()?.moves ?? [];
+    const kinds: { kind: Classification | 'best'; label: string; symbol: string }[] = [
+      { kind: 'brilliant', label: 'Brilliant', symbol: '!!' },
+      { kind: 'great', label: 'Great', symbol: '!' },
+      { kind: 'best', label: 'Best', symbol: '★' },
+      { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!' },
+      { kind: 'mistake', label: 'Mistake', symbol: '?' },
+      { kind: 'blunder', label: 'Blunder', symbol: '??' },
+    ];
+    const kindOf = (m: (typeof moves)[number]) =>
+      m.classification ?? (m.bestSan !== null && m.bestSan === m.san ? 'best' : null);
+    return kinds.map((k) => ({
+      ...k,
+      white: moves.filter((m) => m.ply % 2 === 1 && kindOf(m) === k.kind).length,
+      black: moves.filter((m) => m.ply % 2 === 0 && kindOf(m) === k.kind).length,
+    }));
+  });
+
   protected readonly currentPly = computed(() => {
     const id = this.currentId();
     if (id === null) return 0;

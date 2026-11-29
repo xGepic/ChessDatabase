@@ -35,6 +35,8 @@
   /* good moves: the green of the palette, and a bluer teal for the rarer brilliant one */
   --mark-great: #8fc29a;
   --mark-brilliant: #5ec4bd;
+  /* the Engine's own move: the cream of the palette, quieter than the marked kinds */
+  --mark-best: #cbbda8;
   --danger: #e85a3f;
 
   --radius: 4px;
@@ -533,11 +535,39 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .tab-body .tree-card > .card-head { border-bottom: none; padding-bottom: 4px; }
 
 /* ---------- Game Analysis: Engine Assessment ---------- */
-.accuracy { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; padding: 14px 16px 10px; }
-.accuracy > div { display: flex; align-items: baseline; gap: 6px; color: var(--chalk-2); }
-.accuracy strong { margin-left: auto; font-size: 22px; color: var(--chalk); font-weight: 600; }
-.accuracy .owner { color: var(--chalk); }
-.accuracy-label { grid-column: 1 / -1; color: var(--chalk-3); font-size: 12px; order: -1; margin-bottom: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the Game at a glance: both players side by side, Accuracy up front, then the moves by kind */
+.game-summary { width: calc(100% - 32px); margin: 12px 16px 14px; border-collapse: collapse; table-layout: fixed; }
+.game-summary th, .game-summary td { padding: 0; font-weight: 400; }
+.game-summary th[scope="row"] { text-align: left; color: var(--chalk-2); font-size: 13px; width: 30%; }
+.game-summary td { text-align: center; }
+.game-summary td:nth-child(3), .game-summary thead th:nth-child(3) { width: 36px; }
+.summary-player { text-align: center; color: var(--chalk-2); font-size: 13px; padding-bottom: 10px !important; }
+.summary-player .colour-dot { display: block; margin: 0 auto 5px; }
+.summary-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+.summary-player.owner { color: var(--chalk); font-weight: 600; }
+.accuracy-box {
+  display: inline-flex; align-items: baseline; justify-content: center; min-width: 76px;
+  padding: 6px 10px; border-radius: var(--radius); font: 700 24px/1 var(--ui-font); font-variant-numeric: tabular-nums;
+}
+.accuracy-box small { font-size: 12px; font-weight: 600; margin-left: 1px; opacity: .7; }
+.accuracy-box.white { background: var(--chalk); color: var(--shell); }
+.accuracy-box.black { background: var(--shell); color: var(--chalk); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.summary-row > * { padding-top: 5px !important; padding-bottom: 5px !important; }
+.summary-row.first > * { border-top: 1px solid var(--rule); padding-top: 12px !important; }
+.summary-accuracy > * { padding-bottom: 12px !important; }
+.summary-count { font-size: 17px; font-weight: 700; color: var(--mark); }
+.summary-count.zero { color: var(--chalk-3); font-weight: 400; }
+.summary-badge {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--mark); color: var(--shell); font: 800 12px/1 var(--ui-font); letter-spacing: -.06em;
+}
+.summary-row[data-mark="best"], .summary-badge[data-mark="best"] { --mark: var(--mark-best); }
+.summary-row[data-mark="inaccuracy"], .summary-badge[data-mark="inaccuracy"] { --mark: var(--mark-inaccuracy); }
+.summary-row[data-mark="mistake"], .summary-badge[data-mark="mistake"] { --mark: var(--mark-mistake); }
+.summary-row[data-mark="blunder"], .summary-badge[data-mark="blunder"] { --mark: var(--mark-blunder); }
+.summary-row[data-mark="great"], .summary-badge[data-mark="great"] { --mark: var(--mark-great); }
+.summary-row[data-mark="brilliant"], .summary-badge[data-mark="brilliant"] { --mark: var(--mark-brilliant); }
 .eval-graph { display: block; width: calc(100% - 32px); height: 96px; margin: 0 16px; cursor: pointer; border-radius: 2px; }
 .graph-black { fill: var(--sunken); }
 .graph-white { fill: #d9cdb9; }
