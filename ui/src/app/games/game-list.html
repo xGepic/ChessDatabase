@@ -100,9 +100,9 @@
                        [checked]="isSelected(game.id)" (change)="toggle(game.id)" />
               </td>
               <td class="mono" data-testid="game-date">{{ dateLabel(game.date) }}</td>
-              <td [class.owner]="game.ownerColour === 'white'">{{ game.white }}</td>
+              <td [class.owner]="game.ownerColour === 'white'">@if (game.ownerColour === 'black' && game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ game.opponentTitle }}</span> }{{ game.white }}</td>
               <td class="num" [class.unrated]="!game.whiteElo">{{ eloLabel(game.whiteElo) }}</td>
-              <td [class.owner]="game.ownerColour === 'black'">{{ game.black }}</td>
+              <td [class.owner]="game.ownerColour === 'black'">@if (game.ownerColour === 'white' && game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ game.opponentTitle }}</span> }{{ game.black }}</td>
               <td class="num" [class.unrated]="!game.blackElo">{{ eloLabel(game.blackElo) }}</td>
               <td class="mono">{{ resultLabel(game.result) }}</td>
               <td data-testid="game-opponent"><a [routerLink]="['/players', game.opponent.id]" (click)="$event.stopPropagation()"

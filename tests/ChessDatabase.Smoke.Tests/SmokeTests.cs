@@ -48,6 +48,9 @@ public class SmokeTests : IAsyncLifetime
         // Moves on the board
         await Expect(Page.GetByTestId("board")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("sheet-meta")).ToContainTextAsync("Smoke Open · Round 3");
+        // The Opponent's title stands to the left of their name, above the scoresheet.
+        await Expect(Page.Locator(".plate:has([data-testid=black-name]) [data-testid=player-title]")).ToHaveTextAsync("FM");
+        await Expect(Page.GetByTestId("player-title")).ToHaveCountAsync(1);
         await Page.GetByTestId("side-tab-details").ClickAsync();
         await Expect(Page.GetByTestId("details-opponent-title")).ToHaveValueAsync("FM");
         await Page.PlayAsync("e2e4");
@@ -70,6 +73,7 @@ public class SmokeTests : IAsyncLifetime
         await Expect(row).ToContainTextAsync("unrated");
         await Expect(row).ToContainTextAsync("1-0");
         await Expect(row.GetByTestId("game-opponent")).ToHaveTextAsync("Smoke Opponent");
+        await Expect(row.GetByTestId("player-title")).ToHaveTextAsync("FM");
 
         // Reopening shows the Game unchanged
         await row.ClickAsync();

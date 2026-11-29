@@ -408,6 +408,13 @@ app-eval-bar .eval-bar { flex: 1; }
 .plate { display: flex; align-items: baseline; gap: 6px; font-size: 14.5px; }
 .plate .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plate a.name { color: inherit; }
+/* the Opponent's title (GM, IM, …) to the left of their name */
+.player-title {
+  display: inline-block; margin-right: 5px; padding: 1px 4px 0; border-radius: 3px; vertical-align: 1px;
+  background: var(--select); color: var(--select-ink); box-shadow: inset 0 0 0 1px var(--select-hover);
+  font: 700 10.5px/1.45 var(--ui-font); letter-spacing: .04em;
+}
+.plate .player-title { margin-right: 0; flex: none; align-self: center; }
 .plate .elo { font-family: var(--num-font); font-size: 13.5px; color: var(--chalk-2); }
 .plate.owner .elo { color: var(--chalk); }
 .sheet-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--chalk-2); font-size: 12.5px; margin-top: 4px; }
