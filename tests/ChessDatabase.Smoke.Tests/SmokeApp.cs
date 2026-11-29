@@ -128,7 +128,7 @@ public sealed class SmokeApp : IAsyncLifetime
             positions = positions.ToDictionary(p => p.Key, p => new { infos = p.Value.Infos, bestmove = p.Value.Bestmove }),
         }));
         using var http = new HttpClient { BaseAddress = new Uri(BaseUrl) };
-        (await http.PutAsJsonAsync("/api/engines/1", new
+        (await http.PutAsJsonAsync("/api/engine", new
         {
             path = Path.Combine(AppContext.BaseDirectory, "FakeEngine.exe"),
             arguments = $"\"{script}\"",

@@ -192,15 +192,8 @@ export interface BackupStatus {
 /** Game Analysis time per position, in seconds: the backend's allowed range. */
 export const ANALYSIS_SECONDS = { min: 0.1, max: 600 };
 
-/** A UCI option as "setoption name {name} value {value}" sends it. */
-export interface UciOption {
-  name: string;
-  value: string;
-}
-
-/** An Engine definition. Only Stockfish ships; others, such as Lc0, are added in Settings. */
+/** The Engine: Stockfish, the one engine the app runs. */
 export interface Engine {
-  id: number;
   name: string;
   /** Empty until set. */
   path: string;
@@ -214,18 +207,10 @@ export interface Engine {
   analysisSecondsPerMove: number;
   /** What the program called itself, e.g. "Stockfish 17.1". */
   reportedName: string | null;
-  /** Further UCI options, e.g. Lc0's WeightsFile and Backend. Only those the program announces are sent. */
-  options: UciOption[];
 }
 
-/** What the Owner fills in for an Engine definition. */
-export type EngineForm = Omit<Engine, 'id' | 'reportedName'>;
-
-/** Which Engine definition each use runs. */
-export interface EngineSelection {
-  interactiveEngineId: number;
-  analysisEngineId: number;
-}
+/** What the Owner fills in for the Engine. */
+export type EngineForm = Omit<Engine, 'name' | 'reportedName'>;
 
 /** One Engine line. Scores are from White's side: positive favours White. */
 export interface AnalysisLine {
@@ -511,6 +496,15 @@ export interface OwnerStatistics {
   accuracy: AccuracyPoint[];
 }
 
+/** Whose classified moves Game Analysis shows: the Owner's or the Opponent's. */
+export type MistakeSide = 'mine' | 'opponent';
+
+/** Whether the move at this ply (1 = White's first move) was played by the given side. */
+export function playedBy(ply: number, side: MistakeSide, ownerColour: OwnerColour): boolean {
+  const white = ply % 2 === 1;
+  return (white === (ownerColour === 'white')) === (side === 'mine');
+}
+
 /** A result as the Owner sees it. Stored Games keep the board result (1-0, 0-1, ½-½). */
 export type Outcome = 'won' | 'lost' | 'draw';
 
@@ -737,8 +731,8 @@ export class Api {
   }
 
   // Engines
-  getEngines(): Observable<Engine[]> {
-    return this.http.get<Engine[]>('/api/engines');
+  getEngine(): Observable<Engine> {
+    return this.http.get<Engine>('/api/engine');
   }
   /** Queues Game Analysis of one Game; secondsPerMove overrides the time per position from Settings. */
   analyseGame(gameId: number, secondsPerMove?: number): Observable<AnalysisQueue> {
@@ -762,28 +756,15 @@ export class Api {
     return this.http.get<EngineAssessment>(`/api/games/${gameId}/assessment`);
   }
   /** Saving a path starts the program once to check it is a UCI engine. */
-  saveEngine(id: number, engine: EngineForm): Observable<Engine> {
-    return this.http.put<Engine>(`/api/engines/${id}`, engine);
-  }
-  addEngine(engine: EngineForm): Observable<Engine> {
-    return this.http.post<Engine>('/api/engines', engine);
-  }
-  /** Its uses move to the first remaining Engine. The last one can't be removed. */
-  removeEngine(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/engines/${id}`);
+  saveEngine(engine: EngineForm): Observable<Engine> {
+    return this.http.put<Engine>('/api/engine', engine);
   }
   /**
    * Opens the Windows "Open" dialog on this PC (the backend shows it, as a browser can't say where a
    * file is) and answers with the chosen program's path; null when cancelled.
    */
-  browseProgram(name: string, currentPath: string): Observable<{ path: string | null }> {
-    return this.http.post<{ path: string | null }>('/api/engines/browse', { name, currentPath });
-  }
-  getEngineSelection(): Observable<EngineSelection> {
-    return this.http.get<EngineSelection>('/api/engines/selection');
-  }
-  saveEngineSelection(selection: EngineSelection): Observable<EngineSelection> {
-    return this.http.put<EngineSelection>('/api/engines/selection', selection);
+  browseProgram(currentPath: string): Observable<{ path: string | null }> {
+    return this.http.post<{ path: string | null }>('/api/engine/browse', { currentPath });
   }
 
   // Backups

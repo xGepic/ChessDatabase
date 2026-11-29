@@ -15,7 +15,7 @@ public sealed class EngineHost : IAsyncDisposable
     /// <summary>Process ids of the engines running now, for diagnostics and tests.</summary>
     public IReadOnlyCollection<int> RunningProcessIds => [.. _running.Values];
 
-    /// <summary>Starts the Engine and applies its options: Threads, Hash, MultiPV and the further ones.</summary>
+    /// <summary>Starts the Engine and applies its options: Threads, Hash and MultiPV.</summary>
     public async Task<UciEngine> StartAsync(EngineRecord definition, int multiPv, CancellationToken cancellationToken = default)
     {
         if (definition.StartProblem() is { } problem) throw new EngineException(problem);
@@ -24,8 +24,7 @@ public sealed class EngineHost : IAsyncDisposable
         try
         {
             await engine.ConfigureAsync(
-                [("Threads", definition.Threads), ("Hash", definition.HashMb), ("MultiPV", multiPv),
-                 .. definition.Options.Select(o => (o.Name, (object)o.Value))],
+                [("Threads", definition.Threads), ("Hash", definition.HashMb), ("MultiPV", multiPv)],
                 cancellationToken);
             return engine;
         }
@@ -33,7 +32,7 @@ public sealed class EngineHost : IAsyncDisposable
         {
             await engine.DisposeAsync();
             throw new EngineException(
-                $"{definition.Name} {e.Message}. Check its options in Settings (for Lc0, the weights file and backend).", e);
+                $"{definition.Name} {e.Message}. Check its settings in Settings.", e);
         }
         catch
         {

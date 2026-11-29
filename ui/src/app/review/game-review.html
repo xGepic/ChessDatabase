@@ -98,6 +98,7 @@
         <div class="tab-body" role="tabpanel" id="side-panel-analysis" aria-labelledby="side-tab-analysis" [hidden]="sideTab() !== 'analysis'">
           <app-assessment-card [gameId]="g.id" [assessment]="assessment()" [queue]="queue.status()" [error]="analysisError()"
                                [ownerColour]="g.ownerColour" [currentId]="currentId()"
+                               [side]="mistakeSide()" (sideChange)="mistakeSide.set($event)"
                                [copyMessage]="copyMessage()" (copy)="onCopy($event)"
                                (analyse)="onAnalyse($event)" (goToPly)="onGoToPly($event)" />
         </div>

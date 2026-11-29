@@ -20,14 +20,14 @@ public sealed class FakeFilePicker(string? answer, TaskCompletionSource? hold = 
 
 public sealed record PickedProgramDto(string? Path);
 
-/// <summary>"Browse…" beside an Engine's program: the backend, on the Owner's own PC, shows the Windows "Open" dialog.</summary>
+/// <summary>"Browse…" beside the Stockfish program: the backend, on the Owner's own PC, shows the Windows "Open" dialog.</summary>
 public class ProgramPickerTests
 {
     private static CollectionFactory WithPicker(FakeFilePicker picker) =>
         new() { ConfigureServices = services => services.AddSingleton<IFilePicker>(picker) };
 
-    private static Task<HttpResponseMessage> BrowseAsync(HttpClient client, string name, string currentPath) =>
-        client.PostAsJsonAsync("/api/engines/browse", new { name, currentPath });
+    private static Task<HttpResponseMessage> BrowseAsync(HttpClient client, string currentPath) =>
+        client.PostAsJsonAsync("/api/engine/browse", new { currentPath });
 
     [Fact]
     public async Task Browsing_returns_the_chosen_program_and_starts_in_the_current_ones_folder()
@@ -36,7 +36,7 @@ public class ProgramPickerTests
         using var factory = WithPicker(picker);
         var client = factory.CreateClient();
 
-        var response = await BrowseAsync(client, "Stockfish", FakeEngine.ExePath);
+        var response = await BrowseAsync(client, FakeEngine.ExePath);
 
         response.EnsureSuccessStatusCode();
         Assert.Equal(@"C:\Tools\stockfish\stockfish-windows-x86-64-avx2.exe", (await response.Content.ReadFromJsonAsync<PickedProgramDto>())!.Path);
@@ -53,7 +53,7 @@ public class ProgramPickerTests
         using var factory = WithPicker(picker);
         var client = factory.CreateClient();
 
-        await BrowseAsync(client, "Lc0", "");
+        await BrowseAsync(client, "");
 
         Assert.EndsWith("Downloads", Assert.Single(picker.Requests).InitialFolder);
     }
@@ -64,7 +64,7 @@ public class ProgramPickerTests
         using var factory = WithPicker(new FakeFilePicker(null));
         var client = factory.CreateClient();
 
-        var response = await BrowseAsync(client, "Lc0", "");
+        var response = await BrowseAsync(client, "");
 
         response.EnsureSuccessStatusCode();
         Assert.Null((await response.Content.ReadFromJsonAsync<PickedProgramDto>())!.Path);
@@ -78,9 +78,9 @@ public class ProgramPickerTests
         using var factory = WithPicker(picker);
         var client = factory.CreateClient();
 
-        var first = BrowseAsync(client, "Stockfish", "");
+        var first = BrowseAsync(client, "");
         await Wait.UntilAsync(() => picker.Requests.Count == 1);
-        var second = await BrowseAsync(client, "Stockfish", "");
+        var second = await BrowseAsync(client, "");
         hold.SetResult();
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);

@@ -48,7 +48,7 @@ Task searchTask = Task.CompletedTask;
 
 while (Console.ReadLine() is { } command)
 {
-    if (logPath is not null) File.AppendAllText(logPath, command + Environment.NewLine);
+    if (logPath is not null) Log(logPath, command);
     var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
     if (words.Length == 0) continue;
 
@@ -116,6 +116,24 @@ static Position ReadPosition(string[] words)
         foreach (var uci in words[(movesAt + 1)..])
             position = position.Play(Move.TryParseUci(uci, out var move) ? move : throw new InvalidDataException(uci));
     return position;
+}
+
+// Several copies may run at once (Game Analysis splits Stockfish), all logging to one file:
+// whoever finds it open waits a moment and tries again.
+static void Log(string path, string command)
+{
+    for (var attempt = 0; ; attempt++)
+    {
+        try
+        {
+            File.AppendAllText(path, command + Environment.NewLine);
+            return;
+        }
+        catch (IOException) when (attempt < 200)
+        {
+            Thread.Sleep(5);
+        }
+    }
 }
 
 sealed class Script

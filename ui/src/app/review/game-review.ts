@@ -4,8 +4,7 @@ import { Subscription, map } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  AnalysisLine, Api, BoardMove, Classification, Deviation, EngineAssessment, Game, MoveNode, PositionGame, eloLabel, problemMessage, resultLabel,
-} from '../api/api';
+  AnalysisLine, Api, BoardMove, Classification, Deviation, EngineAssessment, Game, MoveNode, PositionGame, eloLabel, problemMessage, resultLabel, MistakeSide, playedBy } from '../api/api';
 import { nextPly, numberedChoices, numberedLine } from '../engine/scores';
 import { openGameAt } from '../shared/chess';
 import { AnalysisQueueService } from '../engine/analysis-queue';
@@ -76,15 +75,17 @@ export class GameReview {
   protected readonly assessment = signal<EngineAssessment | null>(null);
   protected readonly analysisError = signal('');
   protected readonly copyMessage = signal('');
-  /** Move Classifications by move, for the scoresheet. */
-  protected readonly marks = computed(
-    () =>
-      new Map(
-        (this.assessment()?.moves ?? [])
-          .filter((m) => m.nodeId !== null && m.classification)
-          .map((m) => [m.nodeId!, m.classification as Classification]),
-      ),
-  );
+  /** Whose inaccuracies, mistakes and blunders are shown: the Owner's own unless switched. */
+  protected readonly mistakeSide = signal<MistakeSide>('mine');
+  /** Move Classifications by move, for the scoresheet: only those of the side shown. */
+  protected readonly marks = computed(() => {
+    const ownerColour = this.game()?.ownerColour ?? 'white';
+    return new Map(
+      (this.assessment()?.moves ?? [])
+        .filter((m) => m.nodeId !== null && m.classification && playedBy(m.ply, this.mistakeSide(), ownerColour))
+        .map((m) => [m.nodeId!, m.classification as Classification]),
+    );
+  });
 
   protected readonly nodes = this.session.nodes;
   protected readonly current = this.session.current;

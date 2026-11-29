@@ -16,9 +16,9 @@ public class EngineSettingsTests
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
 
-        var engine = Assert.Single((await client.GetFromJsonAsync<List<EngineDefinitionDto>>("/api/engines"))!);
+        var engine = await client.EngineAsync();
 
-        Assert.Equivalent(new EngineDefinitionDto(1, "Stockfish", "", 16, 8192, 3, null, 2.0, null, []), engine, strict: true);
+        Assert.Equal(new EngineDto("Stockfish", "", 16, 8192, 3, null, 2.0, null), engine);
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public class EngineSettingsTests
 
         await client.UseAsync(fake, threads: 4, hashMb: 256, multiPv: 2);
 
-        var engine = Assert.Single((await client.GetFromJsonAsync<List<EngineDefinitionDto>>("/api/engines"))!);
+        var engine = await client.EngineAsync();
         Assert.Equal(FakeEngine.ExePath, engine.Path);
         Assert.Equal((4, 256, 2), (engine.Threads, engine.HashMb, engine.MultiPv));
         Assert.Equal("Fake Engine 2.5", engine.ReportedName);
@@ -247,29 +247,6 @@ public class InteractiveAnalysisTests
         await analysis.WaitForAsync(u => u.RequestId == 2);
 
         Assert.Equal("setoption name MultiPV value 1", stockfish.Commands().Last(c => c.StartsWith("setoption name MultiPV", StringComparison.Ordinal)));
-    }
-
-    [Fact]
-    public async Task Choosing_another_interactive_analysis_engine_takes_effect_on_the_next_move()
-    {
-        using var factory = new CollectionFactory();
-        var client = factory.CreateClient();
-        using var stockfish = new FakeEngine { Name = "Fake Stockfish" };
-        using var lc0 = new FakeEngine { Name = "Fake Lc0" };
-        await client.UseAsync(stockfish);
-        var leela = await client.AddEngineAsync("Lc0", lc0);
-        var host = factory.Services.GetRequiredService<EngineHost>();
-        await using var analysis = await factory.ConnectAnalysisAsync();
-        await analysis.AnalyseAsync(1);
-        await analysis.WaitForAsync(u => u.RequestId == 1);
-
-        await client.SelectEnginesAsync(interactive: leela.Id, analysis: 1);
-        await analysis.AnalyseAsync(2, "e2e4");
-        await analysis.WaitForAsync(u => u.RequestId == 2);
-
-        Assert.Contains("position startpos moves e2e4", lc0.Commands());
-        Assert.Contains("quit", stockfish.Commands());
-        Assert.Single(host.RunningProcessIds);
     }
 
     [Fact]

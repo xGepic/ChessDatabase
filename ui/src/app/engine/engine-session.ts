@@ -1,6 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
-import { forkJoin } from 'rxjs';
 import { AnalysisUpdate, Api } from '../api/api';
 
 /**
@@ -16,7 +15,7 @@ export class EngineSession {
   readonly update = signal<AnalysisUpdate | null>(null);
   readonly error = signal('');
   readonly on = signal(false);
-  /** The name of the Engine Settings choose for Interactive Analysis, e.g. Lc0. */
+  /** What Stockfish calls itself, e.g. "Stockfish 17.1". */
   readonly engineName = signal('');
 
   private connection: HubConnection | null = null;
@@ -27,11 +26,9 @@ export class EngineSession {
     this.loadEngineName();
   }
 
-  /** Settings may have changed the Interactive Analysis engine meanwhile; the backend always runs the current one. */
+  /** Settings may have pointed to another Stockfish meanwhile; the backend always runs the current one. */
   private loadEngineName() {
-    forkJoin([this.api.getEngines(), this.api.getEngineSelection()]).subscribe(([engines, selection]) =>
-      this.engineName.set(engines.find((e) => e.id === selection.interactiveEngineId)?.name ?? ''),
-    );
+    this.api.getEngine().subscribe((engine) => this.engineName.set(engine.reportedName ?? engine.name));
   }
 
   /** Analyses the position after these moves (UCI, from the start of the Game). */

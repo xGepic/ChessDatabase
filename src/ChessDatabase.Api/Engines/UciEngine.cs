@@ -108,7 +108,7 @@ public sealed class UciEngine : IAsyncDisposable
         Send(moves.Count == 0 ? "position startpos" : $"position startpos moves {string.Join(' ', moves)}");
 
     /// <summary>
-    /// Sets the options the Engine announced (others are skipped: Lc0 has no Hash, for one), then
+    /// Sets the options the Engine announced (others are skipped), then
     /// waits until it is ready. A large hash or a neural network can take a while to load.
     /// </summary>
     /// <exception cref="EngineException">The Engine quit or did not get ready within a minute.</exception>

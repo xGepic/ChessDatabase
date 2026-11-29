@@ -1,7 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { ANALYSIS_SECONDS, AnalysisQueue, Api, EngineAssessment, OwnerColour } from '../api/api';
-import { forkJoin } from 'rxjs';
+import { ANALYSIS_SECONDS, AnalysisQueue, Api, EngineAssessment, MistakeSide, OwnerColour, playedBy } from '../api/api';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
@@ -35,7 +34,14 @@ import { numberedLine } from './scores';
             <strong class="mono" data-testid="accuracy-black">{{ a.blackAccuracy === null ? '–' : (a.blackAccuracy | number: '1.1-1') + '%' }}</strong></div>
           <span class="accuracy-label">Accuracy</span>
         </div>
-        <app-eval-graph [positions]="a.positions" [moves]="a.moves" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
+        <app-eval-graph [positions]="a.positions" [moves]="shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
+
+        <div class="segmented mistake-side" role="radiogroup" aria-label="Whose moves">
+          <button type="button" role="radio" data-testid="side-mine" [attr.aria-checked]="side() === 'mine'" [class.on]="side() === 'mine'"
+                  (click)="sideChange.emit('mine')">My moves ({{ counts().mine }})</button>
+          <button type="button" role="radio" data-testid="side-opponent" [attr.aria-checked]="side() === 'opponent'" [class.on]="side() === 'opponent'"
+                  (click)="sideChange.emit('opponent')">Opponent's moves ({{ counts().opponent }})</button>
+        </div>
 
         @if (classified().length) {
           <ul class="classified" data-testid="classified-moves">
@@ -56,7 +62,7 @@ import { numberedLine } from './scores';
             }
           </ul>
         } @else {
-          <p class="assessment-note">No inaccuracies, mistakes or blunders.</p>
+          <p class="assessment-note" data-testid="no-classified">{{ side() === 'mine' ? 'You made' : 'Your Opponent made' }} no inaccuracies, mistakes or blunders.</p>
         }
         @if (selected(); as m) {
           <div class="best-line" data-testid="best-line">
@@ -105,17 +111,17 @@ export class AssessmentCard {
   readonly copy = output<number>();
   /** The outcome of the last copy. */
   readonly copyMessage = input('');
+  /** Whose classified moves are listed and marked. */
+  readonly side = input<MistakeSide>('mine');
+  readonly sideChange = output<MistakeSide>();
 
   protected readonly defaultSeconds = signal(2);
   protected readonly seconds = ANALYSIS_SECONDS;
   protected readonly numberedLine = numberedLine;
 
   constructor() {
-    // The default time is the Game Analysis engine's.
-    forkJoin([this.api.getEngines(), this.api.getEngineSelection()]).subscribe(([list, selection]) => {
-      const engine = list.find((e) => e.id === selection.analysisEngineId);
-      if (engine) this.defaultSeconds.set(engine.analysisSecondsPerMove);
-    });
+    // The default time is the one set for Game Analysis in Settings.
+    this.api.getEngine().subscribe((engine) => this.defaultSeconds.set(engine.analysisSecondsPerMove));
   }
 
   protected readonly running = computed(() => {
@@ -123,7 +129,20 @@ export class AssessmentCard {
     return r && r.gameId === this.gameId() ? r : null;
   });
   protected readonly waiting = computed(() => this.queue().queued.includes(this.gameId()));
-  protected readonly classified = computed(() => (this.assessment()?.moves ?? []).filter((m) => m.classification));
+  /** Every move, with the Classification kept only for the side shown (the graph marks those). */
+  protected readonly shownMoves = computed(() =>
+    (this.assessment()?.moves ?? []).map((m) =>
+      m.classification && !playedBy(m.ply, this.side(), this.ownerColour()) ? { ...m, classification: null } : m,
+    ),
+  );
+  protected readonly classified = computed(() => this.shownMoves().filter((m) => m.classification));
+  protected readonly counts = computed(() => {
+    const moves = (this.assessment()?.moves ?? []).filter((m) => m.classification);
+    return {
+      mine: moves.filter((m) => playedBy(m.ply, 'mine', this.ownerColour())).length,
+      opponent: moves.filter((m) => playedBy(m.ply, 'opponent', this.ownerColour())).length,
+    };
+  });
   protected readonly currentPly = computed(() => {
     const id = this.currentId();
     if (id === null) return 0;

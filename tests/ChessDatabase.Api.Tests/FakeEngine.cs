@@ -20,10 +20,10 @@ public sealed class FakeEngine : IDisposable
     public string Name { get; init; } = "Fake Engine 1.0";
     public int LineDelayMs { get; init; }
 
-    /// <summary>The UCI options it announces; Lc0, for one, has no Hash.</summary>
+    /// <summary>The UCI options it announces.</summary>
     public string[] Options { get; init; } = ["Threads", "Hash", "MultiPV"];
 
-    /// <summary>Exits when asked "isready", as Lc0 does when its weights file is missing.</summary>
+    /// <summary>Exits when asked "isready", like an engine that fails while loading.</summary>
     public bool QuitOnIsReady { get; init; }
     public string LogPath => Path.Combine(_directory, "commands.log");
 
@@ -62,6 +62,10 @@ public sealed class FakeEngine : IDisposable
     public void Dispose() => CollectionFactory.DeleteDirectory(_directory);
 }
 
+public sealed record EngineDto(
+    string Name, string Path, int Threads, int HashMb, int MultiPv, int? InteractiveSecondsLimit,
+    double AnalysisSecondsPerMove, string? ReportedName);
+
 public sealed record AnalysisLineDto(int Rank, int Depth, int? Cp, int? Mate, double WhitePercent, List<string> San, List<string> Uci);
 
 public sealed record AnalysisUpdateDto(int RequestId, List<AnalysisLineDto> Lines);
@@ -69,7 +73,10 @@ public sealed record AnalysisUpdateDto(int RequestId, List<AnalysisLineDto> Line
 public static class EngineTestExtensions
 {
     public static async Task<HttpResponseMessage> PutEngineAsync(this HttpClient client, object body) =>
-        await client.PutAsJsonAsync("/api/engines/1", body);
+        await client.PutAsJsonAsync("/api/engine", body);
+
+    public static async Task<EngineDto> EngineAsync(this HttpClient client) =>
+        (await client.GetFromJsonAsync<EngineDto>("/api/engine"))!;
 
     public static async Task UseAsync(
         this HttpClient client, FakeEngine engine, int threads = 16, int hashMb = 8192, int multiPv = 3, int? interactiveSecondsLimit = null)

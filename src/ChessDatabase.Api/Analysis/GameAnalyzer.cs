@@ -10,7 +10,8 @@ namespace ChessDatabase.Api.Analysis;
 /// <summary>
 /// Game Analysis of one Game: the Engine evaluates every position of the main line to a fixed depth,
 /// capped by the time per position (MultiPV 1), and the result replaces the Game's Engine Assessment.
-/// The move tree is only read.
+/// The move tree is only read. Stockfish runs as several engines side by side, each taking the next
+/// position (see <see cref="Workers"/>).
 /// </summary>
 public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, TimeProvider clock)
 {
@@ -19,6 +20,14 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
     /// About the strength Lichess uses for its own Game analysis; with many threads it takes well under a second.
     /// </summary>
     public const int AnalysisDepth = 20;
+
+    /// <summary>
+    /// Threads per engine when Game Analysis splits Stockfish into several engines. At a fixed depth
+    /// more threads in one engine mostly widen the search instead of finishing it sooner, while
+    /// separate engines on separate positions add up: on a 104-position Game, 4 engines x 4 threads
+    /// took 31 s where 1 engine x 16 threads took 90 s, reaching depth 20 as often.
+    /// </summary>
+    public const int ThreadsPerWorker = 4;
 
     /// <summary>Engine lines are stored up to this many moves.</summary>
     private const int StoredLineLength = 12;
@@ -36,23 +45,54 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
         using (var scope = scopes.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CollectionDbContext>();
-            definition = await db.AnalysisEngineAsync(cancellationToken);
+            definition = await db.StockfishAsync(cancellationToken);
             mainLine = [.. (await MainLines.MovesAsync(db, [gameId], cancellationToken))[gameId].Select(n => n.Uci)];
         }
         var time = msPerMove ?? definition.AnalysisMsPerMove;
 
-        var positions = new List<StoredEvaluation>(mainLine.Count + 1);
-        string engineName;
-        await using (var engine = await StartEngineAsync(definition, cancellationToken))
+        var total = mainLine.Count + 1;
+        var line = Line.FromUci(mainLine);
+        var positions = new StoredEvaluation[total];
+        var engineName = definition.Name;
+        var next = -1;
+        var done = 0;
+        using var reporting = new SemaphoreSlim(1, 1);
+        // One engine failing stops the others; its error is the one that is thrown.
+        using var failed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await progress(0, total);
+
+        async Task WorkAsync(EngineRecord worker)
         {
-            var line = Line.FromUci(mainLine);
-            await progress(0, mainLine.Count + 1);
-            for (var ply = 0; ply <= mainLine.Count; ply++)
+            try
             {
-                positions.Add(await EvaluateAsync(engine, mainLine[..ply], line.Positions[ply], time, cancellationToken));
-                await progress(ply + 1, mainLine.Count + 1);
+                await using var engine = await StartEngineAsync(worker, failed.Token);
+                engineName = engine.Name;
+                for (var ply = Interlocked.Increment(ref next); ply < total; ply = Interlocked.Increment(ref next))
+                {
+                    positions[ply] = await EvaluateAsync(engine, mainLine[..ply], line.Positions[ply], time, failed.Token);
+                    var count = Interlocked.Increment(ref done);
+                    await reporting.WaitAsync(failed.Token);
+                    try { await progress(count, total); } finally { reporting.Release(); }
+                }
             }
-            engineName = engine.Name;
+            catch when (!failed.IsCancellationRequested)
+            {
+                await failed.CancelAsync();
+                throw;
+            }
+        }
+
+        var workers = Workers(definition, total).Select(WorkAsync).ToList();
+        try
+        {
+            await Task.WhenAll(workers);
+        }
+        catch
+        {
+            // Prefer the engine's own error over the cancellations it caused in the others.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw workers.Select(w => w.Exception?.InnerException).FirstOrDefault(e => e is not OperationCanceledException and not null)
+                ?? new EngineException("Game Analysis stopped.");
         }
 
         using (var scope = scopes.CreateScope())
@@ -66,13 +106,12 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
             {
                 GameId = gameId,
                 EngineName = engineName,
-                EngineId = definition.Id,
                 Threads = definition.Threads,
                 HashMb = definition.HashMb,
                 MsPerMove = time,
                 AnalysedAt = clock.GetUtcNow().UtcDateTime,
                 MainLine = mainLine,
-                Positions = positions,
+                Positions = [.. positions],
             });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -84,23 +123,42 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
     /// <paramref name="position"/>, reached by <paramref name="moves"/> (UCI) from the start.
     /// </summary>
     /// <param name="msPerMove">The time to think: pass an Engine Assessment's own, to compare with its evaluations.</param>
-    /// <param name="engineId">
-    /// The Engine to ask: pass the one that produced the Engine Assessment, as Engines score on
-    /// different scales. When it is null or has been removed, the Game Analysis engine is asked.
-    /// </param>
     /// <exception cref="EngineException">The Engine could not be started, crashed or stopped answering.</exception>
     public async Task<StoredEvaluation> EvaluateOnceAsync(
-        IReadOnlyList<string> moves, Position position, int msPerMove, int? engineId, CancellationToken cancellationToken = default)
+        IReadOnlyList<string> moves, Position position, int msPerMove, CancellationToken cancellationToken = default)
     {
         EngineRecord definition;
         using (var scope = scopes.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CollectionDbContext>();
-            definition = (engineId is { } id ? await db.EngineAsync(id, cancellationToken) : null)
-                ?? await db.AnalysisEngineAsync(cancellationToken);
+            definition = await db.StockfishAsync(cancellationToken);
         }
         await using var engine = await StartEngineAsync(definition, cancellationToken);
         return await EvaluateAsync(engine, moves, position, msPerMove, cancellationToken);
+    }
+
+    /// <summary>
+    /// The engines a Game Analysis runs: Stockfish with many threads becomes several engines of
+    /// <see cref="ThreadsPerWorker"/> threads, sharing the Threads and Hash set for it, never more
+    /// engines than positions.
+    /// </summary>
+    internal static IReadOnlyList<EngineRecord> Workers(EngineRecord definition, int positions)
+    {
+        var count = Math.Clamp(definition.Threads / ThreadsPerWorker, 1, Math.Max(1, positions));
+        if (count == 1) return [definition];
+        return [.. Enumerable.Range(0, count).Select(i => new EngineRecord
+        {
+            Id = definition.Id,
+            Name = definition.Name,
+            Path = definition.Path,
+            Arguments = definition.Arguments,
+            ReportedName = definition.ReportedName,
+            MultiPv = 1,
+            AnalysisMsPerMove = definition.AnalysisMsPerMove,
+            // The threads and hash the Owner set are shared out, so the machine is loaded as before.
+            Threads = definition.Threads / count + (i < definition.Threads % count ? 1 : 0),
+            HashMb = Math.Max(16, definition.HashMb / count),
+        })];
     }
 
     private async Task<UciEngine> StartEngineAsync(EngineRecord definition, CancellationToken cancellationToken)

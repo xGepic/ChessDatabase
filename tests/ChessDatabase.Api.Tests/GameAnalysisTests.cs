@@ -14,7 +14,7 @@ public class GameAnalysisTests
     /// 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6?? 4.Qxf7#. Scores as the Engine gives them: from the side to move.
     /// 2.Qh5 drops White from +0.30 to −0.40, but it is book (Parham Attack), so not classified; 3...Nf6 walks into mate (a blunder).
     /// </summary>
-    public static FakeEngine ScholarsMateEngine(int lineDelayMs = 0) => new FakeEngine { Name = "Fake Engine 3.1", LineDelayMs = lineDelayMs }
+    public static FakeEngine ScholarsMateEngine(int lineDelayMs = 0, string name = "Fake Engine 3.1") => new FakeEngine { Name = name, LineDelayMs = lineDelayMs }
         .Answer([], "e2e4", "depth 20 multipv 1 score cp 30 pv e2e4 e7e5")
         .Answer(Moves[..1], "e7e5", "depth 20 multipv 1 score cp -30 pv e7e5 g1f3")
         .Answer(Moves[..2], "g1f3", "depth 18 multipv 1 score cp 10 pv b1c3", "depth 20 multipv 1 score cp 30 pv g1f3 b8c6")
@@ -22,6 +22,48 @@ public class GameAnalysisTests
         .Answer(Moves[..4], "f1c4", "depth 20 multipv 1 score cp -40 pv f1c4 g7g6")
         .Answer(Moves[..5], "g7g6", "depth 20 multipv 1 score cp 30 pv g7g6 h5f3 g8f6")
         .Answer(Moves[..6], "h5f7", "depth 20 multipv 1 score mate 1 pv h5f7");
+
+    [Fact]
+    public async Task Stockfish_with_many_threads_analyses_with_several_engines_and_the_same_result()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        using var engine = ScholarsMateEngine(name: "Stockfish 17 (fake)");
+        await client.UseAsync(engine, threads: 8, hashMb: 64);
+        var game = await CreateScholarsMateAsync(client);
+
+        (await client.PostAsJsonAsync($"/api/games/{game.Id}/analysis", new { })).EnsureSuccessStatusCode();
+        var assessment = await client.WaitForAssessmentAsync(game.Id);
+
+        // The settings stay what the Owner set; they are shared out over two engines of four threads.
+        Assert.Equal((8, 64), (assessment.Threads, assessment.HashMb));
+        Assert.Equal(2, engine.Commands().Count(c => c == "setoption name Threads value 4"));
+        Assert.Equal(2, engine.Commands().Count(c => c == "setoption name Hash value 32"));
+        // Every position is evaluated once, and each lands at its own ply.
+        Assert.Equal(7, engine.Commands().Count(c => c == "go depth 20 movetime 2000"));
+        Assert.Equal([30, 30, 30, -40, -40, -30, null, null], assessment.Positions.Select(p => p.Cp));
+        Assert.Equal([null, null, null, null, null, "blunder", null], assessment.Moves.Select(m => m.Classification));
+    }
+
+    [Theory]
+    [InlineData("Stockfish", null, 16, 8192, 80, "4x4/2048")]
+    [InlineData("Stockfish", null, 10, 1000, 80, "2x5/500")]
+    [InlineData("My engine", "Stockfish 19", 32, 8192, 80, "8x4/1024")]
+    [InlineData("Stockfish", null, 16, 8192, 2, "2x8/4096")]
+    [InlineData("Stockfish", null, 3, 256, 80, "1x3/256")]
+    public void Game_Analysis_splits_Stockfish_into_engines_of_four_threads(
+        string name, string? reportedName, int threads, int hashMb, int positions, string expected)
+    {
+        var definition = new ChessDatabase.Api.Collection.EngineRecord { Name = name, ReportedName = reportedName, Threads = threads, HashMb = hashMb };
+
+        var workers = ChessDatabase.Api.Analysis.GameAnalyzer.Workers(definition, positions);
+
+        var threadsText = workers.Select(w => w.Threads).Distinct().Count() == 1
+            ? workers[0].Threads.ToString()
+            : string.Join(",", workers.Select(w => w.Threads));
+        Assert.Equal(expected, $"{workers.Count}x{threadsText}/{workers[0].HashMb}");
+        Assert.Equal(threads, workers.Sum(w => w.Threads));
+    }
 
     [Fact]
     public async Task Game_Analysis_produces_the_exact_expected_Engine_Assessment()

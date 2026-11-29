@@ -344,7 +344,7 @@ public class SmokeTests : IAsyncLifetime
     {
         _app.FilePicker.Answer = Path.Combine(AppContext.BaseDirectory, "FakeEngine.exe");
         await Page.GotoAsync($"{_app.BaseUrl}/settings");
-        var stockfish = Page.GetByTestId("engine-form-Stockfish");
+        var stockfish = Page.GetByTestId("engine-form");
 
         await stockfish.GetByTestId("engine-browse").ClickAsync();
 
@@ -353,32 +353,12 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Add_lc0_in_settings_and_use_it_for_game_analysis()
-    {
-        await Page.GotoAsync($"{_app.BaseUrl}/settings");
-
-        await Page.GetByTestId("add-lc0").ClickAsync();
-        var form = Page.GetByTestId("engine-form-new");
-        await Expect(form.GetByTestId("engine-option")).ToHaveCountAsync(2); // WeightsFile and Backend
-        await form.GetByTestId("engine-path").FillAsync(Path.Combine(AppContext.BaseDirectory, "FakeEngine.exe"));
-        await form.GetByTestId("engine-save").ClickAsync();
-        await Expect(Page.GetByTestId("engine-form-Lc0")).ToBeVisibleAsync();
-
-        await Page.GetByTestId("analysis-engine").SelectOptionAsync(new SelectOptionValue { Label = "Lc0" });
-        await Expect(Page.GetByTestId("selection-status")).ToHaveTextAsync("Saved");
-        await Page.ReloadAsync();
-        await Expect(Page.GetByTestId("analysis-engine").Locator("option:checked")).ToHaveTextAsync("Lc0");
-        await Expect(Page.GetByTestId("interactive-engine").Locator("option:checked")).ToHaveTextAsync("Stockfish");
-    }
-
-    [Fact]
     public async Task Set_the_engine_path_in_settings()
     {
         await Page.GotoAsync($"{_app.BaseUrl}/settings");
 
-        var stockfish = Page.GetByTestId("engine-form-Stockfish");
-        await stockfish.GetByTestId("engine-path").FillAsync(@"C:
-owhere\stockfish.exe");
+        var stockfish = Page.GetByTestId("engine-form");
+        await stockfish.GetByTestId("engine-path").FillAsync(@"C:\nowhere\stockfish.exe");
         await Page.GetByTestId("engine-save").ClickAsync();
         await Expect(Page.GetByTestId("engine-status")).ToContainTextAsync("There is no file at");
 
@@ -408,6 +388,11 @@ owhere\stockfish.exe");
 
         await Expect(Page.GetByTestId("accuracy-white")).ToHaveTextAsync("88.0%");
         await Expect(Page.GetByTestId("accuracy-black")).ToHaveTextAsync("20.0%");
+        // I played White and made no mistake; the blunder is my Opponent's, shown after switching.
+        await Expect(Page.GetByTestId("side-mine")).ToHaveTextAsync("My moves (0)");
+        await Expect(Page.GetByTestId("no-classified")).ToHaveTextAsync("You made no inaccuracies, mistakes or blunders.");
+        await Expect(Page.Locator("[data-testid=move][data-mark]")).ToHaveCountAsync(0);
+        await Page.GetByTestId("side-opponent").ClickAsync();
         // 2.Qh5 loses ground too, but it is book (Parham Attack), so only 3...Nf6 is classified.
         await Expect(Page.GetByTestId("classified-move")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("classified-move")).ToContainTextAsync("3...Nf6");
@@ -431,6 +416,7 @@ owhere\stockfish.exe");
         await Expect(Page.GetByTestId("move").Filter(new() { HasText = "Nf6" })).ToHaveTextAsync("Nf6"); // no symbol yet
 
         // Copying the blunder writes its symbol and the Engine line into the Game.
+        await Page.GetByTestId("side-opponent").ClickAsync();
         await Page.GetByTestId("copy-move").ClickAsync();
         await Expect(Page.GetByTestId("copy-status")).ToHaveTextAsync("Copied into the Game.");
         await Expect(Page.GetByTestId("move").Filter(new() { HasText = "Nf6??" })).ToHaveCountAsync(1);

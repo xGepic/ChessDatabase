@@ -72,7 +72,7 @@ public sealed class InteractiveAnalysis(EngineHost host, IServiceScopeFactory sc
             if (connection.Closed) return;
             EngineRecord definition;
             using (var scope = scopes.CreateScope())
-                definition = await scope.ServiceProvider.GetRequiredService<CollectionDbContext>().InteractiveEngineAsync();
+                definition = await scope.ServiceProvider.GetRequiredService<CollectionDbContext>().StockfishAsync();
             var settings = SettingsOf(definition);
 
             if (connection.Running is { } running && (running.Session.HasEnded || running.Settings != settings))
@@ -102,7 +102,7 @@ public sealed class InteractiveAnalysis(EngineHost host, IServiceScopeFactory sc
     private static string SettingsOf(EngineRecord definition) => JsonSerializer.Serialize(new
     {
         definition.Id, definition.Path, definition.Arguments, definition.Threads, definition.HashMb, definition.MultiPv,
-        definition.InteractiveSecondsLimit, definition.Options,
+        definition.InteractiveSecondsLimit,
     });
 
     /// <summary>The Owner switched the Engine off: its process ends, the connection stays usable.</summary>
