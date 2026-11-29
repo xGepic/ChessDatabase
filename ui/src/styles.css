@@ -521,7 +521,7 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .graph-mid { stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 3 3; }
 .graph-current { stroke: var(--accent); stroke-width: 2; }
 .graph-dot { stroke: var(--mark); stroke-width: 8; stroke-linecap: round; }
-.classified { list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
+.classified { list-style: none; margin: 10px 0 0; padding: 0; }
 .classified-row { display: flex; align-items: center; padding-right: 12px; }
 .classified-row + .classified-row { border-top: 1px solid var(--rule); }
 .classified-row:has(.classified-move.current) { background: rgba(111, 181, 146, .14); }
