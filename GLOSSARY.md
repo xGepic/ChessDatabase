@@ -61,7 +61,7 @@ An unattended pass in which the Engine evaluates every move of a Game and flags 
 The Engine's verdict on a Game: evaluations, best moves and Move Classifications. It is kept separate from the Owner's own Annotations and becomes an Annotation only when the Owner explicitly copies it into the Game.
 
 **Move Classification**
-The label Game Analysis gives a move, based on how much winning chance it gave away: inaccuracy, mistake or blunder. The thresholds are Lichess's: 10, 20 and 30 points on its −100 to +100 winning-chance scale (5, 10 and 15 percentage points), so the labels match what Lichess shows for the same Game. A move can instead be labelled as exceptionally good: a **great move** (!) is the only good move, the Engine's, where the best other move would have been a mistake; a **brilliant move** (!!) is a sound sacrifice, the Engine's move or practically as good, that gives up a piece or the exchange in a position that wasn't already won. Recaptures, checkmates and forced moves are never great.
+The label Game Analysis gives a move, based on how much winning chance it gave away: inaccuracy, mistake or blunder. The thresholds are Lichess's: 10, 20 and 30 points on its −100 to +100 winning-chance scale (5, 10 and 15 percentage points), so the labels match what Lichess shows for the same Game. A move can instead be labelled a **great move** (!): the only good move, the Engine's, where the best other move would have been a mistake. Recaptures, checkmates and forced moves are never great.
 
 **Accuracy**
 A per-player percentage summarising how closely their moves in a Game matched the Engine's choices.

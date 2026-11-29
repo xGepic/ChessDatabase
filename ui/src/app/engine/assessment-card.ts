@@ -4,6 +4,16 @@ import { ANALYSIS_SECONDS, AnalysisQueue, Api, Classification, EngineAssessment,
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
+/** The kinds of move the summary counts, with what each means (the thresholds are Assessor's, in percentage points). */
+const KINDS: { kind: Classification | 'best'; label: string; symbol: string; meaning: string }[] = [
+  { kind: 'great', label: 'Great', symbol: '!',
+    meaning: "The only good move: the Engine's, where every other move would have been at least a mistake. Recaptures, checkmates and forced moves don't count." },
+  { kind: 'best', label: 'Best', symbol: '★', meaning: "The Engine's own move." },
+  { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', meaning: 'Gave away 5 to 10 percentage points of winning chance.' },
+  { kind: 'mistake', label: 'Mistake', symbol: '?', meaning: 'Gave away 10 to 15 percentage points of winning chance.' },
+  { kind: 'blunder', label: 'Blunder', symbol: '??', meaning: 'Gave away 15 percentage points of winning chance or more.' },
+];
+
 /**
  * The Engine Assessment of the Game (ADR 0003: separate from the Owner's Annotations): Accuracy,
  * the evaluation graph and the classified moves with the Engine's move. Starts Game Analysis and
@@ -55,6 +65,22 @@ import { numberedLine } from './scores';
             }
           </tbody>
         </table>
+        <details class="marks-help" data-testid="marks-help">
+          <summary>What the marks mean</summary>
+          <dl>
+            @for (k of kinds; track k.kind) {
+              <div [attr.data-mark]="k.kind">
+                <dt><span class="summary-badge" [attr.data-mark]="k.kind" aria-hidden="true">{{ k.symbol }}</span>{{ k.label }}</dt>
+                <dd>{{ k.meaning }}</dd>
+              </div>
+            }
+          </dl>
+          <p>Winning chance is the Engine's evaluation turned into a 0–100% chance of winning (Lichess's formula). A pawn
+            matters less in a position that is already won or lost, so a wild move there isn't called a blunder.
+            Book moves (known opening theory) are never marked.</p>
+          <p>Accuracy is how close a player's moves stayed to the Engine's over the whole Game, 100% being only Engine moves
+            (Lichess's method).</p>
+        </details>
         <app-eval-graph [positions]="a.positions" [moves]="shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
 
         <div class="segmented mistake-side" role="radiogroup" aria-label="Whose moves">
@@ -105,7 +131,7 @@ import { numberedLine } from './scores';
         </p>
       } @else if (!running() && !waiting()) {
         <p class="assessment-note">The Engine goes through every move of the main line and marks inaccuracies, mistakes and blunders,
-          and great and brilliant moves.
+          and great moves.
           Your own Annotations stay untouched.</p>
       }
 
@@ -147,8 +173,10 @@ export class AssessmentCard {
   protected readonly numberedLine = numberedLine;
   protected readonly isGoodMove = isGoodMove;
 
+  protected readonly kinds = KINDS;
+
   protected kindLabel(c: Classification): string {
-    return c === 'great' ? 'great move' : c === 'brilliant' ? 'brilliant move' : c;
+    return c === 'great' ? 'great move' : c;
   }
 
   constructor() {
@@ -177,21 +205,13 @@ export class AssessmentCard {
   });
   /**
    * The Game at a glance, for both sides at once (the switch doesn't apply): how many moves of each
-   * kind. "Best" is the Engine's own move, when it wasn't great or brilliant.
+   * kind. "Best" is the Engine's own move, when it wasn't a great one.
    */
   protected readonly summary = computed(() => {
     const moves = this.assessment()?.moves ?? [];
-    const kinds: { kind: Classification | 'best'; label: string; symbol: string }[] = [
-      { kind: 'brilliant', label: 'Brilliant', symbol: '!!' },
-      { kind: 'great', label: 'Great', symbol: '!' },
-      { kind: 'best', label: 'Best', symbol: '★' },
-      { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!' },
-      { kind: 'mistake', label: 'Mistake', symbol: '?' },
-      { kind: 'blunder', label: 'Blunder', symbol: '??' },
-    ];
     const kindOf = (m: (typeof moves)[number]) =>
       m.classification ?? (m.bestSan !== null && m.bestSan === m.san ? 'best' : null);
-    return kinds.map((k) => ({
+    return KINDS.map((k) => ({
       ...k,
       white: moves.filter((m) => m.ply % 2 === 1 && kindOf(m) === k.kind).length,
       black: moves.filter((m) => m.ply % 2 === 0 && kindOf(m) === k.kind).length,

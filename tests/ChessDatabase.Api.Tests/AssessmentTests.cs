@@ -149,35 +149,6 @@ public class AssessmentTests
             Assessor.Assess(evals, played).Moves.Select(m => m.Classification));
     }
 
-    /// <summary>1.e4 e5 2.Bc4 Nc6 3.Bxf7+: the bishop for a pawn, and the Engine's line takes it (3...Kxf7 4.Qh5+).</summary>
-    private static readonly string[] BishopSacrifice = ["e2e4", "e7e5", "f1c4", "b8c6", "c4f7"];
-
-    private static List<PositionEvaluation> SacrificeEvals(int whiteCp, params string[] lineAfter) =>
-    [
-        Eval(30, "e2e4"), Eval(30, "e7e5", blackToMove: true), Eval(30, "f1c4"), Eval(30, "b8c6", blackToMove: true),
-        Eval(whiteCp, "c4f7"),
-        new(new EngineScore(-whiteCp, null), lineAfter),
-    ];
-
-    [Fact]
-    public void A_sound_sacrifice_is_a_Brilliant_Move()
-    {
-        var assessment = Assessor.Assess(SacrificeEvals(50, "e8f7", "d1h5"), BishopSacrifice);
-
-        Assert.Equal(MoveClassification.Brilliant, assessment.Moves[4].Classification);
-    }
-
-    [Fact]
-    public void Material_won_back_at_once_or_a_sacrifice_in_a_won_position_is_not_Brilliant()
-    {
-        // The Engine's line declines the bishop: nothing is given up.
-        Assert.Null(Assessor.Assess(SacrificeEvals(50, "e8e7", "f7g8"), BishopSacrifice).Moves[4].Classification);
-        // Already completely winning (+8): a sacrifice there is no feat.
-        Assert.Null(Assessor.Assess(SacrificeEvals(800, "e8f7", "d1h5"), BishopSacrifice).Moves[4].Classification);
-        // Losing on with it (−3): unsound.
-        Assert.NotEqual(MoveClassification.Brilliant, Assessor.Assess(SacrificeEvals(-300, "e8f7", "d1h5"), BishopSacrifice).Moves[4].Classification);
-    }
-
     /// <summary>An evaluation as the Engine reports it: from the side to move.</summary>
     private static PositionEvaluation Eval(int whiteCp, string best, bool blackToMove = false) =>
         new(new EngineScore(blackToMove ? -whiteCp : whiteCp, null), [best]);

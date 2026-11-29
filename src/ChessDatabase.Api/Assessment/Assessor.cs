@@ -5,7 +5,7 @@ namespace ChessDatabase.Api.Assessment;
 
 /// <summary>
 /// The label Game Analysis gives a move: how much winning chance it gave away (inaccuracy, mistake,
-/// blunder; see <see cref="Assessor.Classify"/>), or that it was an exceptionally good one (great, brilliant).
+/// blunder; see <see cref="Assessor.Classify"/>), or that it was the only good move (great).
 /// </summary>
 public enum MoveClassification
 {
@@ -14,8 +14,6 @@ public enum MoveClassification
     Blunder,
     /// <summary>The only good move: the Engine's, and the best other move would have been a mistake.</summary>
     Great,
-    /// <summary>A sound sacrifice: the Engine's move or as good, giving up material, in a position not already won.</summary>
-    Brilliant,
 }
 
 /// <summary>The Engine's verdict on one position, as the Engine reports it: score from the side to move.</summary>
@@ -44,21 +42,6 @@ public static class Assessor
 
     /// <summary>A Great Move: the best other move would have lost at least this much winning chance (a mistake).</summary>
     public const double GreatFrom = MistakeFrom;
-
-    /// <summary>A Brilliant Move loses at most this much winning chance: the Engine's move or practically as good.</summary>
-    public const double BrilliantLossUpTo = 2;
-
-    /// <summary>No Brilliant Move from this winning chance (percent) on: a sacrifice in a won position is no feat.</summary>
-    public const double BrilliantBelow = 90;
-
-    /// <summary>A Brilliant Move leaves the mover at least this winning chance (percent): a sacrifice that holds.</summary>
-    public const double BrilliantAfterFrom = 40;
-
-    /// <summary>A sacrifice gives up at least this much material, in pawns: a piece, or the exchange.</summary>
-    public const int SacrificeFrom = 2;
-
-    /// <summary>How many replies of the Engine line are followed to see whether material was given up.</summary>
-    private const int SacrificeHorizon = 2;
 
     /// <summary>
     /// The winning chance a move gave away, in points on Lichess's −100…+100 scale: the mover's
@@ -103,8 +86,7 @@ public static class Assessor
             MoveClassification? classification = null;
             if (i >= bookMoves)
             {
-                if (IsBrilliant(line, i, positions[i + 1], loss, before, after)) classification = MoveClassification.Brilliant;
-                else if (playedBest && IsGreat(line, i, positions[i])) classification = MoveClassification.Great;
+                if (playedBest && IsGreat(line, i, positions[i])) classification = MoveClassification.Great;
                 else if (!playedBest) classification = Classify(loss);
             }
             moves.Add(new AssessedMove(i + 1, loss, classification, Accuracy.OfMove(before, after)));
@@ -135,52 +117,6 @@ public static class Assessor
     private static bool IsGreat(Line line, int index, PositionEvaluation before) =>
         before.Second is { } second && CouldBeGreat(line, index)
         && Loss(MoverPercent(before.Score), MoverPercent(second)) >= GreatFrom;
-
-    /// <summary>
-    /// The Engine's move or practically as good, in a position not already won and still holding
-    /// afterwards, that gives up material: following the Engine's line from the position after the
-    /// move, at some point where it is the mover's turn again, the mover is at least
-    /// <see cref="SacrificeFrom"/> pawns down on before the move and doesn't win it straight back.
-    /// </summary>
-    private static bool IsBrilliant(Line line, int index, PositionEvaluation afterMove, double loss, double before, double after)
-    {
-        if (loss > BrilliantLossUpTo || before >= BrilliantBelow || after < BrilliantAfterFrom) return false;
-        if (line.Positions[index].LegalMoves().Count < 2) return false;
-        var mover = line.Positions[index].SideToMove;
-        var start = Material(line.Positions[index], mover);
-
-        var (reply, _) = line.Positions[index + 1].PlayableLine(afterMove.Line);
-        var positions = new List<Position> { line.Positions[index + 1] };
-        foreach (var move in reply.Take(SacrificeHorizon * 2)) positions.Add(positions[^1].Play(move));
-        // positions[1], [3]: the mover's turn after each reply; the mover's next move may win the material straight back.
-        for (var k = 1; k < positions.Count; k += 2)
-        {
-            var now = Material(positions[k], mover);
-            var next = k + 1 < positions.Count ? Material(positions[k + 1], mover) : now;
-            if (start - Math.Max(now, next) >= SacrificeFrom) return true;
-        }
-        return false;
-    }
-
-    /// <summary>The mover's material minus the other side's, in pawns (minor piece 3, rook 5, queen 9).</summary>
-    private static int Material(Position position, Color mover)
-    {
-        var balance = 0;
-        for (var i = 0; i < 64; i++)
-        {
-            if (position[new Square(i)] is not { } piece) continue;
-            var value = piece.Type switch
-            {
-                PieceType.Pawn => 1,
-                PieceType.Knight or PieceType.Bishop => 3,
-                PieceType.Rook => 5,
-                PieceType.Queen => 9,
-                _ => 0,
-            };
-            balance += piece.Color == mover ? value : -value;
-        }
-        return balance;
-    }
 
     /// <summary>The winning chance (percent) of the side to move, for a score from its side.</summary>
     private static double MoverPercent(EngineScore score) => WinningChances.WhitePercent(score, Color.White);

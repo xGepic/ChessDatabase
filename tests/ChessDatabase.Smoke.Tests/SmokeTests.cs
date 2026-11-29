@@ -397,6 +397,9 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("summary-best").GetByTestId("count-black")).ToHaveTextAsync("2");
         await Expect(Page.GetByTestId("summary-blunder").GetByTestId("count-black")).ToHaveTextAsync("1");
         await Expect(Page.GetByTestId("summary-blunder").GetByTestId("count-white")).ToHaveTextAsync("0");
+        // What each mark means is one click away.
+        await Page.GetByTestId("marks-help").Locator("summary").ClickAsync();
+        await Expect(Page.GetByTestId("marks-help")).ToContainTextAsync("Gave away 15 percentage points of winning chance or more.");
         // I played White and made no mistake; the blunder is my Opponent's, shown after switching.
         await Expect(Page.GetByTestId("side-mine")).ToHaveTextAsync("My moves (0)");
         await Expect(Page.GetByTestId("no-classified")).ToHaveTextAsync("You made no inaccuracies, mistakes or blunders.");
