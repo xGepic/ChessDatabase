@@ -26,7 +26,11 @@ const NOTES_DEBOUNCE_MS = 500;
         </div>
 
         <label for="details-opponent">Opponent</label>
-        <app-player-picker inputId="details-opponent" [player]="game().opponent" (playerChange)="setOpponent($event)" />
+        <div class="title-and-name">
+          <input class="title" data-testid="details-opponent-title" aria-label="Opponent's title" placeholder="Title" maxlength="10"
+                 [value]="game().opponentTitle ?? ''" (change)="save({ opponentTitle: $any($event.target).value.trim() || null })" />
+          <app-player-picker inputId="details-opponent" [player]="game().opponent" (playerChange)="setOpponent($event)" />
+        </div>
 
         <label for="white-elo">White Elo</label>
         <input id="white-elo" class="elo" inputmode="numeric" placeholder="unrated" [value]="whiteElo()"
@@ -128,6 +132,7 @@ export class GameDetailsCard implements OnDestroy {
       timeControl: g.timeControl,
       notes: g.notes,
       tags: g.tags,
+      opponentTitle: g.opponentTitle,
     };
   });
 

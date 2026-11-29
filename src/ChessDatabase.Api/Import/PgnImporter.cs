@@ -205,6 +205,7 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
             Result = assignment.Result,
             WhiteElo = PgnValues.Elo(entry.Tag("WhiteElo")),
             BlackElo = PgnValues.Elo(entry.Tag("BlackElo")),
+            OpponentTitle = OpponentTitle(entry, assignment.OwnerColour),
             Date = GameDates.FromPgn(entry.Tag("Date")),
             Event = await EventsAndTags.FindOrCreateEventAsync(db, PgnValues.OptionalTag(entry.Tag("Event"))),
             Site = PgnValues.OptionalTag(entry.Tag("Site")),
@@ -252,6 +253,11 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
     /// <summary>The Opponent's name from the PGN; empty when the PGN has none ("?" and "-" count as none).</summary>
     private static string OpponentName(PgnEntry entry, OwnerColour ownerColour) =>
         PgnValues.OptionalTag(PlayerSides.ToOwnerAndOpponent(ownerColour, entry.Tag("White"), entry.Tag("Black")).Opponent) ?? "";
+
+    /// <summary>The Opponent's WhiteTitle or BlackTitle tag; null when missing or too long to be a title.</summary>
+    private static string? OpponentTitle(PgnEntry entry, OwnerColour ownerColour) =>
+        PgnValues.OptionalTag(PlayerSides.ToOwnerAndOpponent(ownerColour, entry.Tag("WhiteTitle"), entry.Tag("BlackTitle")).Opponent)
+            is { Length: <= GameDetailLimits.Title } title ? title : null;
 
     /// <summary>The Player with exactly this name. Any other spelling, even in letter case, needs the Owner's confirmation.</summary>
     private PlayerRecord? ExactPlayer(string name) => _players.FirstOrDefault(p => p.Name == name.Trim());

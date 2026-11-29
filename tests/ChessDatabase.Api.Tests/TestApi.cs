@@ -81,7 +81,7 @@ public sealed record GameDto(
     int Id, string? Date, string OwnerColour, PlayerDto Opponent, string White, string Black,
     int? WhiteElo, int? BlackElo, string Result, NamedDto? Event, string? Eco, string? OpeningName,
     string? Site, string? Round, string? TimeControl, string? Notes, List<string> Tags,
-    string StartFen, List<int> FirstMoves, List<MoveNodeDto> Nodes);
+    string StartFen, List<int> FirstMoves, List<MoveNodeDto> Nodes, string? OpponentTitle = null);
 
 public sealed record MoveNodeDto(
     int Id, int? ParentId, List<int> Children, int Ply, string San, string Uci, string Fen,

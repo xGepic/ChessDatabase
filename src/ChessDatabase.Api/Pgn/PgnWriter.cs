@@ -29,6 +29,7 @@ public static class PgnWriter
         Tag(sb, "Result", game.Result.ToPgn());
         if (game.WhiteElo is { } whiteElo) Tag(sb, "WhiteElo", whiteElo.ToString());
         if (game.BlackElo is { } blackElo) Tag(sb, "BlackElo", blackElo.ToString());
+        if (game.OpponentTitle is { } title) Tag(sb, game.OwnerColour == OwnerColour.White ? "BlackTitle" : "WhiteTitle", title);
         if (game.TimeControl is { } timeControl) Tag(sb, "TimeControl", timeControl);
         if (game.Eco is { } eco) Tag(sb, "ECO", eco);
         if (game.OpeningName is { } opening) Tag(sb, "Opening", opening);

@@ -31,12 +31,13 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("owner-name").BlurAsync();
         await Expect(Page.GetByTestId("settings-status")).ToHaveTextAsync("Saved");
 
-        // New Game: colour, Opponent created inline, Elos, result, Event and Round
+        // New Game: colour, Opponent created inline with a title, Elos, result, Event and Round
         await Page.GetByTestId("tab-games").ClickAsync();
         await Page.GetByTestId("new-game").ClickAsync();
         await Page.GetByTestId("colour-white").ClickAsync();
         await Page.GetByTestId("opponent-input").FillAsync("Smoke Opponent");
         await Page.GetByTestId("opponent-create").ClickAsync();
+        await Page.GetByTestId("opponent-title").FillAsync("FM");
         await Page.GetByTestId("owner-elo").FillAsync("1650");
         await Page.GetByTestId("opponent-elo").FillAsync("0");
         await Page.GetByTestId("result-won").ClickAsync();
@@ -47,6 +48,8 @@ public class SmokeTests : IAsyncLifetime
         // Moves on the board
         await Expect(Page.GetByTestId("board")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("sheet-meta")).ToContainTextAsync("Smoke Open · Round 3");
+        await Page.GetByTestId("side-tab-details").ClickAsync();
+        await Expect(Page.GetByTestId("details-opponent-title")).ToHaveValueAsync("FM");
         await Page.PlayAsync("e2e4");
         await Expect(Page.GetByTestId("move")).ToHaveCountAsync(1);
         await Page.PlayAsync("e7e5");

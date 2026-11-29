@@ -79,6 +79,7 @@ public static class GameEndpoints
         CheckLength("event", body.Event, GameDetailLimits.Event);
         CheckLength("site", body.Site, GameDetailLimits.Site);
         CheckLength("round", body.Round, GameDetailLimits.Round);
+        CheckLength("opponentTitle", body.OpponentTitle, GameDetailLimits.Title);
         CheckLength("timeControl", body.TimeControl, GameDetailLimits.TimeControl);
         CheckLength("notes", body.Notes, GameDetailLimits.Notes);
         foreach (var tag in body.Tags ?? []) CheckLength("tags", tag, GameDetailLimits.Tag);
@@ -96,6 +97,7 @@ public static class GameEndpoints
         game.OpponentId = body.OpponentId!.Value;
         game.WhiteElo = Unrated(body.WhiteElo);
         game.BlackElo = Unrated(body.BlackElo);
+        game.OpponentTitle = OptionalText(body.OpponentTitle);
         game.Result = GameResults.ParsePgn(body.Result!);
         game.Date = OptionalText(body.Date);
         game.Site = OptionalText(body.Site);

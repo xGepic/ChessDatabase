@@ -28,7 +28,7 @@ public static class GameQueries
         var (white, black) = PlayerSides.ToWhiteAndBlack(game.OwnerColour, ownerName, opponent.Name);
         var gameEvent = game.Event is null ? null : new EventDto(game.Event.Id, game.Event.Name);
         return new GameSummaryDto(game.Id, game.Date, game.OwnerColour, opponent, white, black,
-            game.WhiteElo, game.BlackElo, game.Result.ToPgn(), gameEvent, game.Eco, game.OpeningName, analysed, game.Round);
+            game.WhiteElo, game.BlackElo, game.Result.ToPgn(), gameEvent, game.Eco, game.OpeningName, analysed, game.Round, game.OpponentTitle);
     }
 
     public static async Task<GameDto?> LoadGameDtoAsync(CollectionDbContext db, int id)

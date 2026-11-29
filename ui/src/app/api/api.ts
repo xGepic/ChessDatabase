@@ -26,6 +26,8 @@ export interface GameSummary {
   /** Has an Engine Assessment. */
   analysed: boolean;
   round: string | null;
+  /** The Opponent's title in this Game, e.g. "GM"; null when untitled. */
+  opponentTitle: string | null;
 }
 
 /** An Event or a Tag. */
@@ -163,6 +165,8 @@ export interface GameDetails {
   timeControl?: string | null;
   notes?: string | null;
   tags?: string[];
+  /** The Opponent's title, e.g. "GM"; empty or null means untitled. */
+  opponentTitle?: string | null;
 }
 
 export interface Settings {

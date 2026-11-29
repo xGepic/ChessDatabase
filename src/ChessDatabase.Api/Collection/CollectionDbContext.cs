@@ -38,6 +38,7 @@ public sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> op
             game.Property(g => g.Date).HasMaxLength(10);
             game.Property(g => g.Site).HasMaxLength(GameDetailLimits.Site);
             game.Property(g => g.Round).HasMaxLength(GameDetailLimits.Round);
+            game.Property(g => g.OpponentTitle).HasMaxLength(GameDetailLimits.Title);
             game.Property(g => g.TimeControl).HasMaxLength(GameDetailLimits.TimeControl);
             game.Property(g => g.Notes).HasMaxLength(GameDetailLimits.Notes);
             game.Property(g => g.Eco).HasMaxLength(3);
@@ -136,6 +137,9 @@ public sealed class GameRecord
 
     /// <summary>Null means unrated.</summary>
     public int? BlackElo { get; set; }
+
+    /// <summary>The Opponent's title in this Game, e.g. "GM" or "FM"; null when untitled.</summary>
+    public string? OpponentTitle { get; set; }
 
     /// <summary>Every Game in the Collection is complete, so it always has a result. Stored as PGN text.</summary>
     public GameResult Result { get; set; }
@@ -271,6 +275,7 @@ public static class GameDetailLimits
     public const int Event = 200;
     public const int Site = 200;
     public const int Round = 20;
+    public const int Title = 10;
     public const int TimeControl = 50;
     public const int Notes = 10_000;
     public const int Tag = 100;

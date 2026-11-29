@@ -21,7 +21,8 @@ public record GameSummaryDto(
     string? Eco,
     string? OpeningName,
     bool Analysed,
-    string? Round = null);
+    string? Round = null,
+    string? OpponentTitle = null);
 
 /// <summary>
 /// A Game with its move tree as a flat node list. <see cref="FirstMoves"/> are the children of the
@@ -82,7 +83,8 @@ public sealed record GameDetailsRequest(
     string? Round = null,
     string? TimeControl = null,
     string? Notes = null,
-    IReadOnlyList<string>? Tags = null);
+    IReadOnlyList<string>? Tags = null,
+    string? OpponentTitle = null);
 
 /// <summary>Play a move after <paramref name="ParentId"/> (null = from the starting position), in SAN or UCI.</summary>
 public sealed record AddMoveRequest(int? ParentId, string? Move);

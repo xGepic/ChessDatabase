@@ -10,7 +10,11 @@
     </div>
 
     <label for="opponent">Opponent</label>
-    <app-player-picker inputId="opponent" [player]="opponent()" (playerChange)="opponent.set($event)" />
+    <div class="title-and-name">
+      <input class="title" data-testid="opponent-title" aria-label="Opponent's title" placeholder="Title" maxlength="10"
+             [value]="opponentTitle()" (input)="opponentTitle.set($any($event.target).value)" />
+      <app-player-picker inputId="opponent" [player]="opponent()" (playerChange)="opponent.set($event)" />
+    </div>
 
     <label for="owner-elo">My Elo</label>
     <input id="owner-elo" data-testid="owner-elo" class="elo" inputmode="numeric" placeholder="unrated"

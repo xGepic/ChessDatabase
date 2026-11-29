@@ -6,7 +6,7 @@ import { SuggestInput } from '../shared/suggest-input';
 import { map } from 'rxjs';
 import { parseElo } from '../shared/elo';
 
-/** Starts a Game: the Owner's colour, the Opponent, both Elos, the result, and optionally the Event and Round. Moves follow on the board. */
+/** Starts a Game: the Owner's colour, the Opponent and their title, both Elos, the result, and optionally the Event and Round. Moves follow on the board. */
 @Component({
   selector: 'app-new-game',
   imports: [PlayerPicker, SuggestInput],
@@ -19,6 +19,7 @@ export class NewGame {
   protected readonly outcomes = OUTCOMES;
   protected readonly ownerColour = signal<OwnerColour>('white');
   protected readonly opponent = signal<Player | null>(null);
+  protected readonly opponentTitle = signal('');
   protected readonly ownerElo = signal('');
   protected readonly opponentElo = signal('');
   protected readonly outcome = signal<Outcome | null>(null);
@@ -49,6 +50,7 @@ export class NewGame {
         opponentId: opponent.id,
         whiteElo: white ? ownerElo : opponentElo,
         blackElo: white ? opponentElo : ownerElo,
+        opponentTitle: this.opponentTitle().trim() || null,
         result: resultFor(outcome, this.ownerColour()),
         date: this.date() || null,
         event: this.event().trim() || null,
