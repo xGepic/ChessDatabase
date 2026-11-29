@@ -79,7 +79,7 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
 
         await LoadPlayersAndOwnerAsync();
         var entry = PgnReader.Read(item.Pgn) is [var first, ..] ? first.Entry : null;
-        var tree = entry is null ? null : TreeBuilder.Build(entry.Moves, out _);
+        var tree = entry is null ? null : PgnMoveTree.Build(entry.Moves, out _);
         if (entry is null || tree is null) return new ResolveOutcome.Invalid("id", "The held-back entry can no longer be read.");
 
         var opponentName = OpponentName(entry, ownerColour);
@@ -127,8 +127,8 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
             new(read.Index, status, reason, white, black, gameId, source);
 
         if (entry is null) return Result(ImportStatus.Failed, read.Error);
-        if (UnsupportedReason(entry) is { } unsupported) return Result(ImportStatus.Failed, unsupported);
-        var tree = TreeBuilder.Build(entry.Moves, out var moveError);
+        if (PgnMoveTree.CustomStartReason(entry) is { } unsupported) return Result(ImportStatus.Failed, unsupported);
+        var tree = PgnMoveTree.Build(entry.Moves, out var moveError);
         if (tree is null) return Result(ImportStatus.Failed, moveError);
 
         if (!allowDuplicates)
@@ -188,15 +188,8 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
     }
 
     /// <summary>Why an entry can never become a Game, or null.</summary>
-    private static string? UnsupportedReason(PgnEntry entry)
-    {
-        if (entry.Tag("SetUp") == "1" || entry.Tag("FEN") is not null)
-            return "Games from a custom starting position are not supported.";
-        return null;
-    }
-
     /// <summary>Adds the Game to the Collection with its details from the PGN tags.</summary>
-    private async Task<GameRecord> CreateGameAsync(PgnEntry entry, TreeBuilder tree, GameAssignment assignment)
+    private async Task<GameRecord> CreateGameAsync(PgnEntry entry, PgnMoveTree tree, GameAssignment assignment)
     {
         var game = new GameRecord
         {
@@ -287,7 +280,7 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
     /// A Game with the same Players, date and moves already in the Collection, if any. When the
     /// Owner's colour is not known yet, either assignment counts.
     /// </summary>
-    private async Task<int?> FindDuplicateAsync(PgnEntry entry, TreeBuilder tree, OwnerColour? ownerColour)
+    private async Task<int?> FindDuplicateAsync(PgnEntry entry, PgnMoveTree tree, OwnerColour? ownerColour)
     {
         var date = GameDates.FromPgn(entry.Tag("Date"));
         var candidates = (await db.Games.AsNoTracking().Include(g => g.Opponent).Where(g => g.Date == date).ToListAsync())
@@ -298,70 +291,5 @@ public sealed class PgnImporter(CollectionDbContext db, GameMoves gameMoves)
         if (candidates.Count == 0) return null;
         var mainLines = await MainLines.IndexedAsync(db, [.. candidates.Select(c => c.Id)]);
         return candidates.FirstOrDefault(c => mainLines[c.Id].Uci.SequenceEqual(tree.MainLineUcis))?.Id;
-    }
-
-    /// <summary>Turns PGN moves into move tree nodes, checking every move against Chess Rules.</summary>
-    private sealed class TreeBuilder
-    {
-        private readonly Dictionary<MoveNodeRecord, int> _childCounts = [];
-        private int _rootCount;
-
-        private TreeBuilder() { }
-
-        public List<MoveNodeRecord> Nodes { get; } = [];
-        public List<string> MainLineUcis { get; } = [];
-
-        /// <summary>The tree, or null with the move that is not legal.</summary>
-        public static TreeBuilder? Build(List<PgnMove> moves, out string? error)
-        {
-            var builder = new TreeBuilder();
-            error = builder.AddLine(Position.Initial, null, moves, isMainLine: true);
-            return error is null ? builder : null;
-        }
-
-        private string? AddLine(Position start, MoveNodeRecord? parent, List<PgnMove> line, bool isMainLine)
-        {
-            var position = start;
-            foreach (var pgnMove in line)
-            {
-                if (!position.TryParseSan(pgnMove.San, out var move))
-                    return $"Move {MoveLabel(position, pgnMove.San)} is not legal here.";
-
-                var node = new MoveNodeRecord
-                {
-                    Parent = parent,
-                    Order = NextOrder(parent),
-                    Uci = move.ToUci(),
-                    San = position.ToSan(move),
-                    CommentBefore = pgnMove.CommentBefore,
-                    CommentAfter = pgnMove.CommentAfter,
-                    Nags = [.. pgnMove.Nags.Where(n => n is >= 1 and <= 255).Distinct()],
-                };
-                Nodes.Add(node);
-
-                // Variations replace this move: they start from the same position, after the same parent.
-                foreach (var variation in pgnMove.Variations)
-                    if (AddLine(position, parent, variation, isMainLine: false) is { } error) return error;
-
-                position = position.Play(move);
-                if (isMainLine)
-                {
-                    MainLineUcis.Add(node.Uci);
-                }
-                parent = node;
-            }
-            return null;
-        }
-
-        private int NextOrder(MoveNodeRecord? parent)
-        {
-            if (parent is null) return _rootCount++;
-            _childCounts.TryGetValue(parent, out var count);
-            _childCounts[parent] = count + 1;
-            return count;
-        }
-
-        private static string MoveLabel(Position position, string san) =>
-            $"{position.FullmoveNumber}{(position.SideToMove == Color.White ? "." : "...")} {san}";
     }
 }

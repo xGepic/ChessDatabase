@@ -23,13 +23,14 @@ import { Scoresheet } from './scoresheet';
 import { MaterialBalance } from './material-balance';
 import { Icon } from '../shared/icon';
 import { TreeAction, TreePort, TreeSession } from './tree-session';
+import { LoadPgn } from './load-pgn';
 
 type SideTab = 'analysis' | 'tree' | 'details';
 
 /** The Game view: board, scoresheet and details. */
 @Component({
   selector: 'app-game-review',
-  imports: [Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink],
+  imports: [Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink, LoadPgn],
   providers: [EngineSession],
   templateUrl: './game-review.html',
   host: { '(document:keydown)': 'onKey($event)', '(document:click)': 'closeExportMenu($event)' },
@@ -367,6 +368,12 @@ export class GameReview {
 
   protected onDetailsSaved(game: Game) {
     this.session.replace(game);
+  }
+
+  /** Moves loaded from PGN: show the final position, as after entering them on the board. */
+  protected onPgnLoaded(game: Game) {
+    this.session.replace(game);
+    this.session.toEnd();
   }
 
   protected onDelete() {

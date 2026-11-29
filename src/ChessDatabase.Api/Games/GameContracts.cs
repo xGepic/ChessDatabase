@@ -89,6 +89,9 @@ public sealed record AddMoveRequest(int? ParentId, string? Move);
 
 public sealed record AddMoveResponse(int NodeId, GameDto Game);
 
+/// <summary>One Game's PGN (tags optional) whose moves, Variations and Annotations a Game without moves takes over.</summary>
+public sealed record LoadPgnRequest(string? Pgn);
+
 /// <param name="Moves">UCI (or SAN) moves, played one after another from the parent.</param>
 public sealed record AddLineRequest(int? ParentId, IReadOnlyList<string?>? Moves);
 

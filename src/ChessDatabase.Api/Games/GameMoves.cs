@@ -177,6 +177,22 @@ public sealed class GameMovesEdit : IAsyncDisposable
         return new MoveChange(null, Changed: true);
     }
 
+    /// <summary>Whether the Game has no moves yet.</summary>
+    public bool IsEmpty => _game.MoveNodes.Count == 0;
+
+    /// <summary>
+    /// Gives a Game without moves a whole move tree at once, e.g. read from PGN. The nodes link to
+    /// their parents by <see cref="MoveNodeRecord.Parent"/>, so ids are assigned on save.
+    /// </summary>
+    public async Task<MoveChange> LoadTreeAsync(IReadOnlyList<MoveNodeRecord> nodes, CancellationToken cancellationToken = default)
+    {
+        if (nodes.Count == 0) return MoveChange.Failed(MoveChangeProblem.NoMoves);
+        if (!IsEmpty) throw new InvalidOperationException("Only a Game without moves can load a move tree.");
+        _game.MoveNodes.AddRange(nodes);
+        await WriteAsync(cancellationToken);
+        return new MoveChange(null, Changed: true);
+    }
+
     /// <summary>
     /// Keeps the changes and stores what follows from the new main line with them, all or nothing.
     /// Comments and symbols set on moves of this edit are saved too.

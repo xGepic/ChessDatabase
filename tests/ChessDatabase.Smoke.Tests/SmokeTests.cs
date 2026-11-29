@@ -139,78 +139,31 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Import_pasted_pgn_and_open_the_imported_game()
+    public async Task Load_a_new_games_moves_from_pasted_pgn()
     {
-        await _app.SetOwnerNameAsync("Smoke Owner");
-        const string pgn = """
-            [White "Owner, Smoke"]
-            [Black "Huber, Thomas"]
-            [Result "1-0"]
+        var gameId = await _app.CreateGameAsync();
+        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}");
 
-            1. e4 e5 2. Sf3 {Knight out} Sc6 (2... d6 3. d4) 3. Lb5 1-0
+        await Page.GetByTestId("load-pgn-text").FillAsync("1. e4 e5 2. Sf3 {Knight out} Sc6 (2... d6 3. d4) 3. Lb5 *");
+        await Page.GetByTestId("load-pgn-button").ClickAsync();
 
-            [White "Owner, Smoke"]
-            [Black "Broken, Bob"]
-            [Result "1-0"]
-
-            1. e4 e5 2. Kxe8 1-0
-            """;
-        await Page.GotoAsync($"{_app.BaseUrl}/import");
-
-        await Page.GetByTestId("pgn-text").FillAsync(pgn);
-        await Page.GetByTestId("import-pasted").ClickAsync();
-
-        await Expect(Page.GetByTestId("count-imported")).ToHaveTextAsync("1");
-        await Expect(Page.GetByTestId("count-failed")).ToHaveTextAsync("1");
-        await Expect(Page.GetByTestId("import-row").Nth(1)).ToContainTextAsync("Kxe8");
-
-        await Page.GetByTestId("import-row").First.GetByRole(AriaRole.Link, new() { Name = "Open" }).ClickAsync();
         await Expect(Page.GetByTestId("comment")).ToHaveTextAsync("Knight out");
         await Expect(Page.GetByTestId("variation")).ToHaveTextAsync("2...d6 3.d4");
         await Expect(Page.GetByTestId("move").Last).ToHaveTextAsync("Bb5");
+        await Expect(Page.GetByTestId("load-pgn")).ToHaveCountAsync(0); // the Game has moves now
     }
 
     [Fact]
-    public async Task Resolve_held_back_games_in_the_review_list()
+    public async Task Pgn_with_an_illegal_move_is_refused_with_the_reason()
     {
-        await _app.SetOwnerNameAsync("Smoke Owner");
-        await _app.CreateGameAsync("e4");  // creates the Player "Fixture Opponent"
-        const string pgn = """
-            [White "Kasparow, Garri"]
-            [Black "Fixture Opponent"]
-            [Result "1-0"]
+        var gameId = await _app.CreateGameAsync();
+        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}");
 
-            1. d4 1-0
+        await Page.GetByTestId("load-pgn-text").FillAsync("1. e4 e5 2. Kxe8");
+        await Page.GetByTestId("load-pgn-button").ClickAsync();
 
-            [White "Owner, Smoke"]
-            [Black "Opponent F."]
-            [Result "0-1"]
-
-            1. c4 0-1
-            """;
-        await Page.GotoAsync($"{_app.BaseUrl}/import");
-        await Page.GetByTestId("pgn-text").FillAsync(pgn);
-        await Page.GetByTestId("import-pasted").ClickAsync();
-        await Expect(Page.GetByTestId("count-review")).ToHaveTextAsync("2");
-
-        await Page.GetByTestId("review-link").ClickAsync();
-        var items = Page.GetByTestId("review-item");
-        await Expect(items).ToHaveCountAsync(2);
-
-        // No side matched: I was White
-        await items.First.GetByTestId("review-white").ClickAsync();
-        await items.First.GetByTestId("review-resolve").ClickAsync();
-        await Expect(items).ToHaveCountAsync(1);
-
-        // "Opponent F." resembles "Fixture Opponent": confirm it is the same Player
-        await Expect(items.First).ToContainTextAsync("Fixture Opponent");
-        await Expect(items.First.GetByTestId("review-resolve")).ToBeDisabledAsync();
-        await items.First.GetByTestId("review-same-player").ClickAsync();
-        await items.First.GetByTestId("review-resolve").ClickAsync();
-        await Expect(Page.GetByTestId("review-empty")).ToBeVisibleAsync();
-
-        await Page.GetByTestId("tab-games").ClickAsync();
-        await Expect(Page.GetByTestId("game-opponent")).ToHaveTextAsync(["Fixture Opponent", "Fixture Opponent", "Fixture Opponent"]);
+        await Expect(Page.GetByTestId("load-pgn-error")).ToContainTextAsync("Kxe8");
+        await Expect(Page.GetByTestId("move")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -482,35 +435,6 @@ owhere\stockfish.exe");
         await Expect(Page.GetByTestId("copy-status")).ToHaveTextAsync("Copied into the Game.");
         await Expect(Page.GetByTestId("move").Filter(new() { HasText = "Nf6??" })).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("variation")).ToContainTextAsync("3...g6 4.Qf3 Nf6");
-    }
-
-    [Fact]
-    public async Task Import_a_game_without_names_and_name_the_opponent_in_the_review_list()
-    {
-        await _app.SetOwnerNameAsync("Smoke Owner");
-        const string pgn = """
-            [Event "Club evening"]
-            [Result "1-0"]
-
-            1. e4 e5 2. Nf3 1-0
-            """;
-        await Page.GotoAsync($"{_app.BaseUrl}/import");
-        await Page.GetByTestId("pgn-text").FillAsync(pgn);
-        await Page.GetByTestId("import-pasted").ClickAsync();
-        await Expect(Page.GetByTestId("count-review")).ToHaveTextAsync("1");
-
-        await Page.GetByTestId("review-link").ClickAsync();
-        var item = Page.GetByTestId("review-item");
-        await item.GetByTestId("review-white").ClickAsync();
-        await Expect(item.GetByTestId("review-resolve")).ToBeDisabledAsync(); // the Opponent is still missing
-        await item.GetByTestId("opponent-input").FillAsync("Nameless Opponent");
-        await item.GetByTestId("opponent-create").ClickAsync();
-        await item.GetByTestId("review-resolve").ClickAsync();
-        await Expect(Page.GetByTestId("review-empty")).ToBeVisibleAsync();
-
-        await Page.GotoAsync(_app.BaseUrl);
-        await Expect(Page.GetByTestId("game-opponent")).ToHaveTextAsync("Nameless Opponent");
-        await Expect(Page.GetByTestId("game-event")).ToHaveTextAsync("Club evening");
     }
 
     [Fact]

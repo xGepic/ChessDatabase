@@ -1,0 +1,69 @@
+import { Component, inject, input, output, signal } from '@angular/core';
+import { Api, Game, problemMessage } from '../api/api';
+
+/**
+ * Loads a freshly entered Game's moves from PGN instead of playing them on the board: paste the
+ * PGN or choose a .pgn file. Only the moves, Variations and Annotations are taken; the details
+ * entered on New Game stay.
+ */
+@Component({
+  selector: 'app-load-pgn',
+  template: `
+    <div class="load-pgn" data-testid="load-pgn">
+      <p class="hint">Or load the moves from PGN:</p>
+      <textarea data-testid="load-pgn-text" rows="5" spellcheck="false" aria-label="PGN of this Game"
+                placeholder="1. e4 e5 2. Nf3 …" [value]="pgn()" (input)="pgn.set($any($event.target).value)"></textarea>
+      <div class="form-actions">
+        <button type="button" class="primary" data-testid="load-pgn-button" [disabled]="busy() || !pgn().trim()"
+                (click)="load(pgn())">Load moves</button>
+        <label class="button quiet" for="load-pgn-file">Choose PGN file…</label>
+        <input id="load-pgn-file" data-testid="load-pgn-file" type="file" accept=".pgn,text/plain" class="sr-only"
+               (change)="loadFile($any($event.target))" />
+        @if (error()) { <span class="field-error" role="alert" data-testid="load-pgn-error">{{ error() }}</span> }
+      </div>
+    </div>
+  `,
+})
+export class LoadPgn {
+  private readonly api = inject(Api);
+
+  readonly gameId = input.required<number>();
+  readonly loaded = output<Game>();
+
+  protected readonly pgn = signal('');
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+
+  protected async loadFile(fileInput: HTMLInputElement) {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    const text = decode(await file.arrayBuffer());
+    this.pgn.set(text);
+    this.load(text);
+  }
+
+  protected load(pgn: string) {
+    this.busy.set(true);
+    this.error.set('');
+    this.api.loadPgn(this.gameId(), pgn).subscribe({
+      next: (game) => {
+        this.busy.set(false);
+        this.loaded.emit(game);
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.error.set(problemMessage(e));
+      },
+    });
+  }
+}
+
+/** PGN files come as UTF-8 or, from older tools, Latin-1 (Windows-1252). */
+function decode(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}

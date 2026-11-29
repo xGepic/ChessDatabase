@@ -2,8 +2,6 @@ import { Routes } from '@angular/router';
 import { GameList } from './games/game-list';
 import { NewGame } from './games/new-game';
 import { GameReview } from './review/game-review';
-import { ImportPage } from './import/import-page';
-import { ReviewPage } from './import/review-page';
 import { SettingsPage } from './settings/settings-page';
 import { PositionSearch } from './research/position-search';
 import { MasterGamePage } from './research/master-game';
@@ -22,8 +20,6 @@ export const routes: Routes = [
   { path: 'games', component: GameList, title: 'Games · Chess Database' },
   { path: 'games/new', component: NewGame, title: 'New Game · Chess Database' },
   { path: 'games/:id', component: GameReview, title: 'Game · Chess Database' },
-  { path: 'import', component: ImportPage, title: 'Import · Chess Database' },
-  { path: 'import/review', component: ReviewPage, title: 'Review imports · Chess Database' },
   { path: 'repertoire', pathMatch: 'full', redirectTo: 'repertoire/white' },
   { path: 'repertoire/deviations', component: DeviationsPage, title: 'My Deviations · Chess Database' },
   { path: 'repertoire/:side', component: RepertoirePage, title: 'Repertoire · Chess Database' },

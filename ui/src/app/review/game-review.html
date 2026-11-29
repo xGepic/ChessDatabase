@@ -78,6 +78,7 @@
         }
       </header>
       <app-scoresheet [game]="g" [currentId]="currentId()" [marks]="marks()" [deviationId]="deviation()?.nodeId ?? null" (select)="goTo($event)" (action)="onTreeAction($event)" />
+      @if (!g.nodes.length) { <app-load-pgn [gameId]="g.id" (loaded)="onPgnLoaded($event)" /> }
       <app-annotation-card [game]="g" [node]="current()" (saved)="onDetailsSaved($event)" />
     </section>
 

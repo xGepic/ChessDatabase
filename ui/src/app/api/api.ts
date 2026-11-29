@@ -511,41 +511,6 @@ export interface OwnerStatistics {
   accuracy: AccuracyPoint[];
 }
 
-export type ImportStatus = 'imported' | 'needsReview' | 'duplicate' | 'failed';
-
-export interface ImportedGame {
-  index: number;
-  status: ImportStatus;
-  reason: string | null;
-  white: string | null;
-  black: string | null;
-  /** The imported Game, or for a duplicate the existing one. */
-  gameId: number | null;
-  /** For a duplicate: its PGN, to import it anyway. */
-  pgn: string | null;
-}
-
-/** A held-back imported Game. ownerColour and result are null while they still need choosing. */
-export interface ReviewItem {
-  id: number;
-  white: string | null;
-  black: string | null;
-  date: string | null;
-  reason: string;
-  ownerColour: OwnerColour | null;
-  result: GameResult | null;
-  whiteSuggestion: Player | null;
-  blackSuggestion: Player | null;
-}
-
-export interface ImportSummary {
-  imported: number;
-  needsReview: number;
-  duplicates: number;
-  failed: number;
-  games: ImportedGame[];
-}
-
 /** A result as the Owner sees it. Stored Games keep the board result (1-0, 0-1, ½-½). */
 export type Outcome = 'won' | 'lost' | 'draw';
 
@@ -611,6 +576,10 @@ export class Api {
   /** Plays several moves from a node; a move already recorded there is followed, not doubled. */
   addLine(gameId: number, parentId: number | null, moves: string[]): Observable<{ nodeId: number; game: Game }> {
     return this.http.post<{ nodeId: number; game: Game }>(`/api/games/${gameId}/moves/line`, { parentId, moves });
+  }
+  /** Gives a Game without moves the moves, Variations and Annotations of one Game's PGN. */
+  loadPgn(gameId: number, pgn: string): Observable<Game> {
+    return this.http.post<Game>(`/api/games/${gameId}/moves/pgn`, { pgn });
   }
   promote(gameId: number, nodeId: number): Observable<Game> {
     return this.http.post<Game>(`/api/games/${gameId}/moves/${nodeId}/promote`, null);
@@ -678,32 +647,6 @@ export class Api {
   /** Moves every Game of mergeId to keptId, which takes the given details; mergeId is removed. */
   mergePlayers(keptId: number, merge: { mergeId: number; name: string; fideId: string; club: string }): Observable<Player> {
     return this.http.post<Player>(`/api/players/${keptId}/merge`, merge);
-  }
-
-  // Import
-  importText(pgn: string, allowDuplicates = false): Observable<ImportSummary> {
-    return this.http.post<ImportSummary>('/api/import/text', { pgn, allowDuplicates });
-  }
-  reviewList(): Observable<ReviewItem[]> {
-    return this.http.get<ReviewItem[]>('/api/import/review');
-  }
-  /** Fails with 409 when the Collection already has this Game, unless allowDuplicate is set. */
-  resolveReview(
-    id: number,
-    ownerColour: OwnerColour,
-    result: GameResult,
-    opponentPlayerId: number | null,
-    allowDuplicate = false,
-  ): Observable<Game> {
-    return this.http.post<Game>(`/api/import/review/${id}/resolve`, { ownerColour, result, opponentPlayerId, allowDuplicate });
-  }
-  discardReview(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/import/review/${id}`);
-  }
-  importFile(file: File): Observable<ImportSummary> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    return this.http.post<ImportSummary>('/api/import/file', form);
   }
 
   // Research
