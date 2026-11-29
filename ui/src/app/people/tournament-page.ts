@@ -35,7 +35,7 @@ import { dateLabel } from '../shared/dates';
                 <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ g.round ?? '' }}</td>
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td><a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
+                  <td>@if (g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }<a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
                   <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>

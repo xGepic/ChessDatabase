@@ -21,7 +21,8 @@ public sealed record DossierDto(
 
 /// <summary>A row of the Players list.</summary>
 /// <param name="LastDate">The date of the newest dated Game against them.</param>
-public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate);
+/// <param name="Title">Their title in the newest Game that gives one (titles are recorded per Game), e.g. "IM".</param>
+public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate, string? Title);
 
 public static class DossierEndpoints
 {
@@ -39,7 +40,8 @@ public static class DossierEndpoints
             return players
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(p => new PlayerRowDto(p.Id, p.Name, p.FideId, ScoreDto.Of(games[p.Id]),
-                    games[p.Id].Select(g => g.Date).Where(d => d is not null).Max(StringComparer.Ordinal)))
+                    games[p.Id].Select(g => g.Date).Where(d => d is not null).Max(StringComparer.Ordinal),
+                    Figures.NewestFirst(games[p.Id]).Select(g => g.OpponentTitle).FirstOrDefault(t => t is not null)))
                 .ToList();
         });
 

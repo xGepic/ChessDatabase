@@ -2,7 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { Api, Dossier, problemMessage, resultLabel } from '../api/api';
+import { Api, Dossier, GameSummary, problemMessage, resultLabel } from '../api/api';
 import { TimeChart, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
 import { dateLabel } from '../shared/dates';
@@ -19,7 +19,7 @@ import { dateLabel } from '../shared/dates';
       <div class="dossier">
         <section class="card dossier-head">
           <header class="card-head">
-            <h1 data-testid="dossier-name">{{ d.player.name }}</h1>
+            <h1 data-testid="dossier-name">@if (titleOf(d.games); as title) { <span class="player-title" data-testid="player-title">{{ title }}</span> }{{ d.player.name }}</h1>
             <span class="spacer"></span>
             <a routerLink="/players">All Players</a>
           </header>
@@ -71,8 +71,8 @@ import { dateLabel } from '../shared/dates';
               @for (g of d.games; track g.id) {
                 <tr tabindex="0" data-testid="dossier-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td [class.owner]="g.ownerColour === 'white'">{{ g.white }}{{ g.whiteElo ? ' (' + g.whiteElo + ')' : '' }}</td>
-                  <td [class.owner]="g.ownerColour === 'black'">{{ g.black }}{{ g.blackElo ? ' (' + g.blackElo + ')' : '' }}</td>
+                  <td [class.owner]="g.ownerColour === 'white'">@if (g.ownerColour === 'black' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.white }}{{ g.whiteElo ? ' (' + g.whiteElo + ')' : '' }}</td>
+                  <td [class.owner]="g.ownerColour === 'black'">@if (g.ownerColour === 'white' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.black }}{{ g.blackElo ? ' (' + g.blackElo + ')' : '' }}</td>
                   <td class="mono">{{ resultLabel(g.result) }}</td>
                   <td>{{ g.event?.name ?? '' }}</td>
                   <td class="mono">{{ g.eco ?? '' }}</td>
@@ -91,6 +91,11 @@ import { dateLabel } from '../shared/dates';
 })
 export class DossierPage {
   protected readonly dateLabel = dateLabel;
+
+  /** Titles are recorded per Game: the one from the newest Game that gives one (the Games come newest first). */
+  protected titleOf(games: GameSummary[]): string | null {
+    return games.find((g) => g.opponentTitle)?.opponentTitle ?? null;
+  }
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

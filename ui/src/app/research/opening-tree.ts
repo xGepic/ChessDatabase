@@ -121,7 +121,7 @@ import { dateLabel } from '../shared/dates';
                 <button type="button" class="position-game" data-testid="tree-game" (click)="openGame.emit(p)"
                         [class.current]="p.game.id === game().id">
                   <span class="mono">{{ dateLabel(p.game.date) }}</span>
-                  <span>{{ p.game.white }} – {{ p.game.black }}</span>
+                  <span>@if (p.game.ownerColour === 'black' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.white }} – @if (p.game.ownerColour === 'white' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.black }}</span>
                   <span class="mono">{{ resultLabel(p.game.result) }}</span>
                   <span class="hint">move {{ p.moveNumber }}</span>
                 </button>

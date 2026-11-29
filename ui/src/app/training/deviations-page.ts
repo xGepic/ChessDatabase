@@ -41,7 +41,7 @@ import { dateLabel } from '../shared/dates';
               @for (d of list; track d.game.id) {
                 <tr tabindex="0" data-testid="deviation-row" (click)="open(d)" (keydown.enter)="open(d)">
                   <td class="mono">{{ dateLabel(d.game.date) }}</td>
-                  <td>{{ d.game.opponent.name }}</td>
+                  <td>@if (d.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ d.game.opponentTitle }}</span> }{{ d.game.opponent.name }}</td>
                   <td>{{ d.game.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="mono">{{ numbered(d.ply, d.san) }}</td>
                   <td class="mono">{{ expected(d) }}</td>

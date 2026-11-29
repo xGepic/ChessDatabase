@@ -730,12 +730,26 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("apply-event").ClickAsync();
         await Expect(Page.GetByTestId("game-event")).ToHaveTextAsync(["Smoke Open 2026", "Smoke Open 2026"]);
 
+        // One Opponent was an IM.
+        await Page.GetByTestId("game-row").First.ClickAsync();
+        await Page.GetByTestId("side-tab-details").ClickAsync();
+        await Page.GetByTestId("details-opponent-title").SelectOptionAsync("IM");
+        await Expect(Page.GetByTestId("player-title")).ToHaveTextAsync("IM");
+
         await Page.GetByTestId("tab-tournaments").ClickAsync();
         await Expect(Page.GetByTestId("tournament-row")).ToHaveCountAsync(1);
         await Expect(Page.GetByTestId("tournament-points")).ToHaveTextAsync("2/2");
         await Page.GetByTestId("tournament-row").ClickAsync();
         await Expect(Page.GetByTestId("tournament-name")).ToHaveTextAsync("Smoke Open 2026");
         await Expect(Page.GetByTestId("tournament-game")).ToHaveCountAsync(2);
+        await Expect(Page.GetByTestId("tournament-games").GetByTestId("player-title")).ToHaveTextAsync(["IM"]);
+
+        // The Players list and the Dossier show the title too.
+        await Page.GetByTestId("tab-players").ClickAsync();
+        var titled = Page.GetByTestId("player-row").Filter(new() { Has = Page.GetByTestId("player-title") });
+        await Expect(titled.GetByTestId("player-title")).ToHaveTextAsync(["IM"]);
+        await titled.ClickAsync();
+        await Expect(Page.GetByTestId("dossier-name").GetByTestId("player-title")).ToHaveTextAsync("IM");
 
         // New Game suggests the tournament as soon as the Event field is focused.
         await Page.GotoAsync($"{_app.BaseUrl}/games/new");

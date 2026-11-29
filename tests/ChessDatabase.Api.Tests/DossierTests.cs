@@ -105,6 +105,26 @@ public class DossierTests
     }
 
     [Fact]
+    public async Task The_Players_list_shows_the_title_from_the_newest_Game_that_gives_one()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        await client.SetOwnerNameAsync("Max Mustermann");
+        var huber = await client.CreatePlayerAsync("Huber, Thomas");
+        foreach (var (date, title) in new[] { ("2024-01-10", "FM"), ("2024-03-05", "IM"), ("2024-06-20", (string?)null) })
+            (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentId = huber.Id, result = "1-0", date, opponentTitle = title }))
+                .EnsureSuccessStatusCode();
+        await client.CreatePlayerAsync("Someone, Else");
+        var other = await client.CreatePlayerAsync("Untitled, Player");
+        (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentId = other.Id, result = "1-0" })).EnsureSuccessStatusCode();
+
+        var all = (await client.GetFromJsonAsync<List<PlayerRowDto>>("/api/players/overview"))!;
+
+        Assert.Equal("IM", all.Single(p => p.Id == huber.Id).Title);
+        Assert.Null(all.Single(p => p.Id == other.Id).Title);
+    }
+
+    [Fact]
     public async Task A_FIDE_ID_can_be_recorded()
     {
         using var factory = new CollectionFactory();
@@ -153,7 +173,7 @@ public sealed record OpeningScoreDto(string? Eco, string? Name, ScoreDto Score);
 public sealed record DossierDto(
     PlayerDetailsDto Player, ScoreDto Score, List<RatingPointDto> RatingHistory, List<OpeningScoreDto> Openings, List<GameSummaryDto> Games);
 
-public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate);
+public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate, string? Title);
 
 public static class DossierTestExtensions
 {

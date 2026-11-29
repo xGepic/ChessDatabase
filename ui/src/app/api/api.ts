@@ -440,10 +440,11 @@ export interface PlayerDetails {
   fideId: string | null;
 }
 
-/** A row of the Players list. lastDate: the newest dated Game against them. */
+/** A row of the Players list. lastDate: the newest dated Game against them. title: from the newest Game that gives one. */
 export interface PlayerRow extends PlayerDetails {
   score: Score;
   lastDate: string | null;
+  title: string | null;
 }
 
 /** A rating at a (possibly partial) date, from one Game. */

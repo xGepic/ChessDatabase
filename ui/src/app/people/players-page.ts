@@ -27,7 +27,7 @@ import { dateLabel } from '../shared/dates';
             <tbody>
               @for (p of list; track p.id) {
                 <tr tabindex="0" data-testid="player-row" (click)="open(p)" (keydown.enter)="open(p)">
-                  <td><a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
+                  <td>@if (p.title) { <span class="player-title" data-testid="player-title">{{ p.title }}</span> }<a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
                   <td class="num">{{ p.score.games }}</td>
                   <td class="num mono">{{ p.score.games ? p.score.percent + '%' : '' }}</td>
                   <td class="mono">{{ dateLabel(p.lastDate) }}</td>

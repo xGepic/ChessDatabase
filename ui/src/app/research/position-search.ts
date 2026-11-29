@@ -43,8 +43,8 @@ import { dateLabel } from '../shared/dates';
                 @for (p of r; track p.game.id) {
                   <tr tabindex="0" data-testid="search-result" (click)="open(p)" (keydown.enter)="open(p)">
                     <td class="mono">{{ dateLabel(p.game.date) }}</td>
-                    <td [class.owner]="p.game.ownerColour === 'white'">{{ p.game.white }}</td>
-                    <td [class.owner]="p.game.ownerColour === 'black'">{{ p.game.black }}</td>
+                    <td [class.owner]="p.game.ownerColour === 'white'">@if (p.game.ownerColour === 'black' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.white }}</td>
+                    <td [class.owner]="p.game.ownerColour === 'black'">@if (p.game.ownerColour === 'white' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.black }}</td>
                     <td class="mono">{{ resultLabel(p.game.result) }}</td>
                     <td>{{ p.game.event?.name ?? '' }}</td>
                     <td class="num mono" data-testid="search-move">{{ p.moveNumber }}</td>
