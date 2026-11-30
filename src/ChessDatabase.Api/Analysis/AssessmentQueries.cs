@@ -14,14 +14,17 @@ public sealed record AssessedPositionDto(int Ply, double WhitePercent, int? Cp, 
 /// <param name="NodeId">The move in the Game, or null if the main line has changed there since.</param>
 /// <param name="Loss">Winning chance given away, in points (Lichess scale, −100…+100).</param>
 /// <param name="BestSan">The Engine's move in the position before, and its line.</param>
+/// <param name="Explanation">For an inaccuracy, mistake or blunder: one sentence on what went wrong (see <see cref="MoveExplanations"/>).</param>
 public sealed record AssessedMoveDto(
     int Ply, int? NodeId, string San, MoveClassification? Classification, double Loss, double Accuracy,
-    string? BestSan, IReadOnlyList<string> BestLineSan, IReadOnlyList<string> BestLineUci);
+    string? BestSan, IReadOnlyList<string> BestLineSan, IReadOnlyList<string> BestLineUci, string? Explanation = null);
 
 /// <param name="Stale">The main line has changed since the analysis; moves after the change have no NodeId.</param>
+/// <param name="GameRating">Each side's play as an Elo estimate (see <see cref="GameRatings"/>); null until the Collection can calibrate one.</param>
 public sealed record EngineAssessmentDto(
     int GameId, string EngineName, int Threads, int HashMb, double SecondsPerMove, DateTimeOffset AnalysedAt, bool Stale,
-    double? WhiteAccuracy, double? BlackAccuracy, IReadOnlyList<AssessedPositionDto> Positions, IReadOnlyList<AssessedMoveDto> Moves);
+    double? WhiteAccuracy, double? BlackAccuracy, IReadOnlyList<AssessedPositionDto> Positions, IReadOnlyList<AssessedMoveDto> Moves,
+    GameRatingDto? GameRating = null);
 
 /// <summary>Reading a Game's Engine Assessment the way the API shows it.</summary>
 public static class AssessmentQueries
@@ -59,9 +62,13 @@ public static class AssessmentQueries
 
             var (bestMoves, bestSan) = position.PlayableLine(stored.Line);
             var move = assessment.Moves[ply];
+            var explanation = move.Classification is MoveClassification.Inaccuracy or MoveClassification.Mistake or MoveClassification.Blunder
+                ? MoveExplanations.Explain(position, line.Moves[ply], stored, record.Positions[ply + 1])
+                : null;
             moves.Add(new AssessedMoveDto(
                 ply + 1, ply < followed ? current[ply].Id : null, line.San[ply], move.Classification,
-                Round(move.Loss), Round(move.Accuracy), bestSan is [var best, ..] ? best : null, bestSan, [.. bestMoves.Select(b => b.ToUci())]));
+                Round(move.Loss), Round(move.Accuracy), bestSan is [var best, ..] ? best : null, bestSan, [.. bestMoves.Select(b => b.ToUci())],
+                explanation));
         }
 
         var stale = followed != record.MainLine.Count || current.Count != record.MainLine.Count;

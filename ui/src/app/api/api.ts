@@ -279,9 +279,19 @@ export interface AssessedMove {
   bestSan: string | null;
   bestLineSan: string[];
   bestLineUci: string[];
+  /** For an inaccuracy, mistake or blunder: one sentence on what went wrong, e.g. "Allows 4.Qxf7#." */
+  explanation: string | null;
 }
 
 /** Game Analysis output, kept apart from the Owner's Annotations. */
+/** Elo estimates for one Game's play from its Accuracy; margin is the typical error, sides what it is calibrated on. */
+export interface GameRating {
+  white: number | null;
+  black: number | null;
+  margin: number;
+  sides: number;
+}
+
 export interface EngineAssessment {
   gameId: number;
   engineName: string;
@@ -293,6 +303,8 @@ export interface EngineAssessment {
   stale: boolean;
   whiteAccuracy: number | null;
   blackAccuracy: number | null;
+  /** Each side's play as an Elo estimate, calibrated on the Collection; null until there is enough to calibrate on. */
+  gameRating: GameRating | null;
   positions: AssessedPosition[];
   moves: AssessedMove[];
 }

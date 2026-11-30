@@ -55,6 +55,15 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
               <td></td>
               <td><strong class="accuracy-box black" data-testid="accuracy-black">{{ a.blackAccuracy === null ? '–' : (a.blackAccuracy | number: '1.1-1') }}<small>{{ a.blackAccuracy === null ? '' : '%' }}</small></strong></td>
             </tr>
+            @if (a.gameRating; as r) {
+              <tr class="summary-rating" data-testid="game-rating"
+                  [title]="'Estimated from Accuracy, calibrated on ' + r.sides + ' rated sides of your analysed Games; typically within ±' + r.margin">
+                <th scope="row">Played like</th>
+                <td class="mono" data-testid="game-rating-white">{{ r.white ?? '–' }}</td>
+                <td class="summary-margin mono">±{{ r.margin }}</td>
+                <td class="mono" data-testid="game-rating-black">{{ r.black ?? '–' }}</td>
+              </tr>
+            }
             @for (row of summary(); track row.kind; let first = $first) {
               <tr class="summary-row" [class.first]="first" [attr.data-mark]="row.kind" [attr.data-testid]="'summary-' + row.kind">
                 <th scope="row">{{ row.label }}</th>
@@ -80,6 +89,10 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
             Book moves (known opening theory) are never marked.</p>
           <p>Accuracy is how close a player's moves stayed to the Engine's over the whole Game, 100% being only Engine moves
             (Lichess's method).</p>
+          <p>"Played like" turns Accuracy into an Elo. There is no reliable general formula for that, so it is calibrated on your
+            own Collection: each analysed Game gives two points, each side's Accuracy against its recorded Elo, and a straight
+            line through them gives the estimate. ± is its typical error. It appears once {{ minSides }} rated, analysed sides
+            are there; a single Game's Accuracy varies a lot, so read it as a rough guide.</p>
         </details>
         <app-eval-graph [positions]="a.positions" [moves]="shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
 
@@ -106,6 +119,7 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
                         [attr.aria-label]="'Copy ' + numberedLine(m.ply, [m.san]) + ' into the Game'"
                         [title]="isGoodMove(m.classification) ? 'Copy into the Game: the symbol' : 'Copy into the Game: the symbol and the Engine line as a Variation'"
                         (click)="copy.emit(m.ply)">Copy</button>
+                @if (m.explanation) { <p class="classified-why" data-testid="move-explanation">{{ m.explanation }}</p> }
               </li>
             }
           </ul>
@@ -147,6 +161,8 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
   `,
 })
 export class AssessmentCard {
+  /** Rated, analysed sides needed before "Played like" appears (GameRatings.MinSides on the server). */
+  protected readonly minSides = 20;
   private readonly api = inject(Api);
 
   readonly gameId = input.required<number>();

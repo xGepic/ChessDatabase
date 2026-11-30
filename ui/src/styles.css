@@ -576,6 +576,9 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .summary-row > * { padding-top: 5px !important; padding-bottom: 5px !important; }
 .summary-row.first > * { border-top: 1px solid var(--rule); padding-top: 12px !important; }
 .summary-accuracy > * { padding-bottom: 12px !important; }
+.summary-rating > * { padding-bottom: 12px !important; }
+.summary-rating td { font-size: 17px; font-weight: 700; color: var(--chalk); }
+.summary-rating td.summary-margin { font-size: 11px; font-weight: 400; color: var(--chalk-3); }
 .summary-count { font-size: 17px; font-weight: 700; color: var(--mark); }
 .summary-count.zero { color: var(--chalk-3); font-weight: 400; }
 .summary-badge {
@@ -603,7 +606,9 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .graph-current { stroke: var(--accent); stroke-width: 2; }
 .graph-dot { stroke: var(--mark); stroke-width: 8; stroke-linecap: round; }
 .classified { list-style: none; margin: 10px 0 0; padding: 0; }
-.classified-row { display: flex; align-items: center; padding-right: 12px; }
+.classified-row { display: flex; align-items: center; flex-wrap: wrap; padding-right: 12px; }
+/* why the move was bad, under it: lined up with the move text */
+.classified-why { flex-basis: 100%; margin: -3px 0 0; padding: 0 0 7px 33px; font-size: 12.5px; line-height: 1.4; color: var(--chalk-2); }
 .classified-row + .classified-row { border-top: 1px solid var(--rule); }
 .classified-row:has(.classified-move.current) { background: rgba(111, 181, 146, .14); }
 .copy-move { padding: 1px 8px; font-size: 12px; opacity: 0; transition: opacity .15s var(--ease-out); }

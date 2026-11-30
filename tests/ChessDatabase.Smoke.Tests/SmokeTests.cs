@@ -441,6 +441,7 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("classified-move")).ToContainTextAsync("3...Nf6");
         await Expect(Page.GetByTestId("classified-move")).ToContainTextAsync("blunder");
         await Expect(Page.GetByTestId("best-move")).ToHaveTextAsync("3...g6");
+        await Expect(Page.GetByTestId("move-explanation")).ToHaveTextAsync("Allows 4.Qxf7#.");
         await Expect(Page.Locator("[data-testid=move][data-mark=blunder]")).ToHaveTextAsync("Nf6");
 
         await Page.GetByTestId("classified-move").ClickAsync();
