@@ -629,6 +629,10 @@ export class Api {
 
   // Move tree
   /** Plays several moves from a node; a move already recorded there is followed, not doubled. */
+  /** The Engine's move after these moves (UCI, from the start), at an Elo (null: full strength). */
+  engineMove(moves: string[], elo: number | null): Observable<{ uci: string; san: string }> {
+    return this.http.post<{ uci: string; san: string }>('/api/engine/move', { moves, elo });
+  }
   addLine(gameId: number, parentId: number | null, moves: string[]): Observable<{ nodeId: number; game: Game }> {
     return this.http.post<{ nodeId: number; game: Game }>(`/api/games/${gameId}/moves/line`, { parentId, moves });
   }

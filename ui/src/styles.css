@@ -351,6 +351,8 @@ app-eval-bar .eval-bar { flex: 1; }
 .eval-bar.flipped { flex-direction: column; }
 .eval-white { background: var(--chalk); transition: height .45s var(--ease-out); }
 .eval-bar.idle { background: var(--sunken); }
+/* from Game Analysis rather than the running Engine: the same bar, the white share a touch quieter */
+.eval-bar.stored .eval-white { background: var(--chalk-2); }
 .eval-bar.idle .eval-white { height: 0 !important; }
 .eval-label {
   position: absolute; left: 0; right: 0; bottom: 4px; text-align: center;
@@ -395,6 +397,20 @@ app-eval-bar .eval-bar { flex: 1; }
   background: rgba(111, 181, 146, .1); border: 1px solid rgba(111, 181, 146, .45);
 }
 .explore-bar .explore-line { flex: 1; min-width: 0; }
+
+/* playing a position out against Stockfish: the setup form, then the game's status */
+.play-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--rule-strong);
+}
+.play-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--chalk-2); font-size: 13px; }
+.play-bar .spacer { flex: 1; }
+.play-title { font-weight: 600; }
+.play-bar.playing { border-color: var(--select-hover); box-shadow: inset 3px 0 0 var(--accent); }
+.play-bar.over { box-shadow: inset 3px 0 0 var(--chalk-2); }
+.play-status { flex: 1; min-width: 0; }
+.play-error { flex-basis: 100%; }
 
 /* ---------- scoresheet panel ---------- */
 .sheet-panel {

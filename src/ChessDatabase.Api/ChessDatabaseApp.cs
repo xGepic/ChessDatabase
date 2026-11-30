@@ -86,6 +86,7 @@ public static class ChessDatabaseApp
         app.MapLookupEndpoints();
         app.MapBackupEndpoints();
         app.MapEngineEndpoints();
+        app.MapEngineOpponentEndpoints();
         app.MapAnalysisEndpoints();
         app.MapCopyAssessmentEndpoints();
         app.MapResearchEndpoints();

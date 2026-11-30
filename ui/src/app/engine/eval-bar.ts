@@ -1,29 +1,40 @@
 import { Component, computed, input } from '@angular/core';
-import { AnalysisLine } from '../api/api';
-import { scoreLabel } from './scores';
+import { Score, scoreLabel } from './scores';
 
-/** A vertical bar beside the board: White's share of the winning chances, from the Engine's best line. */
+/** An evaluation for the bar: a score from White's side and White's winning chance in percent. */
+export interface BarEvaluation extends Score {
+  whitePercent: number;
+}
+
+/**
+ * A vertical bar beside the board: White's share of the winning chances. It follows the running Engine
+ * ("engine"), or, with the Engine off, Game Analysis's stored evaluation of the position ("analysis").
+ */
 @Component({
   selector: 'app-eval-bar',
   template: `
-    <div class="eval-bar" [class.idle]="!line()" [class.flipped]="orientation() === 'black'"
+    <div class="eval-bar" [class.idle]="!evaluation()" [class.flipped]="orientation() === 'black'" [class.stored]="source() === 'analysis'"
          role="meter" aria-label="Evaluation" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()"
-         [attr.aria-valuetext]="label()" data-testid="eval-bar">
+         [attr.aria-valuetext]="label()" [attr.title]="title()" data-testid="eval-bar" [attr.data-source]="evaluation() ? source() : null">
       <div class="eval-white" [style.height.%]="percent()"></div>
-      @if (line()) { <span class="eval-label mono" [class.white-side]="percent() >= 50">{{ label() }}</span> }
+      @if (evaluation()) { <span class="eval-label mono" [class.white-side]="percent() >= 50" data-testid="eval-label">{{ label() }}</span> }
     </div>
   `,
 })
 export class EvalBar {
-  readonly line = input<AnalysisLine | null>(null);
+  readonly evaluation = input<BarEvaluation | null>(null);
+  readonly source = input<'engine' | 'analysis'>('engine');
   readonly orientation = input<'white' | 'black'>('white');
 
-  protected readonly percent = computed(() => {
-    const line = this.line();
-    return line?.whitePercent ?? 50;
-  });
+  protected readonly percent = computed(() => this.evaluation()?.whitePercent ?? 50);
+  /** "Mate 0" is a finished checkmate: just "#". */
   protected readonly label = computed(() => {
-    const line = this.line();
-    return line ? scoreLabel(line) : '';
+    const e = this.evaluation();
+    if (!e) return '';
+    return e.mate === 0 ? '#' : scoreLabel(e);
+  });
+  protected readonly title = computed(() => {
+    if (!this.evaluation()) return 'Switch the Engine on, or run Game Analysis, to see the evaluation';
+    return this.source() === 'analysis' ? `Game Analysis: ${this.label()}` : `Engine: ${this.label()}`;
   });
 }

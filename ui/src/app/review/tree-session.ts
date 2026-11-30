@@ -178,7 +178,7 @@ export class TreeSession<T extends MoveTreeView> {
    */
   playMove(uci: string) {
     if (this.explore().length) {
-      this.exploreOn(uci);
+      this.exploreMove(uci);
       return;
     }
     this.change(
@@ -252,14 +252,25 @@ export class TreeSession<T extends MoveTreeView> {
     });
   }
 
-  private exploreOn(uci: string) {
+  /**
+   * Plays a move on from the board position without saving it, even where the tree has it (as when
+   * playing against the Engine). False when it is not legal there.
+   */
+  exploreMove(uci: string): boolean {
     const chess = new Chess(this.fen());
     try {
       const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
       this.exploreSignal.update((steps) => [...steps, { uci, san: move.san, fen: chess.fen() }]);
+      return true;
     } catch {
       this.hooks.rejectedMove?.();
+      return false;
     }
+  }
+
+  /** Takes back the last explored moves (at most as many as were explored). */
+  takeBack(count: number) {
+    this.exploreSignal.update((steps) => steps.slice(0, Math.max(0, steps.length - count)));
   }
 
   private continuations(id: number | null): number[] {

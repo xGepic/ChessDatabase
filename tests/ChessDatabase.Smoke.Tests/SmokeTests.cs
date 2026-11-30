@@ -310,6 +310,37 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Play_a_position_out_against_the_engine_take_back_and_keep_the_moves()
+    {
+        var gameId = await _app.CreateGameAsync("e4", "e5");
+        const string afterNf3 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -";
+        await _app.UseFakeEngineAsync(new() { [afterNf3] = (["depth 10 multipv 1 score cp -30 pv b8c6"], "b8c6") });
+        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}");
+
+        await Page.GetByTestId("play-from-here").ClickAsync();
+        await Expect(Page.GetByTestId("play-side")).ToHaveValueAsync("white"); // the Owner's own colour
+        await Page.GetByTestId("play-strength").SelectOptionAsync("1600");
+        await Page.GetByTestId("play-start").ClickAsync();
+        await Expect(Page.GetByTestId("play-status")).ToContainTextAsync("Your move with White, against Stockfish (1600)");
+
+        // My move, then the Engine's reply; both are only explored.
+        await Page.PlayAsync("g1f3");
+        await Expect(Page.GetByTestId("explore-line")).ToHaveTextAsync("2.Nf3 Nc6");
+        await Expect(Page.GetByTestId("play-status")).ToContainTextAsync("Your move");
+
+        // Taking back removes my move and the reply.
+        await Page.GetByTestId("play-take-back").ClickAsync();
+        await Expect(Page.GetByTestId("explore-bar")).ToHaveCountAsync(0);
+        await Page.PlayAsync("g1f3");
+        await Expect(Page.GetByTestId("explore-line")).ToHaveTextAsync("2.Nf3 Nc6");
+
+        // "Add to Game" keeps the moves and ends the game.
+        await Page.GetByTestId("explore-add").ClickAsync();
+        await Expect(Page.GetByTestId("play-bar")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("Nc6");
+    }
+
+    [Fact]
     public async Task Switch_the_engine_on_follow_the_moves_and_play_a_line_as_a_variation()
     {
         var gameId = await _app.CreateGameAsync("e4", "e5");
@@ -414,6 +445,9 @@ public class SmokeTests : IAsyncLifetime
 
         await Page.GetByTestId("classified-move").ClickAsync();
         await Expect(Page.Locator("button.move.current")).ToHaveTextAsync("Nf6");
+        // With the Engine off, the evaluation bar shows Game Analysis's verdict on the position: White mates.
+        await Expect(Page.GetByTestId("eval-bar")).ToHaveAttributeAsync("data-source", "analysis");
+        await Expect(Page.GetByTestId("eval-label")).ToHaveTextAsync("#1");
         await Expect(Page.GetByTestId("best-line")).ToContainTextAsync("3...g6 4.Qf3 Nf6");
         // The board marks the blunder on the square it went to, and only while that move is shown.
         await Expect(Page.GetByTestId("move-badge")).ToHaveTextAsync("??");
