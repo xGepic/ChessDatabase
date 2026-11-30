@@ -17,15 +17,15 @@
         </div>
         <button type="button" class="icon-button" (click)="flipped.set(!flipped())" data-testid="flip" title="Flip board (F)" aria-label="Flip board"><app-icon name="flip" /></button>
         <span class="tool-divider" aria-hidden="true"></span>
-        <button type="button" class="quiet" data-testid="add-to-repertoire" (click)="addToRepertoire()"
+        <button type="button" class="quiet" data-testid="add-to-repertoire" (click)="addToRepertoire()" aria-label="Add to Repertoire"
                 title="Add the moves up to here to your Repertoire for the colour you had"><app-icon name="book" />Add to Repertoire</button>
-        <a class="button quiet" routerLink="/search" [queryParams]="{ fen: fen() }" data-testid="search-this-position"
+        <a class="button quiet" routerLink="/search" [queryParams]="{ fen: fen() }" data-testid="search-this-position" aria-label="Search position"
            title="Find every Game that reached this position"><app-icon name="search" />Search position</a>
-        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" [disabled]="!!enginePlay() || gameOverOnBoard()"
+        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!enginePlay() || gameOverOnBoard()"
                 title="Play the position out against Stockfish"><app-icon name="play" />Play from here</button>
         <span class="spacer"></span>
         <details class="menu" #exportMenu>
-          <summary class="button quiet" data-testid="export-menu"><app-icon name="export" />Export</summary>
+          <summary class="button quiet" data-testid="export-menu" aria-label="Export" title="Export: PGN, diagram, PDF"><app-icon name="export" />Export</summary>
           <div class="menu-body">
             <app-export-tools [gameId]="g.id" [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" />
           </div>
@@ -100,7 +100,10 @@
           </div>
         </div>
         <div class="sheet-meta">
-          <span data-testid="sheet-meta">{{ meta() }}</span>
+          <span class="meta-lines" data-testid="sheet-meta">
+            @if (eventLine(); as line) { <span>@for (part of line; track $index; let last = $last) {<span class="meta-part">{{ part }}</span>@if (!last) { · }}</span> }
+            @if (dateText(); as date) { <span class="meta-part">{{ date }}</span> }
+          </span>
           <span class="sheet-result" data-testid="sheet-result">{{ resultLabel(g.result) }}</span>
         </div>
         @if (g.eco) {

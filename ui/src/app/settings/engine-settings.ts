@@ -45,14 +45,14 @@ import { ANALYSIS_SECONDS, Api, Engine, EngineForm, problemMessage } from '../ap
           <label for="engine-limit">Time limit</label>
           <div>
             <input id="engine-limit" class="elo" type="number" min="1" max="3600" [value]="draft()!.interactiveSecondsLimit ?? ''"
-                   placeholder="none" (input)="set('interactiveSecondsLimit', optionalNumber($event))" /> seconds
+                   placeholder="none" (input)="set('interactiveSecondsLimit', optionalNumber($event))" /><span class="unit">seconds</span>
             <p class="hint">How long Interactive Analysis thinks about a position. Leave empty to let it think until you move on.</p>
           </div>
 
           <label for="engine-seconds">Game Analysis</label>
           <div>
             <input id="engine-seconds" class="elo" type="number" [min]="analysisSeconds.min" [max]="analysisSeconds.max" step="0.1"
-                   [value]="draft()!.analysisSecondsPerMove" (input)="set('analysisSecondsPerMove', number($event))" /> seconds per position
+                   [value]="draft()!.analysisSecondsPerMove" (input)="set('analysisSecondsPerMove', number($event))" /><span class="unit">seconds per position</span>
             <p class="hint">At most; a position stops earlier once it reaches depth 20.</p>
           </div>
 

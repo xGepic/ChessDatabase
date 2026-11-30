@@ -110,11 +110,13 @@ export class GameReview {
 
   protected readonly nodes = this.session.nodes;
   protected readonly current = this.session.current;
-  /** Event · Round · Date, as far as known. */
-  protected readonly meta = computed(() => {
+  /** Event and Round as far as known, each kept whole; the date has a line of its own under them. */
+  protected readonly eventLine = computed(() => {
     const g = this.game();
-    return g ? [g.event?.name, g.round ? `Round ${g.round}` : null, dateLabel(g.date)].filter((x) => !!x).join(" · ") : "";
+    const parts = g ? [g.event?.name, g.round ? `Round ${g.round}` : null].filter((x): x is string => !!x) : [];
+    return parts.length ? parts : null;
   });
+  protected readonly dateText = computed(() => dateLabel(this.game()?.date) || null);
   /** Moves shown on from the Game's position without saving them (Opening Tree, board). */
   protected readonly explore = this.session.explore;
   /** The position on the board: the Game's, or the end of the exploration. */

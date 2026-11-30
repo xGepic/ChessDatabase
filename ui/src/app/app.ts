@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AnalysisStrip } from './engine/analysis-strip';
 
 @Component({
@@ -7,4 +9,15 @@ import { AnalysisStrip } from './engine/analysis-strip';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, AnalysisStrip],
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // On a narrow window the section rail scrolls: keep the current section in view after each navigation.
+    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() =>
+      requestAnimationFrame(() =>
+        this.host.nativeElement.querySelector('.tabs a.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+      ),
+    );
+  }
+}

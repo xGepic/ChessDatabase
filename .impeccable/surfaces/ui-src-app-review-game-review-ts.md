@@ -15,15 +15,17 @@ Constraints: the board is the largest element on the review screen. Dark. It mus
 
 ## Direction contract
 
-THESIS: Your game hung on the wall of the club's analysis room: a big, flat demonstration board on slate, talked through and marked up after the round. It refuses both the grey analysis-site panels and ChessBase's toolbar clutter.
+Refresh 2026-11-30 (Owner: "a little more modern"; keep the look, but it felt too flat and boxy, too dark and brown, plain type, old controls). Refinement of Analysis Room, not a new world.
 
-OWN-WORLD: 2026-11-27, palette pinned by the Owner as three colours: brown #3B2A20, cream #EFE6D8, dark green #173B2C. Ground #3b2a20 with darker brown panels #2d2017, shell bar #22170f, rules #4a3829, 4px radii, flat colour, no grain, no shadows. Board: cream #efe6d8 and brown #9a7457 squares in a brown frame with large mono coordinates. Text cream #efe6d8, secondary #cbbda8. The pinned green #173b2c fills selection, the active tab, the current move and primary actions (cream text, a #2d6b51 edge so it reads on brown); a lighter green of the same hue #6fb592 for focus rings, tab underlines and hover text; engine #8cc7a8 (board arrow #1f6b4a). Inaccuracy #ecc65a, mistake #e38a4c, blunder #e85a3f. Segoe UI Variable for UI; every number in Cascadia Mono, tabular. Raises: Statistics and Dossier tile ruled modules edge to edge; opponent identity plate and struck-through lines open with the Owner.
+THESIS: The club's analysis room, refitted: the same demonstration board and cream-on-brown talk-through, now on lifted panels with modern controls. It refuses both the grey analysis-site panels and ChessBase's toolbar clutter, and now also the flat, ruled spreadsheet look.
 
-STORY: The Owner opens a Game and sees the position, who played and the result at a glance. They step through with arrow keys or the scoresheet while the engine panel updates live, spot the red marker on the magnet rail, jump to it, and write a comment.
+OWN-WORLD: Palette pinned: brown #3B2A20, cream #EFE6D8, dark green #173B2C. Neutrals mixed from brown and cream: ground #2a231e, panels #3a3029 lifted with a 1px cream-alpha edge and a soft two-layer shadow, sunken wells #302823, raised #4e4238; rules cream at 8%. Radii 12 panels, 8 controls, 6 small, pills 999. Manrope (self-hosted, variable) for every word and number with tabular figures; Cascadia Mono only for PGN, FEN and paths. Top bar 60px, translucent with blur; brand mark; sections as one pill rail, the current one filled cream with brown ink. Green #173b2c fills the current move, chosen segments and titles; primary buttons #1f4d3a. Engine mint #8cc7a8, marks ramp unchanged.
 
-FIRST VIEWPORT: 48px shell bar: app name, then tabs Games, Players, My statistics, Position Search, Repertoire, Training, Import, Settings; active tab filled chalk yellow. Three columns: board in its slate frame at full height (~640–700px at 1440×900) with the magnet rail beneath; a 340px scoresheet panel headed by both players' plates, event, round, date, ECO, result, then numbered White/Black rows with the current row filled chalk yellow and variations/comments indented beneath; a right column with the Engine panel (big chalk-blue eval, depth, three lines, Start/Stop) over the Game Analysis panel (eval plot, accuracy, Analyse primary, Copy Assessment).
+STORY: The Owner opens a Game, sees the position, players and result at a glance, steps through with the keys or the scoresheet, reads the engine and the Game Analysis card, writes a comment.
 
-FORM: Analysis Room, the club's wall demonstration board. Candidate 7 of my ordered list, dealt by the roll and chosen over Informator (pick) and Catalogue Sleeve. seed:1bcad175c1ccb961. Signature move: the magnet rail, one round marker per move under the board coloured by classification, the current move ringed; click to jump.
+FIRST VIEWPORT: Shell bar with brand mark and pill rail. Three columns: the board in its lifted panel at full height with the evaluation bar, material strip and one-row tool bar beneath (icons only when the column is narrow); the scoresheet panel headed by both players; the engine, tablebase and tabbed Game Analysis panels on the right.
+
+FORM: Analysis Room (unchanged world). seed: none (pinned) "Modernise the current look" (Owner's answer, 2026-11-30).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
