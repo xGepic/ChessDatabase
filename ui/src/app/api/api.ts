@@ -487,6 +487,8 @@ export interface TournamentRow {
   score: Score;
   /** Over rated Opponents only. */
   averageOpponentElo: number | null;
+  /** The Owner's performance rating (FIDE's method) against rated Opponents; null without any. */
+  performance: number | null;
 }
 
 export interface Tournament extends TournamentRow {

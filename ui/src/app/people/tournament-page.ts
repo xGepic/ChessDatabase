@@ -26,7 +26,8 @@ import { dateLabel } from '../shared/dates';
             <span class="big-score mono" data-testid="tournament-score">{{ pointsLabel(t.score) }}</span>
             <app-score-bar [score]="t.score" />
             <span class="hint">{{ t.score.wins }} won · {{ t.score.draws }} drawn · {{ t.score.losses }} lost
-              @if (t.averageOpponentElo !== null) { · ⌀ Opponent {{ t.averageOpponentElo | number: '1.0-0' }} }</span>
+              @if (t.averageOpponentElo !== null) { · ⌀ Opponent {{ t.averageOpponentElo | number: '1.0-0' }} }
+              @if (t.performance !== null) { · <span title="Against rated Opponents (FIDE's method)">Performance <span class="mono" data-testid="tournament-performance">{{ t.performance }}</span></span> }</span>
           </div>
           <table class="game-table" data-testid="tournament-games">
             <thead><tr><th>Round</th><th>Date</th><th>Opponent</th><th class="num">Elo</th><th>I played</th><th>Result</th><th>ECO</th></tr></thead>

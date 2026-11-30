@@ -22,9 +22,11 @@ public class TournamentTests
         Assert.Equal(("Stockerau Open 2026", "2026-05-14", "2026-05-18"), (row.Name, row.From, row.To));
         Assert.Equal(new ScoreDto(3, 1, 1, 1, 50), row.Score);
         Assert.Equal(1600, row.AverageOpponentElo); // the unrated Opponent is left out
+        Assert.Equal(1793, row.Performance); // 1½ of 2 against 1600 on average: 75%, +193
 
         var tournament = (await client.GetFromJsonAsync<TournamentDto>($"/api/tournaments/{row.Id}"))!;
         Assert.Equal([r1.Id, r2.Id, r10.Id], tournament.Games.Select(g => g.Id));
+        Assert.Equal(1793, tournament.Performance);
     }
 
     [Fact]
@@ -76,7 +78,7 @@ public class TournamentTests
     }
 }
 
-public sealed record TournamentRowDto(int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo);
+public sealed record TournamentRowDto(int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, int? Performance);
 
 public sealed record TournamentDto(
-    int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, List<GameSummaryDto> Games);
+    int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, int? Performance, List<GameSummaryDto> Games);

@@ -22,7 +22,7 @@ import { dateSpan, pointsLabel } from './tournament-labels';
             Games in the game list and use "Set tournament".</p>
         } @else {
           <table class="game-table" data-testid="tournament-list">
-            <thead><tr><th>Tournament</th><th>Dates</th><th class="num">Games</th><th class="num">Points</th><th>My score</th><th class="num">⌀ Opponent</th></tr></thead>
+            <thead><tr><th>Tournament</th><th>Dates</th><th class="num">Games</th><th class="num">Points</th><th>My score</th><th class="num">⌀ Opponent</th><th class="num" title="Performance rating against rated Opponents (FIDE's method)">Performance</th></tr></thead>
             <tbody>
               @for (t of list; track t.id) {
                 <tr tabindex="0" data-testid="tournament-row" (click)="open(t)" (keydown.enter)="open(t)">
@@ -32,6 +32,7 @@ import { dateSpan, pointsLabel } from './tournament-labels';
                   <td class="num mono" data-testid="tournament-points">{{ pointsLabel(t.score) }}</td>
                   <td><div class="score-cell"><app-score-bar [score]="t.score" /><span class="score mono">{{ t.score.percent }}%</span></div></td>
                   <td class="num mono">{{ t.averageOpponentElo !== null ? (t.averageOpponentElo | number: '1.0-0') : '–' }}</td>
+                  <td class="num mono" data-testid="tournament-performance">{{ t.performance ?? '–' }}</td>
                 </tr>
               }
             </tbody>

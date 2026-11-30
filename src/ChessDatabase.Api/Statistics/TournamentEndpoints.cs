@@ -9,11 +9,12 @@ namespace ChessDatabase.Api.Statistics;
 /// <param name="From">The earliest Game date, possibly partial; null when no Game is dated.</param>
 /// <param name="To">The latest Game date, possibly partial.</param>
 /// <param name="AverageOpponentElo">Over rated Opponents only; null when there are none.</param>
-public sealed record TournamentRowDto(int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo);
+/// <param name="Performance">The Owner's performance rating against rated Opponents (see <see cref="Statistics.Performance"/>); null without any.</param>
+public sealed record TournamentRowDto(int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, int? Performance);
 
 /// <param name="Games">In round order (rounds as numbers where they are), then by date.</param>
 public sealed record TournamentDto(
-    int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, IReadOnlyList<GameSummaryDto> Games);
+    int Id, string Name, string? From, string? To, ScoreDto Score, double? AverageOpponentElo, int? Performance, IReadOnlyList<GameSummaryDto> Games);
 
 /// <param name="GameIds">The Games to move.</param>
 /// <param name="Event">The Event's name: an existing one (ignoring case) or a new one. Empty takes the Games out of any Event.</param>
@@ -47,7 +48,7 @@ public static class TournamentEndpoints
             var analysed = (await db.EngineAssessments.Where(a => ids.Contains(a.GameId)).Select(a => a.GameId).ToListAsync()).ToHashSet();
             var row = Row(tournament, games);
             return Results.Ok(new TournamentDto(
-                row.Id, row.Name, row.From, row.To, row.Score, row.AverageOpponentElo,
+                row.Id, row.Name, row.From, row.To, row.Score, row.AverageOpponentElo, row.Performance,
                 [.. InRoundOrder(games).Select(g => GameQueries.ToSummary(g, ownerName, analysed.Contains(g.Id)))]));
         });
 
@@ -77,7 +78,8 @@ public static class TournamentEndpoints
             dates.Count > 0 ? dates.Min(StringComparer.Ordinal) : null,
             dates.Count > 0 ? dates.Max(StringComparer.Ordinal) : null,
             ScoreDto.Of(games),
-            opponentElos.Count > 0 ? Math.Round(opponentElos.Average(), 1) : null);
+            opponentElos.Count > 0 ? Math.Round(opponentElos.Average(), 1) : null,
+            Performance.Of(games));
     }
 
     /// <summary>Rounds that read as numbers ("3", "3.1") in number order, other rounds after them, then by date and entry.</summary>
