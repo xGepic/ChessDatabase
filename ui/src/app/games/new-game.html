@@ -36,7 +36,8 @@
     </div>
 
     <label for="date">Date</label>
-    <input id="date" type="date" [value]="date()" (input)="date.set($any($event.target).value)" />
+    <input id="date" data-testid="new-game-date" [value]="date()" placeholder="DD.MM.YYYY, MM.YYYY or YYYY"
+           (input)="date.set($any($event.target).value)" />
 
     <label for="new-event">Event</label>
     <app-suggest-input inputId="new-event" testId="new-event" placeholder="Tournament or league (optional)"

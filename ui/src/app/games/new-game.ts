@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, problemMessage, resultFor } from '../api/api';
 import { PlayerPicker } from '../shared/player-picker';
+import { dateFromLabel, dateLabel } from '../shared/dates';
 import { SuggestInput } from '../shared/suggest-input';
 import { map } from 'rxjs';
 import { parseElo } from '../shared/elo';
@@ -24,7 +25,8 @@ export class NewGame {
   protected readonly ownerElo = signal('');
   protected readonly opponentElo = signal('');
   protected readonly outcome = signal<Outcome | null>(null);
-  protected readonly date = signal(new Date().toISOString().slice(0, 10));
+  /** As typed, day first; today to start with. */
+  protected readonly date = signal(dateLabel(new Date().toISOString().slice(0, 10)));
   protected readonly event = signal('');
   protected readonly round = signal('');
   protected readonly searchEvents = (term: string) => this.api.recentEvents(term).pipe(map((l) => l.map((e) => e.name)));
@@ -54,7 +56,7 @@ export class NewGame {
         blackElo: white ? opponentElo : ownerElo,
         opponentTitle: this.opponentTitle() || null,
         result: resultFor(outcome, this.ownerColour()),
-        date: this.date() || null,
+        date: dateFromLabel(this.date().trim()) || null,
         event: this.event().trim() || null,
         round: this.round().trim() || null,
       })

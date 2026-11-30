@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, OwnerDeviation, problemMessage } from '../api/api';
 import { numberedChoices, numberedLine } from '../engine/scores';
 import { openGameAt } from '../shared/chess';
-import { dateLabel } from '../shared/dates';
+import { dateFromLabel, dateLabel } from '../shared/dates';
 
 /**
  * The Games where the Owner left their own Repertoire, with the move played and the move the
@@ -29,8 +29,8 @@ import { dateLabel } from '../shared/dates';
             <option value="black">Black</option>
           </select>
         </label>
-        <label>From <input class="date" data-testid="deviations-from" placeholder="YYYY[-MM[-DD]]" [value]="from()" (change)="from.set($any($event.target).value.trim())" /></label>
-        <label>To <input class="date" data-testid="deviations-to" placeholder="YYYY[-MM[-DD]]" [value]="to()" (change)="to.set($any($event.target).value.trim())" /></label>
+        <label>From <input class="date" data-testid="deviations-from" placeholder="DD.MM.YYYY" [value]="dateLabel(from())" (change)="from.set(dateFromLabel($any($event.target).value.trim()))" /></label>
+        <label>To <input class="date" data-testid="deviations-to" placeholder="DD.MM.YYYY" [value]="dateLabel(to())" (change)="to.set(dateFromLabel($any($event.target).value.trim()))" /></label>
         @if (error()) { <span class="board-error" role="alert">{{ error() }}</span> }
       </form>
       @if (rows(); as list) {
@@ -60,6 +60,7 @@ import { dateLabel } from '../shared/dates';
 })
 export class DeviationsPage {
   protected readonly dateLabel = dateLabel;
+  protected readonly dateFromLabel = dateFromLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 

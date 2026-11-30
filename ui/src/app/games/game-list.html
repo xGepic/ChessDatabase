@@ -41,12 +41,12 @@
       </select>
     </label>
     <label>From
-      <input data-testid="filter-from" class="date" placeholder="YYYY[-MM[-DD]]" [value]="value('from')"
-             (change)="setFilter('from', $any($event.target).value)" />
+      <input data-testid="filter-from" class="date" placeholder="DD.MM.YYYY" [value]="dateLabel(value('from'))"
+             (change)="setFilter('from', dateFromLabel($any($event.target).value.trim()))" />
     </label>
     <label>To
-      <input data-testid="filter-to" class="date" placeholder="YYYY[-MM[-DD]]" [value]="value('to')"
-             (change)="setFilter('to', $any($event.target).value)" />
+      <input data-testid="filter-to" class="date" placeholder="DD.MM.YYYY" [value]="dateLabel(value('to'))"
+             (change)="setFilter('to', dateFromLabel($any($event.target).value.trim()))" />
     </label>
     <label>Result
       <select data-testid="filter-result" (change)="setFilter('result', $any($event.target).value)">

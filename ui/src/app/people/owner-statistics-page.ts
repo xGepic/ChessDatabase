@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { Icon } from '../shared/icon';
-import { dateLabel } from '../shared/dates';
+import { dateFromLabel, dateLabel } from '../shared/dates';
 import { TimeChart, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
 
@@ -24,10 +24,10 @@ const FILTERS = ['from', 'to'] as const;
       <section class="card stats-wide">
         <header class="card-head"><h1>My statistics</h1></header>
         <form class="filters" aria-label="Limit every figure" (submit)="$event.preventDefault()">
-          <label>From <input class="date" data-testid="stats-from" placeholder="YYYY[-MM[-DD]]" [value]="value('from')"
-                              (change)="setFilter('from', $any($event.target).value)" /></label>
-          <label>To <input class="date" data-testid="stats-to" placeholder="YYYY[-MM[-DD]]" [value]="value('to')"
-                            (change)="setFilter('to', $any($event.target).value)" /></label>
+          <label>From <input class="date" data-testid="stats-from" placeholder="DD.MM.YYYY" [value]="dateLabel(value('from'))"
+                              (change)="setFilter('from', dateFromLabel($any($event.target).value.trim()))" /></label>
+          <label>To <input class="date" data-testid="stats-to" placeholder="DD.MM.YYYY" [value]="dateLabel(value('to'))"
+                            (change)="setFilter('to', dateFromLabel($any($event.target).value.trim()))" /></label>
           @if (filtered()) { <button type="button" class="link-button" (click)="clear()">Clear filters</button> }
         </form>
         @if (error()) { <p class="field-error filter-error" role="alert">{{ error() }}</p> }
@@ -232,6 +232,7 @@ export class OwnerStatisticsPage {
   }
 
   protected readonly dateLabel = dateLabel;
+  protected readonly dateFromLabel = dateFromLabel;
   protected readonly resultLabel = resultLabel;
 
   /** The opening whose Games the dialog lists, or null while it is closed. */

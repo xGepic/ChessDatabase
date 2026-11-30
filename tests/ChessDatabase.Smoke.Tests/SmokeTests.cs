@@ -731,6 +731,7 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("stats-from").PressAsync("Enter");
         await Page.GetByTestId("stats-from").PressAsync("Tab");
         await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("100%");
+        await Expect(Page.GetByTestId("stats-from")).ToHaveValueAsync("03.2024"); // shown day first
         await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1910");
     }
 
