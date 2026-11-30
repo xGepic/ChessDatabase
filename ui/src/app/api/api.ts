@@ -492,12 +492,15 @@ export interface Tournament extends TournamentRow {
   games: GameSummary[];
 }
 
+export type OwnerOpeningScore = OpeningScore & { ownerColour: OwnerColour; games: GameSummary[] };
+
 /** The Owner's statistics over the Games the filters keep. */
 export interface OwnerStatistics {
   score: Score;
   white: Score;
   black: Score;
-  openings: (OpeningScore & { ownerColour: OwnerColour })[];
+  /** By ECO and colour, most played first, each with its Games, newest first. */
+  openings: OwnerOpeningScore[];
   /** The Owner's own Elo per Game; unrated and undated Games left out. */
   ratingHistory: RatingPoint[];
   /** Over rated Opponents only; null when there are none. */

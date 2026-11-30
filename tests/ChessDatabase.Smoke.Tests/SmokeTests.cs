@@ -715,6 +715,18 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{later}$"));
         await Page.GoBackAsync();
 
+        // An opening lists its Games in a dialog; Esc closes it, a Game in it opens.
+        var c20 = Page.GetByTestId("stats-opening").Filter(new() { HasText = "C20" });
+        await c20.ClickAsync();
+        await Expect(Page.GetByTestId("opening-game")).ToHaveCountAsync(1);
+        await Expect(Page.GetByTestId("opening-game")).ToContainTextAsync("10.01.2024");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(Page.GetByTestId("opening-games")).ToBeHiddenAsync();
+        await c20.ClickAsync();
+        await Page.GetByTestId("opening-game").ClickAsync();
+        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{earlier}$"));
+        await Page.GoBackAsync();
+
         await Page.GetByTestId("stats-from").FillAsync("2024-03");
         await Page.GetByTestId("stats-from").PressAsync("Enter");
         await Page.GetByTestId("stats-from").PressAsync("Tab");

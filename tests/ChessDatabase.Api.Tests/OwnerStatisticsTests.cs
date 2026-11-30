@@ -61,6 +61,20 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
+    public async Task Each_opening_lists_its_Games_newest_first()
+    {
+        using var factory = new CollectionFactory();
+        var (client, ids, engine) = await SeedAsync(factory);
+        using var _e = engine;
+
+        var stats = await client.OwnerStatisticsAsync();
+
+        Assert.Equal(
+            [[ids[4], ids[2], ids[0]], [ids[1]], [ids[3]]],
+            stats.Openings.Select(o => o.Games.Select(g => g.Id).ToArray()));
+    }
+
+    [Fact]
     public async Task Rating_history_and_average_opponent_rating_leave_unrated_values_out()
     {
         using var factory = new CollectionFactory();
@@ -152,7 +166,7 @@ public class OwnerStatisticsTests
     }
 }
 
-public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string OwnerColour, ScoreDto Score);
+public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string OwnerColour, ScoreDto Score, List<GameSummaryDto> Games);
 
 public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
 

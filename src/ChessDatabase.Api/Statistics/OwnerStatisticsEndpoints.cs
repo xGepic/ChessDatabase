@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChessDatabase.Api.Statistics;
 
-/// <summary>The Owner's score with one opening (ECO) and colour.</summary>
-public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, OwnerColour OwnerColour, ScoreDto Score);
+/// <summary>The Owner's score with one opening (ECO) and colour, and those Games, newest first.</summary>
+public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, OwnerColour OwnerColour, ScoreDto Score, IReadOnlyList<GameSummaryDto> Games);
 
 /// <summary>The Owner's Accuracy in one analysed Game.</summary>
 public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
@@ -37,10 +37,13 @@ public static class OwnerStatisticsEndpoints
             if (query.Validate() is { Count: > 0 } errors) return Results.ValidationProblem(errors);
             var rows = await query.RunAsync(db);
             var games = rows.Select(r => r.Game).ToList();
+            var rowById = rows.ToDictionary(r => r.Game.Id, r => r.Row);
             var accuracy = await OwnerAccuracyAsync(db, games);
 
+            var rowsByOpening = rows.ToLookup(r => (r.Game.Eco, r.Game.OwnerColour));
             var openings = Figures.ByOpening(games, g => (g.Eco, g.OwnerColour),
-                (key, name, score) => new OwnerOpeningScoreDto(key.Eco, name, key.OwnerColour, score));
+                (key, name, score) => new OwnerOpeningScoreDto(key.Eco, name, key.OwnerColour, score,
+                    [.. Figures.NewestFirst(rowsByOpening[key].Select(r => r.Game)).Select(g => rowById[g.Id])]));
             var opponentElos = games.Select(g => g.OpponentElo()).OfType<int>().ToList();
 
             return Results.Ok(new OwnerStatisticsDto(

@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { Api, GameSummary, OwnerStatistics, Streak, problemMessage } from '../api/api';
+import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
 import { TimeChart, accuracyPoints, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
@@ -13,11 +14,11 @@ const FILTERS = ['from', 'to'] as const;
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, rating history, average
  * opponent rating, Accuracy over time and the highlights (best win and draw, worst loss, biggest upset,
- * best Accuracy, longest streaks). One date range applies to every figure.
+ * best Accuracy, longest streaks). One date range applies to every figure. Clicking an opening lists its Games.
  */
 @Component({
   selector: 'app-owner-statistics-page',
-  imports: [TimeChart, ScoreBar, NgTemplateOutlet],
+  imports: [TimeChart, ScoreBar, NgTemplateOutlet, Icon],
   template: `
     <div class="stats">
       <section class="card stats-wide">
@@ -128,7 +129,7 @@ const FILTERS = ['from', 'to'] as const;
             <thead><tr><th>ECO</th><th>Opening</th><th>I played</th><th class="num">Games</th><th>My score</th></tr></thead>
             <tbody>
               @for (o of s.openings; track (o.eco ?? '') + o.ownerColour) {
-                <tr>
+                <tr tabindex="0" data-testid="stats-opening" title="Show these Games" (click)="openOpening(o)" (keydown.enter)="openOpening(o)">
                   <td class="mono">{{ o.eco ?? '–' }}</td>
                   <td>{{ o.name ?? 'No moves' }}</td>
                   <td><span class="colour-dot" [class.black]="o.ownerColour === 'black'"></span>{{ o.ownerColour === 'white' ? 'White' : 'Black' }}</td>
@@ -145,6 +146,37 @@ const FILTERS = ['from', 'to'] as const;
         <p class="empty">Loading…</p>
       }
     </div>
+
+    <!-- The Games of one opening and colour, newest first; clicking one opens it. -->
+    <dialog #openingDialog class="opening-dialog" aria-labelledby="opening-dialog-title" (close)="opening.set(null)"
+            (click)="$event.target === openingDialog && openingDialog.close()">
+      @if (opening(); as o) {
+        <header class="card-head">
+          <h2 id="opening-dialog-title">
+            @if (o.eco) { <span class="mono">{{ o.eco }}</span> } {{ o.name ?? 'No moves' }}
+          </h2>
+          <span class="hint">as {{ o.ownerColour === 'white' ? 'White' : 'Black' }} · {{ o.games.length }} {{ o.games.length === 1 ? 'Game' : 'Games' }}</span>
+          <span class="spacer"></span>
+          <button type="button" class="icon-button" (click)="openingDialog.close()" title="Close (Esc)" aria-label="Close"><app-icon name="close" /></button>
+        </header>
+        <div class="opening-dialog-body">
+          <table class="game-table" data-testid="opening-games">
+            <thead><tr><th>Date</th><th>Opponent</th><th class="num">Elo</th><th>Result</th><th>Event</th></tr></thead>
+            <tbody>
+              @for (g of o.games; track g.id) {
+                <tr tabindex="0" data-testid="opening-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
+                  <td class="mono">{{ dateLabel(g.date) }}</td>
+                  <td>@if (g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.opponent.name }}</td>
+                  <td class="num mono">{{ opponentElo(g) ?? '' }}</td>
+                  <td><span class="mono">{{ resultLabel(g.result) }}</span> <span class="hint">{{ outcomeText(g) }}</span></td>
+                  <td>{{ g.event?.name ?? '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </dialog>
 
     <!-- A highlighted Game: the Opponent (with title and Elo) and the date; opens the Game. -->
     <ng-template #gameLink let-g let-testid="testid">
@@ -209,6 +241,22 @@ export class OwnerStatisticsPage {
   }
 
   protected readonly dateLabel = dateLabel;
+  protected readonly resultLabel = resultLabel;
+
+  /** The opening whose Games the dialog lists, or null while it is closed. */
+  protected readonly opening = signal<OwnerOpeningScore | null>(null);
+  private readonly openingDialog = viewChild.required<ElementRef<HTMLDialogElement>>('openingDialog');
+
+  protected openOpening(o: OwnerOpeningScore) {
+    this.opening.set(o);
+    this.openingDialog().nativeElement.showModal();
+  }
+
+  /** "won", "drawn" or "lost", from the Owner's side. */
+  protected outcomeText(g: GameSummary): string {
+    const outcome = outcomeOf(g.result, g.ownerColour);
+    return outcome === 'draw' ? 'drawn' : (outcome ?? '');
+  }
 
   /** The Opponent's Elo in a Game, from the Owner's colour. */
   protected opponentElo(g: GameSummary): number | null {
