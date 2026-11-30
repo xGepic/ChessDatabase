@@ -48,6 +48,58 @@ public class PlayerCleanupTests
     }
 
     [Fact]
+    public async Task A_new_opponent_named_with_the_game_is_created_with_it()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentName = " Berger, Anna ", result = "1-0" });
+        response.EnsureSuccessStatusCode();
+        var game = (await response.Content.ReadFromJsonAsync<GameDto>())!;
+
+        Assert.Equal("Berger, Anna", game.Opponent.Name);
+        Assert.Equal([(game.Opponent.Id, "Berger, Anna")], (await PlayersAsync(client)).Select(p => (p.Id, p.Name)));
+    }
+
+    [Fact]
+    public async Task A_named_opponent_who_exists_is_reused_whatever_the_letter_case()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        var first = await client.CreateGameAsync(opponent: "Huber, Thomas");
+
+        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour = "black", opponentName = "huber, thomas", result = "0-1" });
+        var second = (await response.Content.ReadFromJsonAsync<GameDto>())!;
+
+        Assert.Equal(first.Opponent.Id, second.Opponent.Id);
+        Assert.Single(await PlayersAsync(client));
+    }
+
+    [Fact]
+    public async Task Naming_a_new_opponent_for_a_game_replaces_the_previous_one()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        var game = await client.CreateGameAsync(opponent: "Huber, Thomas");
+
+        await client.UpdateDetailsAsync(game, new { opponentId = (int?)null, opponentName = "Berger, Anna" });
+
+        Assert.Equal(["Berger, Anna"], (await PlayersAsync(client)).Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task A_game_needs_an_opponent_by_id_or_name()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentName = "  ", result = "1-0" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await PlayersAsync(client));
+    }
+
+    [Fact]
     public async Task Deleting_a_game_that_does_not_exist_is_not_found()
     {
         using var factory = new CollectionFactory();

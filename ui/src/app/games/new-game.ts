@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, Player, problemMessage, resultFor } from '../api/api';
+import { Api, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, problemMessage, resultFor } from '../api/api';
 import { PlayerPicker } from '../shared/player-picker';
 import { SuggestInput } from '../shared/suggest-input';
 import { map } from 'rxjs';
@@ -19,7 +19,7 @@ export class NewGame {
   protected readonly outcomes = OUTCOMES;
   protected readonly titles = PLAYER_TITLES;
   protected readonly ownerColour = signal<OwnerColour>('white');
-  protected readonly opponent = signal<Player | null>(null);
+  protected readonly opponent = signal<OpponentChoice | null>(null);
   protected readonly opponentTitle = signal('');
   protected readonly ownerElo = signal('');
   protected readonly opponentElo = signal('');
@@ -49,6 +49,7 @@ export class NewGame {
       .createGame({
         ownerColour: this.ownerColour(),
         opponentId: opponent.id,
+        opponentName: opponent.id === null ? opponent.name : null,
         whiteElo: white ? ownerElo : opponentElo,
         blackElo: white ? opponentElo : ownerElo,
         opponentTitle: this.opponentTitle() || null,

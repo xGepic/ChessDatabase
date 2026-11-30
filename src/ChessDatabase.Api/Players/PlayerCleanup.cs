@@ -16,8 +16,8 @@ public static class PlayerCleanup
             .ExecuteDeleteAsync();
 
     /// <summary>
-    /// Removes every Player without a Game, e.g. one created for a Game that was never started. Run
-    /// at startup only: while the app runs, a Player just created in the New Game form has no Game yet.
+    /// Removes every Player without a Game. Run at startup: the app creates new Players only together
+    /// with a Game, but older versions created them in the New Game form, and POST /api/players still can.
     /// </summary>
     public static Task<int> RemoveAllUnusedAsync(CollectionDbContext db) =>
         db.Players.Where(p => !db.Games.Any(g => g.OpponentId == p.Id)).ExecuteDeleteAsync();

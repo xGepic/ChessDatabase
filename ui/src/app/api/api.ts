@@ -10,6 +10,12 @@ export interface Player {
   name: string;
 }
 
+/** An Opponent as picked: an existing Player, or a new name (id null) whose Player is created with the Game. */
+export interface OpponentChoice {
+  id: number | null;
+  name: string;
+}
+
 export interface GameSummary {
   id: number;
   date: string | null;
@@ -156,7 +162,10 @@ export interface Game extends GameSummary {
 
 export interface GameDetails {
   ownerColour: OwnerColour;
-  opponentId: number;
+  /** An existing Player; null to name a new one in opponentName. */
+  opponentId: number | null;
+  /** The Opponent by name when opponentId is null: the Player with that name, or a new one created with the Game. */
+  opponentName?: string | null;
   whiteElo: number | null;
   blackElo: number | null;
   result: GameResult;
@@ -651,9 +660,6 @@ export class Api {
   // Players
   searchPlayers(search: string): Observable<Player[]> {
     return this.http.get<Player[]>('/api/players', { params: { search } });
-  }
-  createPlayer(name: string): Observable<Player> {
-    return this.http.post<Player>('/api/players', { name });
   }
   /** Every Player (matching the search) with the Owner's score against them. */
   playerOverview(search = ''): Observable<PlayerRow[]> {

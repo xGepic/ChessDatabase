@@ -1,10 +1,11 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { Api, Player, problemMessage } from '../api/api';
+import { Api, OpponentChoice, Player, problemMessage } from '../api/api';
 import { sameName } from './names';
 
 /**
- * Opponent autocomplete: suggests existing Players as you type and offers to create a new
- * Player inline when the name is new, so the same person is never recorded twice.
+ * Opponent autocomplete: suggests existing Players as you type and offers a new Player when the
+ * name is new, so the same person is never recorded twice. A new name is only passed on (id null):
+ * its Player is created when the Game is saved, so no Player is left without a Game.
  */
 @Component({
   selector: 'app-player-picker',
@@ -51,8 +52,8 @@ export class PlayerPicker {
   private readonly api = inject(Api);
 
   readonly inputId = input('opponent');
-  readonly player = input<Player | null>(null);
-  readonly playerChange = output<Player>();
+  readonly player = input<OpponentChoice | null>(null);
+  readonly playerChange = output<OpponentChoice>();
 
   protected readonly text = signal('');
   protected readonly open = signal(false);
@@ -60,8 +61,6 @@ export class PlayerPicker {
   protected readonly error = signal('');
   private readonly suggestions = signal<Player[]>([]);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
-  /** A new Player is being created, so leaving the box must not create it a second time. */
-  private choosing = false;
 
   protected readonly options = computed(() => {
     const typed = this.text().trim();
@@ -122,7 +121,7 @@ export class PlayerPicker {
    */
   private commitTyped() {
     const typed = this.text().trim();
-    if (!typed || this.choosing || sameName(typed, this.player()?.name ?? '')) return;
+    if (!typed || sameName(typed, this.player()?.name ?? '')) return;
     clearTimeout(this.searchTimer);
     this.api.searchPlayers(typed).subscribe({
       next: (players) => {
@@ -135,22 +134,8 @@ export class PlayerPicker {
 
   protected choose(option: { label: string; player: Player | null }) {
     this.open.set(false);
-    if (option.player) {
-      this.text.set(option.player.name);
-      this.playerChange.emit(option.player);
-      return;
-    }
-    this.choosing = true;
-    this.api.createPlayer(option.label).subscribe({
-      next: (player) => {
-        this.choosing = false;
-        this.text.set(player.name);
-        this.playerChange.emit(player);
-      },
-      error: (e) => {
-        this.choosing = false;
-        this.error.set(problemMessage(e));
-      },
-    });
+    const choice = option.player ?? { id: null, name: option.label };
+    this.text.set(choice.name);
+    this.playerChange.emit(choice);
   }
 }

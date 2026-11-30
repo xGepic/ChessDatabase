@@ -1,6 +1,6 @@
 import { Component, OnDestroy, computed, effect, inject, input, output, signal } from '@angular/core';
 import { map } from 'rxjs';
-import { Api, Game, GameDetails, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, Player, outcomeOf, problemMessage, resultFor } from '../api/api';
+import { Api, Game, GameDetails, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, outcomeOf, problemMessage, resultFor } from '../api/api';
 import { PlayerPicker } from '../shared/player-picker';
 import { Icon } from '../shared/icon';
 import { SuggestInput } from '../shared/suggest-input';
@@ -170,8 +170,9 @@ export class GameDetailsCard implements OnDestroy {
     this.save({ ownerColour, result: resultFor(outcome, ownerColour) });
   }
 
-  protected setOpponent(player: Player) {
-    if (player.id !== this.game().opponent.id) this.save({ opponentId: player.id });
+  protected setOpponent(choice: OpponentChoice) {
+    if (choice.id === null) this.save({ opponentId: null, opponentName: choice.name });
+    else if (choice.id !== this.game().opponent.id) this.save({ opponentId: choice.id });
   }
 
   protected setOutcome(outcome: Outcome) {

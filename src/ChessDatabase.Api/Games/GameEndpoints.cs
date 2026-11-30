@@ -68,8 +68,11 @@ public static class GameEndpoints
     {
         var errors = new Dictionary<string, string[]>();
         if (body.OwnerColour is null) errors["ownerColour"] = ["Choose the colour you played."];
-        if (body.OpponentId is not { } opponentId || !await db.Players.AnyAsync(p => p.Id == opponentId))
-            errors["opponentId"] = ["Choose an existing Opponent."];
+        if (body.OpponentId is { } opponentId)
+        {
+            if (!await db.Players.AnyAsync(p => p.Id == opponentId)) errors["opponentId"] = ["Choose an existing Opponent."];
+        }
+        else if (OptionalText(body.OpponentName) is null) errors["opponentId"] = ["Choose an Opponent."];
         if (!GameResults.TryParsePgn(body.Result, out _))
             errors["result"] = ["A Game needs a result: 1-0, 0-1 or 1/2-1/2."];
         if (body.WhiteElo is < 0 or > MaxElo) errors["whiteElo"] = [EloOutOfRange];
@@ -94,7 +97,8 @@ public static class GameEndpoints
     private static async Task ApplyAsync(GameDetailsRequest body, GameRecord game, CollectionDbContext db)
     {
         game.OwnerColour = body.OwnerColour!.Value;
-        game.OpponentId = body.OpponentId!.Value;
+        if (body.OpponentId is { } opponentId) game.OpponentId = opponentId;
+        else game.Opponent = await FindOrCreatePlayerAsync(db, OptionalText(body.OpponentName)!);
         game.WhiteElo = Unrated(body.WhiteElo);
         game.BlackElo = Unrated(body.BlackElo);
         game.OpponentTitle = OptionalText(body.OpponentTitle);
@@ -107,4 +111,9 @@ public static class GameEndpoints
         game.Event = await EventsAndTags.FindOrCreateEventAsync(db, body.Event);
         game.Tags = await EventsAndTags.FindOrCreateTagsAsync(db, body.Tags ?? []);
     }
+
+    /// <summary>The Player with this name (letter case aside), or a new one, saved with the Game.</summary>
+    private static async Task<PlayerRecord> FindOrCreatePlayerAsync(CollectionDbContext db, string name) =>
+        (await db.Players.ToListAsync()).FirstOrDefault(p => Names.Same(p.Name, name))
+        ?? db.Players.Add(new PlayerRecord { Name = name }).Entity;
 }

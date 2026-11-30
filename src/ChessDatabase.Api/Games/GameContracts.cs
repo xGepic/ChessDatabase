@@ -69,6 +69,11 @@ public sealed record MoveNodeDto(
 /// a name: an existing Event with that name (ignoring case) is linked, otherwise one is created.
 /// Tags work the same way. Empty text means "not set".
 /// </summary>
+/// <param name="OpponentId">An existing Player; or leave it out and give <paramref name="OpponentName"/>.</param>
+/// <param name="OpponentName">
+/// The Opponent by name when <paramref name="OpponentId"/> is left out: the Player with that name (letter case
+/// aside), or a new one created with the Game, so a Player never exists without a Game.
+/// </param>
 public sealed record GameDetailsRequest(
     OwnerColour? OwnerColour,
     int? OpponentId,
@@ -82,7 +87,8 @@ public sealed record GameDetailsRequest(
     string? TimeControl = null,
     string? Notes = null,
     IReadOnlyList<string>? Tags = null,
-    string? OpponentTitle = null);
+    string? OpponentTitle = null,
+    string? OpponentName = null);
 
 /// <summary>Play a move after <paramref name="ParentId"/> (null = from the starting position), in SAN or UCI.</summary>
 public sealed record AddMoveRequest(int? ParentId, string? Move);
