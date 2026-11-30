@@ -711,6 +711,7 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("best-win")).ToContainTextAsync("1910");
         await Expect(Page.GetByTestId("worst-loss")).ToContainTextAsync("1850");
         await Expect(Page.GetByTestId("winning-streak")).ToHaveTextAsync("1");
+        await Expect(Page.GetByTestId("stats-phases")).ToContainTextAsync("No analysed Games");
         await Page.GetByTestId("best-win").ClickAsync();
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{later}$"));
         await Page.GoBackAsync();

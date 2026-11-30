@@ -13,6 +13,8 @@ import { dateLabel } from '../shared/dates';
  * blunder. Find a better move; the Engine's best line is shown afterwards, and the source Game
  * opens at the position. Spaced repetition brings missed positions back sooner.
  */
+const SYMBOLS: Record<string, string> = { blunder: '??', mistake: '?', inaccuracy: '?!', great: '', none: '' };
+
 @Component({
   selector: 'app-mistake-training-page',
   imports: [Board, RouterLink, TrainingNav],
@@ -38,7 +40,7 @@ import { dateLabel } from '../shared/dates';
             <p class="hint" data-testid="mistake-source">Your Game against {{ it.opponent }}{{ it.date ? ', ' + dateLabel(it.date) : '' }}</p>
             @if (answer(); as a) {
               @if (a.correct) {
-                <p class="training-verdict right" role="status" data-testid="mistake-verdict">Right: that keeps your position.</p>
+                <p class="training-verdict right" role="status" data-testid="mistake-verdict">Right: that keeps {{ it.missedWin ? 'your advantage' : 'your position' }}.</p>
               } @else {
                 <p class="training-verdict wrong" role="status" data-testid="mistake-verdict">Not good enough. It comes back soon.</p>
               }
@@ -48,8 +50,14 @@ import { dateLabel } from '../shared/dates';
                 <button type="button" data-testid="mistake-open-game" (click)="openGame(it)">Open source Game</button>
               </div>
             } @else {
-              <p data-testid="mistake-prompt">{{ it.new ? 'New: ' : '' }}You played <strong class="mono">{{ played() }}</strong> here.
-                Find a better move for {{ it.side === 'white' ? 'White' : 'Black' }}.</p>
+              @if (it.missedWin) {
+                <p data-testid="mistake-prompt">{{ it.new ? 'New: ' : '' }}<span class="missed-win-label">Missed win.</span>
+                  Your Opponent's <strong class="mono">{{ opponentMove() }}</strong> gave you a big advantage, and you played
+                  <strong class="mono">{{ played() }}</strong>. Find the stronger move for {{ it.side === 'white' ? 'White' : 'Black' }}.</p>
+              } @else {
+                <p data-testid="mistake-prompt">{{ it.new ? 'New: ' : '' }}You played <strong class="mono">{{ played() }}</strong> here.
+                  Find a better move for {{ it.side === 'white' ? 'White' : 'Black' }}.</p>
+              }
               @if (checking()) { <p class="hint">The Engine is judging your move…</p> }
               <button type="button" class="link-button" data-testid="mistake-open-game" (click)="openGame(it)">Open source Game</button>
             }
@@ -71,10 +79,15 @@ export class MistakeTrainingPage extends TrainingSession<MistakeItem, MistakeAns
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 
-  /** "3...Nf6??": the Owner's move in the Game, with its classification's symbol. */
+  /** "3...Nf6??": the Owner's move in the Game, with its classification's symbol (a Missed Win may have none). */
   protected readonly played = computed(() => {
     const it = this.item();
-    return it ? numberedLine(it.ply, [it.playedSan + (it.classification === 'blunder' ? '??' : '?')]) : '';
+    return it ? numberedLine(it.ply, [it.playedSan + SYMBOLS[it.classification ?? 'none']]) : '';
+  });
+  /** "3...Nf6": the Opponent's move before a Missed Win. */
+  protected readonly opponentMove = computed(() => {
+    const it = this.item();
+    return it?.lastMoveSan ? numberedLine(it.ply - 1, [it.lastMoveSan]) : '';
   });
   protected readonly bestLine = computed(() => numberedLine(this.item()?.ply ?? 1, this.answer()?.bestLineSan ?? []));
 

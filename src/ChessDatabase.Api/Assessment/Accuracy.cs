@@ -18,26 +18,37 @@ public static class Accuracy
     /// </summary>
     public static (double? White, double? Black) OfGame(IReadOnlyList<double> whitePercents)
     {
+        var moves = Weighted(whitePercents);
+        return (Combine(moves.Where((_, i) => WinningChances.WhiteMoved(i))), Combine(moves.Where((_, i) => !WinningChances.WhiteMoved(i))));
+    }
+
+    /// <summary>
+    /// Every move's Accuracy (from the mover's side) and its weight in the Game's Accuracy, from White's
+    /// winning chance in every position; one entry per move. <see cref="Combine"/> turns any of them into an Accuracy.
+    /// </summary>
+    public static List<(double Accuracy, double Weight)> Weighted(IReadOnlyList<double> whitePercents)
+    {
         var moves = whitePercents.Count - 1;
-        if (moves < 1) return (null, null);
+        if (moves < 1) return [];
         var windowSize = Math.Clamp(moves / 10, 2, 8);
         var windows = Enumerable.Repeat(whitePercents.Take(windowSize).ToList(), Math.Min(windowSize, whitePercents.Count) - 2)
             .Concat(Sliding(whitePercents, windowSize))
             .ToList();
 
-        List<(double Accuracy, double Weight)> white = [], black = [];
+        var weighted = new List<(double Accuracy, double Weight)>(moves);
         for (var i = 0; i < moves; i++)
         {
             var weight = Math.Clamp(StandardDeviation(windows[i]), 0.5, 12);
             var (before, after) = (whitePercents[i], whitePercents[i + 1]);
-            if (WinningChances.WhiteMoved(i)) white.Add((OfMove(before, after), weight));
-            else black.Add((OfMove(100 - before, 100 - after), weight));
+            weighted.Add(WinningChances.WhiteMoved(i) ? (OfMove(before, after), weight) : (OfMove(100 - before, 100 - after), weight));
         }
-        return (Combine(white), Combine(black));
+        return weighted;
     }
 
-    private static double? Combine(List<(double Accuracy, double Weight)> moves)
+    /// <summary>The Accuracy over some moves: the mean of their weighted and harmonic means. Null for no moves.</summary>
+    public static double? Combine(IEnumerable<(double Accuracy, double Weight)> accuracies)
     {
+        var moves = accuracies.ToList();
         if (moves.Count == 0) return null;
         var weighted = moves.Sum(m => m.Accuracy * m.Weight) / moves.Sum(m => m.Weight);
         var harmonic = moves.Count / moves.Sum(m => 1 / Math.Max(1, m.Accuracy));

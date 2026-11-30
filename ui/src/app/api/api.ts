@@ -113,7 +113,7 @@ export interface TrainingSummary {
   total: number;
 }
 
-/** A position from one of the Owner's analysed Games where the Owner made a mistake or blunder. */
+/** A position from one of the Owner's analysed Games where the Owner made a mistake or blunder, or missed a win. */
 export interface MistakeItem {
   itemId: number;
   gameId: number;
@@ -124,10 +124,15 @@ export interface MistakeItem {
   /** The Opponent's move that led here (UCI); null at the start. */
   lastMove: string | null;
   playedSan: string;
-  classification: 'mistake' | 'blunder';
+  /** For a Missed Win perhaps an inaccuracy, or nothing. */
+  classification: Classification | null;
   opponent: string;
   date: string | null;
   new: boolean;
+  /** The Opponent's mistake or blunder (lastMoveSan) left a win that the Owner's move gave back. */
+  missedWin: boolean;
+  /** The Opponent's move that led here, in SAN; null at the start. */
+  lastMoveSan: string | null;
 }
 
 /** Whether the answer keeps the position, the Engine's best line, and what to show on the board. */
@@ -496,6 +501,17 @@ export interface Tournament extends TournamentRow {
   games: GameSummary[];
 }
 
+/** The Owner's play in one phase of the analysed Games. */
+export interface PhaseFigures {
+  phase: 'opening' | 'middlegame' | 'endgame';
+  /** The Owner's moves in that phase, book moves included. */
+  moves: number;
+  accuracy: number | null;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+}
+
 export type OwnerOpeningScore = OpeningScore & { ownerColour: OwnerColour; games: GameSummary[] };
 
 /** The Owner's statistics over the Games the filters keep. */
@@ -511,6 +527,9 @@ export interface OwnerStatistics {
   averageOpponentElo: number | null;
   ratedOpponentGames: number;
   highlights: Highlights;
+  /** Opening, middlegame and endgame over the analysed Games. */
+  phases: PhaseFigures[];
+  analysedGames: number;
 }
 
 /** Games in a row, oldest to newest; from and to are the first and last Game's dates. */

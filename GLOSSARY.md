@@ -66,6 +66,12 @@ The label Game Analysis gives a move, based on how much winning chance it gave a
 **Accuracy**
 A per-player percentage summarising how closely their moves in a Game matched the Engine's choices.
 
+**Game Phase**
+Opening, middlegame or endgame, judged from what is left on the board as Lichess does (without its "mixedness" measure): the middlegame starts once at most 10 pieces other than pawns and kings remain or either back rank holds fewer than 4 of its side's pieces; the endgame once at most 6 remain. A Game never goes back to an earlier phase.
+
+**Missed Win**
+A move of the Owner's right after the Opponent's mistake or blunder that gave much of the advantage back without being a mistake itself: the Owner was at least two pawns ahead and gave back at least two pawns (scores capped at ten pawns, mate counting as ten). Measured in centipawns because winning chance hardly separates +9 from +4.
+
 ## Research
 
 **Opening Tree**
@@ -96,4 +102,4 @@ The move with which either side left the Owner's Repertoire for good. The check 
 Drilling Repertoire lines with spaced repetition.
 
 **Mistake Training**
-Replaying positions from the Owner's own Games where Game Analysis found a mistake or blunder, as puzzles to solve.
+Replaying positions from the Owner's own Games where Game Analysis found a mistake or blunder, or a Missed Win, as puzzles to solve.

@@ -3,7 +3,7 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Api, GameSummary, OwnerOpeningScore, PhaseFigures, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { Icon } from '../shared/icon';
 import { dateFromLabel, dateLabel } from '../shared/dates';
 import { TimeChart, ratingPoints } from '../shared/time-chart';
@@ -14,7 +14,7 @@ const FILTERS = ['from', 'to'] as const;
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, rating history, average
  * opponent rating and the highlights (best win and draw, worst loss, biggest upset,
- * best Accuracy, longest streaks). One date range applies to every figure. Clicking an opening lists its Games.
+ * best Accuracy, longest streaks) and where in a Game the Owner loses points. One date range applies to every figure. Clicking an opening lists its Games.
  */
 @Component({
   selector: 'app-owner-statistics-page',
@@ -113,6 +113,39 @@ const FILTERS = ['from', 'to'] as const;
               <dd><ng-container *ngTemplateOutlet="streak; context: { $implicit: s.highlights.longestUnbeatenStreak, testid: 'unbeaten-streak' }" /></dd>
             </div>
           </dl>
+        </section>
+
+        <section class="card stats-wide" data-testid="stats-phases">
+          <header class="card-head">
+            <h2>Where I lose points</h2><span class="spacer"></span>
+            <span class="hint">{{ s.analysedGames }} analysed {{ s.analysedGames === 1 ? 'Game' : 'Games' }}</span>
+          </header>
+          @if (s.analysedGames === 0) {
+            <p class="empty">No analysed Games here. Run Game Analysis on your Games to see where you lose points.</p>
+          } @else {
+            <table class="game-table phase-table">
+              <thead>
+                <tr><th>Phase</th><th class="num">My moves</th><th class="num">Accuracy</th>
+                  <th class="num" title="Inaccuracies">?!</th><th class="num" title="Mistakes">?</th><th class="num" title="Blunders">??</th>
+                  <th class="num" title="Mistakes and blunders per 100 of my moves">Errors per 100 moves</th></tr>
+              </thead>
+              <tbody>
+                @for (p of s.phases; track p.phase) {
+                  <tr [attr.data-testid]="'phase-' + p.phase" [class.worst]="p.phase === worstPhase()">
+                    <td>{{ phaseNames[p.phase] }}</td>
+                    <td class="num mono">{{ p.moves }}</td>
+                    <td class="num mono">{{ p.accuracy !== null ? p.accuracy.toFixed(1) + '%' : '–' }}</td>
+                    <td class="num mono">{{ p.moves ? p.inaccuracies : '–' }}</td>
+                    <td class="num mono">{{ p.moves ? p.mistakes : '–' }}</td>
+                    <td class="num mono">{{ p.moves ? p.blunders : '–' }}</td>
+                    <td class="num mono">{{ errorRate(p) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <p class="hint phase-note">Opening until pieces come off or the back ranks empty; endgame from 6 or fewer pieces besides pawns and kings (as Lichess divides games).
+              @if (worstPhase(); as w) { You lose most in the <strong>{{ phaseNames[w].toLowerCase() }}</strong>. }</p>
+          }
         </section>
 
         <section class="card stats-wide">
@@ -232,6 +265,22 @@ export class OwnerStatisticsPage {
   }
 
   protected readonly dateLabel = dateLabel;
+  protected readonly phaseNames: Record<PhaseFigures['phase'], string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
+
+  /** Mistakes and blunders per 100 of the Owner's moves in a phase, the fair way to compare phases of different length. */
+  protected errorRate(p: PhaseFigures): string {
+    return p.moves ? ((100 * (p.mistakes + p.blunders)) / p.moves).toFixed(1) : '–';
+  }
+
+  /**
+   * The phase with the lowest Accuracy, once there are enough moves to say (20 in each compared phase);
+   * null while there are not.
+   */
+  protected readonly worstPhase = computed(() => {
+    const phases = (this.stats()?.phases ?? []).filter((p) => p.moves >= 20 && p.accuracy !== null);
+    if (phases.length < 2) return null;
+    return phases.reduce((worst, p) => (p.accuracy! < worst.accuracy! ? p : worst)).phase;
+  });
   protected readonly dateFromLabel = dateFromLabel;
   protected readonly resultLabel = resultLabel;
 

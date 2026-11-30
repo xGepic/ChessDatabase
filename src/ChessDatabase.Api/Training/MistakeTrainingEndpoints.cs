@@ -10,19 +10,25 @@ using static ChessDatabase.Api.ApiResults;
 
 namespace ChessDatabase.Api.Training;
 
-/// <summary>A position from one of the Owner's Games where the Owner made a mistake or blunder.</summary>
+/// <summary>A position from one of the Owner's Games where the Owner made a mistake or blunder, or missed a win.</summary>
 /// <param name="Ply">The half-move of the Owner's mistake: open the Game at <c>Ply − 1</c> to see the position.</param>
 /// <param name="Fen">The position before the mistake: the Owner is to move.</param>
 /// <param name="LastMove">The Opponent's move that led to it (UCI); null at the start.</param>
 /// <param name="PlayedSan">What the Owner played in the Game.</param>
+/// <param name="Classification">The Owner's move as Game Analysis classified it; for a Missed Win perhaps an inaccuracy, or nothing.</param>
+/// <param name="MissedWin">The Opponent's mistake or blunder before it (<paramref name="LastMoveSan"/>) left a win the Owner's move gave back.</param>
+/// <param name="LastMoveSan">The Opponent's move that led to the position, in SAN; null at the start.</param>
 /// <param name="Opponent">The Opponent's name in that Game.</param>
 /// <param name="Date">The Game's date as recorded, if any.</param>
 /// <param name="New">Never answered before.</param>
 public sealed record MistakeItemDto(
     int ItemId, int GameId, int Ply, OwnerColour Side, string Fen, string? LastMove, string PlayedSan,
-    MoveClassification Classification, string Opponent, string? Date, bool New);
+    MoveClassification? Classification, string Opponent, string? Date, bool New, bool MissedWin = false, string? LastMoveSan = null);
 
-/// <param name="Correct">The Engine's best move, or a move that loses less than an inaccuracy would.</param>
+/// <param name="Correct">
+/// The Engine's best move, or a move that loses less than an inaccuracy would; for a Missed Win, one that keeps the
+/// advantage to within a pawn of the Engine's best.
+/// </param>
 /// <param name="BestLineSan">The Engine's best line from the position, shown after answering.</param>
 /// <param name="Shown">The move to show on the board: the Owner's when right, the Engine's best when wrong.</param>
 /// <param name="FenAfter">The position after <paramref name="Shown"/>.</param>
@@ -31,7 +37,7 @@ public sealed record MistakeAnswerDto(
     bool Correct, IReadOnlyList<string> BestLineSan, IReadOnlyList<string> BestLineUci, string Shown, string FenAfter, DateTimeOffset DueAt);
 
 /// <summary>
-/// A move an Engine Assessment classifies as a mistake or blunder, either side's.
+/// A move an Engine Assessment classifies as a mistake or blunder, or a Missed Win (see <see cref="MissedWins"/>), either side's.
 /// </summary>
 /// <param name="Ply">The move's half-move (1 = White's first).</param>
 /// <param name="MainLine">The analysed main line (UCI).</param>
@@ -40,7 +46,7 @@ public sealed record MistakeAnswerDto(
 /// <param name="MsPerMove">The time the Engine had per position in that analysis.</param>
 public sealed record AnalysedMistake(
     int GameId, int Ply, IReadOnlyList<string> MainLine, Position Before, string PlayedSan,
-    MoveClassification Classification, StoredEvaluation Evaluation, int MsPerMove)
+    MoveClassification? Classification, StoredEvaluation Evaluation, int MsPerMove, bool MissedWin = false, string? LastMoveSan = null)
 {
     /// <summary>The Game and the position (as the position index keys it): the same position after re-running Game Analysis is the same item.</summary>
     public string Key => $"{GameId}:{PositionIndex.Key(Before)}";
@@ -76,18 +82,33 @@ public sealed class AnalysedMistakes
         var mistakes = new List<AnalysedMistake>();
         var line = Line.FromUci(record.MainLine);
         for (var i = 0; i < line.Count; i++)
-            if (assessment.Moves[i].Classification is MoveClassification.Mistake or MoveClassification.Blunder)
+        {
+            var classification = assessment.Moves[i].Classification;
+            var lastMoveSan = i > 0 ? line.San[i - 1] : null;
+            if (classification is MoveClassification.Mistake or MoveClassification.Blunder)
                 mistakes.Add(new AnalysedMistake(
                     record.GameId, i + 1, record.MainLine, line.Positions[i], line.San[i],
-                    assessment.Moves[i].Classification!.Value, record.Positions[i], record.MsPerMove));
+                    classification, record.Positions[i], record.MsPerMove, LastMoveSan: lastMoveSan));
+            else if (i > 0 && MissedWins.Is(
+                         assessment.Moves[i - 1].Classification, classification,
+                         record.Positions[i].Line is [var best, ..] && best == record.MainLine[i],
+                         Score(record.Positions[i]), Score(record.Positions[i + 1])))
+                mistakes.Add(new AnalysedMistake(
+                    record.GameId, i + 1, record.MainLine, line.Positions[i], line.San[i],
+                    classification, record.Positions[i], record.MsPerMove, MissedWin: true, LastMoveSan: lastMoveSan));
+        }
         return mistakes;
     }
+
+    private static EngineScore Score(StoredEvaluation evaluation) => new(evaluation.Cp, evaluation.Mate);
 }
 
 /// <summary>
 /// Mistake Training: every move of the Owner that an Engine Assessment classifies as a mistake or
 /// a blunder is an item, the position before it a puzzle: find a better move. Any move that loses
 /// less winning chance than an inaccuracy would (compared with the Engine's best) counts as right.
+/// Missed Wins are items too: there a move is right when it keeps the advantage to within a pawn of
+/// the Engine's best, since winning chance hardly tells +9 from +4.
 /// Only mistakes in moves the Game still has count: after an edit before a mistake, it waits for
 /// Game Analysis to run again. Items are keyed by Game and position, so re-running Game Analysis
 /// keeps the progress of positions that are still mistakes.
@@ -112,7 +133,7 @@ public static class MistakeTrainingEndpoints
             return Results.Ok(new MistakeItemDto(
                 next.Id, mistake.GameId, mistake.Ply, game.OwnerColour, mistake.Before.ToFen(),
                 mistake.Ply > 1 ? mistake.MainLine[mistake.Ply - 2] : null, mistake.PlayedSan, mistake.Classification,
-                game.Opponent.Name, game.Date, next.ReviewedAt is null));
+                game.Opponent.Name, game.Date, next.ReviewedAt is null, mistake.MissedWin, mistake.LastMoveSan));
         });
 
         training.MapPost("/{itemId:int}/answer", async (
@@ -148,7 +169,7 @@ public static class MistakeTrainingEndpoints
     /// <summary>
     /// The best move is right; the Game's own move is wrong; any other move is evaluated by the
     /// Engine with the analysis's own time per position and is right when it loses less than an
-    /// inaccuracy.
+    /// inaccuracy, or for a Missed Win, when it keeps the advantage to within a pawn of the best.
     /// </summary>
     private static async Task<bool> IsRightAsync(AnalysedMistake mistake, Move move, GameAnalyzer analyzer, CancellationToken cancellationToken)
     {
@@ -158,9 +179,12 @@ public static class MistakeTrainingEndpoints
 
         var after = await analyzer.EvaluateOnceAsync(
             [.. mistake.MainLine.Take(mistake.Ply - 1), uci], mistake.Before.Play(move), mistake.MsPerMove, cancellationToken);
+        var bestScore = new EngineScore(mistake.Evaluation.Cp, mistake.Evaluation.Mate);
+        if (mistake.MissedWin) return MissedWins.GivenBack(bestScore, new EngineScore(after.Cp, after.Mate)) < MissedWins.RightWithin;
+
         var mover = mistake.Mover;
         double ForMover(double whitePercent) => mover == Color.White ? whitePercent : 100 - whitePercent;
-        var before = ForMover(WinningChances.WhitePercent(new EngineScore(mistake.Evaluation.Cp, mistake.Evaluation.Mate), mover));
+        var before = ForMover(WinningChances.WhitePercent(bestScore, mover));
         var afterPercent = ForMover(WinningChances.WhitePercent(new EngineScore(after.Cp, after.Mate), mover.Opposite()));
         return Assessor.Loss(before, afterPercent) < Assessor.InaccuracyFrom;
     }

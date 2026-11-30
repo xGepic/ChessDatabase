@@ -163,6 +163,35 @@ public class MistakeTrainingTests
         Assert.True((await client.AnswerMistakeAsync(itemId, "g6")).Correct);
     }
 
+    [Fact]
+    public async Task A_reply_that_gives_back_much_of_the_Opponents_blunder_is_a_Missed_Win()
+    {
+        using var factory = new CollectionFactory(clock: new FakeTimeProvider(Morning));
+        var client = factory.CreateClient();
+        // After 3...Nf6?? White plays 4.Nf3 instead of mating: still +7, so by winning chance not even an inaccuracy.
+        using var engine = GameAnalysisTests.ScholarsMateEngine()
+            .Answer([.. Moves[..6], "g1f3"], "d7d5", "depth 20 multipv 1 score cp -700 pv d7d5")
+            .Answer([.. Moves[..6], "c4f7"], "e8e7", "depth 20 multipv 1 score mate -3 pv e8e7")   // 4.Bxf7+ still mates
+            .Answer([.. Moves[..6], "d2d3"], "d7d5", "depth 20 multipv 1 score cp -300 pv d7d5");  // 4.d3 keeps only +3
+        await client.UseAsync(engine);
+        await client.SetOwnerNameAsync("Max Mustermann");
+        var game = await client.CreateGameAsync(ownerColour: "white", opponent: "Opponent", result: "1-0");
+        game = await client.PlayMainLineAsync(game.Id, [.. Moves[..6], "g1f3"]);
+        (await client.PostAsJsonAsync($"/api/games/{game.Id}/analysis", new { })).EnsureSuccessStatusCode();
+        await client.WaitForAssessmentAsync(game.Id);
+
+        Assert.Equal((1, 1), await client.MistakesDueAsync()); // 2.Qh5 is only an inaccuracy, and no Opponent's error before it
+        var item = (await client.NextMistakeAsync())!;
+        Assert.Equal((7, "Nf3", true, "Nf6", (string?)null), (item.Ply, item.PlayedSan, item.MissedWin, item.LastMoveSan, item.Classification));
+
+        var best = await client.AnswerMistakeAsync(item.ItemId, "Qxf7#");
+        var bishop = await client.AnswerMistakeAsync(item.ItemId, "Bxf7+"); // keeps the mate: within a pawn of the best
+        var d3 = await client.AnswerMistakeAsync(item.ItemId, "d3");        // gives back 7 pawns of 10
+        var again = await client.AnswerMistakeAsync(item.ItemId, "Nf3");
+
+        Assert.Equal((true, true, false, false), (best.Correct, bishop.Correct, d3.Correct, again.Correct));
+    }
+
     private static async Task<GameDto> AnalysedScholarsMateAsync(HttpClient client, string ownerColour)
     {
         await client.SetOwnerNameAsync("Max Mustermann");
@@ -183,8 +212,8 @@ public class MistakeTrainingTests
 }
 
 public sealed record MistakeItemDto(
-    int ItemId, int GameId, int Ply, string Side, string Fen, string? LastMove, string PlayedSan, string Classification,
-    string Opponent, string? Date, bool New);
+    int ItemId, int GameId, int Ply, string Side, string Fen, string? LastMove, string PlayedSan, string? Classification,
+    string Opponent, string? Date, bool New, bool MissedWin, string? LastMoveSan);
 
 public sealed record MistakeAnswerDto(
     bool Correct, List<string> BestLineSan, List<string> BestLineUci, string Shown, string FenAfter, DateTimeOffset DueAt);

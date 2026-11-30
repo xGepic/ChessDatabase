@@ -61,6 +61,22 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
+    public async Task Phases_count_the_Owners_moves_of_analysed_Games_only()
+    {
+        using var factory = new CollectionFactory();
+        var (client, _, engine) = await SeedAsync(factory);
+        using var _e = engine;
+
+        var stats = await client.OwnerStatisticsAsync();
+
+        // Only G5 is analysed: Scholar's Mate, all four of the Owner's moves in the opening.
+        Assert.Equal(1, stats.AnalysedGames);
+        Assert.Equal(["opening", "middlegame", "endgame"], stats.Phases.Select(p => p.Phase));
+        Assert.Equal([4, 0, 0], stats.Phases.Select(p => p.Moves));
+        Assert.Null(stats.Phases[2].Accuracy);
+    }
+
+    [Fact]
     public async Task Each_opening_lists_its_Games_newest_first()
     {
         using var factory = new CollectionFactory();
@@ -157,7 +173,9 @@ public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string Owne
 
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings, List<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights);
+    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights, List<PhaseFiguresDto> Phases, int AnalysedGames);
+
+public sealed record PhaseFiguresDto(string Phase, int Moves, double? Accuracy, int Inaccuracies, int Mistakes, int Blunders);
 
 public sealed record UpsetDto(GameSummaryDto Game, int EloGap);
 

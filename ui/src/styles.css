@@ -716,6 +716,15 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .highlight-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .highlight-elo { color: var(--chalk-2); }
 
+/* Where I lose points: the weakest phase stands out */
+.phase-table tr.worst td { background: rgba(232, 90, 63, .08); }
+.phase-table tr.worst td:first-child { box-shadow: inset 3px 0 0 var(--danger); font-weight: 600; }
+.phase-table tbody tr { cursor: default; }
+.phase-note { padding: 0 16px 14px; margin: 8px 0 0; }
+
+/* Mistake Training: a Missed Win says so first */
+.missed-win-label { color: var(--accent); font-weight: 600; }
+
 /* the Games of one opening, over My statistics */
 .opening-dialog {
   width: min(760px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 64px));
