@@ -6,6 +6,7 @@ import { Icon } from '../shared/icon';
 import { SuggestInput } from '../shared/suggest-input';
 import { parseElo } from '../shared/elo';
 import { sameName } from '../shared/names';
+import { dateFromLabel, dateLabel } from '../shared/dates';
 
 const NOTES_DEBOUNCE_MS = 500;
 
@@ -56,8 +57,8 @@ const NOTES_DEBOUNCE_MS = 500;
                            [value]="game().event?.name ?? null" [search]="searchEvents" [suggestOnFocus]="true" (commit)="save({ event: $event })" />
 
         <label for="details-date">Date</label>
-        <input id="details-date" data-testid="date-input" [value]="game().date ?? ''" placeholder="YYYY, YYYY-MM or YYYY-MM-DD"
-               (change)="save({ date: $any($event.target).value.trim() || null })" />
+        <input id="details-date" data-testid="date-input" [value]="dateLabel(game().date)" placeholder="DD.MM.YYYY, MM.YYYY or YYYY"
+               (change)="save({ date: dateFromLabel($any($event.target).value.trim()) || null })" />
 
         <label for="details-round">Round</label>
         <input id="details-round" class="short" data-testid="round-input" [value]="game().round ?? ''"
@@ -118,6 +119,9 @@ export class GameDetailsCard implements OnDestroy {
 
   protected readonly searchEvents = (term: string) => this.api.recentEvents(term).pipe(map((l) => l.map((e) => e.name)));
   protected readonly searchTags = (term: string) => this.api.searchTags(term).pipe(map((l) => l.map((t) => t.name)));
+
+  protected readonly dateLabel = dateLabel;
+  protected readonly dateFromLabel = dateFromLabel;
 
   private readonly savedWhiteElo = computed(() => this.game().whiteElo);
   private readonly savedBlackElo = computed(() => this.game().blackElo);
