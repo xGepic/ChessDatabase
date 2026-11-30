@@ -448,13 +448,6 @@ export interface PlayerRow extends PlayerDetails {
 }
 
 /** A rating at a (possibly partial) date, from one Game. */
-/** The Owner's Accuracy in one analysed Game. */
-export interface AccuracyPoint {
-  date: string;
-  accuracy: number;
-  gameId: number;
-}
-
 export interface RatingPoint {
   date: string;
   elo: number;
@@ -506,8 +499,6 @@ export interface OwnerStatistics {
   /** Over rated Opponents only; null when there are none. */
   averageOpponentElo: number | null;
   ratedOpponentGames: number;
-  /** Only Games with an Engine Assessment and a date. */
-  accuracy: AccuracyPoint[];
   highlights: Highlights;
 }
 

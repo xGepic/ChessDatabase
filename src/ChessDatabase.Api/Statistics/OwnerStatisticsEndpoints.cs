@@ -9,19 +9,15 @@ namespace ChessDatabase.Api.Statistics;
 /// <summary>The Owner's score with one opening (ECO) and colour, and those Games, newest first.</summary>
 public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, OwnerColour OwnerColour, ScoreDto Score, IReadOnlyList<GameSummaryDto> Games);
 
-/// <summary>The Owner's Accuracy in one analysed Game.</summary>
-public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
-
 /// <summary>The Owner's statistics ("My statistics"), over the Games the filters keep.</summary>
 /// <param name="Openings">By ECO and the Owner's colour, most played first.</param>
 /// <param name="RatingHistory">The Owner's Elo as recorded in each Game (unrated and undated Games left out).</param>
 /// <param name="AverageOpponentElo">Over rated Opponents only; null when there are none.</param>
 /// <param name="RatedOpponentGames">How many Games the average is over.</param>
-/// <param name="Accuracy">The Owner's Accuracy per Game, only Games with an Engine Assessment and a date, oldest first.</param>
 /// <param name="Highlights">Best win, best draw, worst loss, biggest upset, best Accuracy and the longest streaks.</param>
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, IReadOnlyList<OwnerOpeningScoreDto> Openings, IReadOnlyList<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, IReadOnlyList<AccuracyPointDto> Accuracy, HighlightsDto Highlights);
+    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights);
 
 public static class OwnerStatisticsEndpoints
 {
@@ -54,10 +50,6 @@ public static class OwnerStatisticsEndpoints
                 Figures.RatingHistory(games, g => g.OwnerElo()),
                 opponentElos.Count > 0 ? Math.Round(opponentElos.Average(), 1) : null,
                 opponentElos.Count,
-                [.. games
-                    .Where(g => g.Date is not null && accuracy.ContainsKey(g.Id))
-                    .Select(g => new AccuracyPointDto(g.Date!, Math.Round(accuracy[g.Id], 1), g.Id))
-                    .OrderBy(p => p.Date, StringComparer.Ordinal).ThenBy(p => p.GameId)],
                 Highlights.Of(rows, accuracy)));
         });
     }

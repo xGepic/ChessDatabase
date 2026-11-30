@@ -90,18 +90,6 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
-    public async Task Accuracy_over_time_includes_only_analysed_Games()
-    {
-        using var factory = new CollectionFactory();
-        var (client, ids, engine) = await SeedAsync(factory);
-        using var _e = engine;
-
-        var stats = await client.OwnerStatisticsAsync();
-
-        Assert.Equal([("2024-05-10", 88.0, ids[4])], stats.Accuracy.Select(p => (p.Date, p.Accuracy, p.GameId)));
-    }
-
-    [Fact]
     public async Task Highlights_pick_out_the_best_win_and_draw_best_Accuracy_and_the_longest_streaks()
     {
         using var factory = new CollectionFactory();
@@ -153,7 +141,6 @@ public class OwnerStatisticsTests
         Assert.Equal(new ScoreDto(3, 1, 1, 1, 50), stats.Score);
         Assert.Equal(ids[1..4], stats.RatingHistory.Select(p => p.GameId));
         Assert.Equal(1875, stats.AverageOpponentElo);
-        Assert.Empty(stats.Accuracy);
     }
 
     [Fact]
@@ -168,11 +155,9 @@ public class OwnerStatisticsTests
 
 public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string OwnerColour, ScoreDto Score, List<GameSummaryDto> Games);
 
-public sealed record AccuracyPointDto(string Date, double Accuracy, int GameId);
-
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings, List<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, List<AccuracyPointDto> Accuracy, HighlightsDto Highlights);
+    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights);
 
 public sealed record UpsetDto(GameSummaryDto Game, int EloGap);
 

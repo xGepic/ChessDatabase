@@ -690,8 +690,9 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .dossier > .card, .stats > .card { border-radius: 0; }
 .dossier > .card:nth-child(n + 3) { grid-column: 1 / -1; }
 .dossier-wide, .stats-wide { grid-column: 1 / -1; }
-/* two by two (Score and rating, Accuracy and Highlights), or all four in a row once there is room: never one left alone */
+/* Score and rating side by side, Highlights across both below; once there is room, all three in one row (Highlights two wide) */
 .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats-highlights { grid-column: span 2; }
 @media (min-width: 1760px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .head-to-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 10px 16px 16px; }
 .head-to-head .hint { grid-column: 1 / -1; margin: 0; }

@@ -1,5 +1,5 @@
 import { Component, ElementRef, OnDestroy, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
-import { AccuracyPoint, RatingPoint } from '../api/api';
+import { RatingPoint } from '../api/api';
 import { dateLabel } from './dates';
 
 /** A value at a (possibly partial) date: "2024", "2024-03" or "2024-03-05". */
@@ -13,11 +13,6 @@ export interface TimePoint {
 /** A rating history as chart points (a click opens the Game the Elo comes from). */
 export function ratingPoints(history: RatingPoint[] | undefined): TimePoint[] {
   return (history ?? []).map((p) => ({ date: p.date, value: p.elo, id: p.gameId }));
-}
-
-/** Accuracy per Game as chart points. */
-export function accuracyPoints(points: AccuracyPoint[] | undefined): TimePoint[] {
-  return (points ?? []).map((p) => ({ date: p.date, value: p.accuracy, id: p.gameId }));
 }
 
 const HEIGHT = 180;

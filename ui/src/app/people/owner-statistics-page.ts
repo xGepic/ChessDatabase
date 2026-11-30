@@ -6,14 +6,14 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
-import { TimeChart, accuracyPoints, ratingPoints } from '../shared/time-chart';
+import { TimeChart, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
 
 const FILTERS = ['from', 'to'] as const;
 
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, rating history, average
- * opponent rating, Accuracy over time and the highlights (best win and draw, worst loss, biggest upset,
+ * opponent rating and the highlights (best win and draw, worst loss, biggest upset,
  * best Accuracy, longest streaks). One date range applies to every figure. Clicking an opening lists its Games.
  */
 @Component({
@@ -59,15 +59,7 @@ const FILTERS = ['from', 'to'] as const;
           </div>
         </section>
 
-        <section class="card">
-          <header class="card-head"><h2>Accuracy over time</h2></header>
-          <div class="card-body" data-testid="stats-accuracy">
-            <app-time-chart [points]="accuracy()" label="My Accuracy over time" valueName="Accuracy" [decimals]="1"
-                            emptyText="No analysed Games with a date. Analyse Games to see your Accuracy here." (open)="openGame($event)" />
-          </div>
-        </section>
-
-        <section class="card" data-testid="stats-highlights">
+        <section class="card stats-highlights" data-testid="stats-highlights">
           <header class="card-head"><h2>Highlights</h2></header>
           <dl class="highlights">
             <div>
@@ -207,7 +199,6 @@ export class OwnerStatisticsPage {
   private readonly params = signal<Record<string, string>>({});
   protected readonly filtered = computed(() => FILTERS.some((k) => this.params()[k]));
   protected readonly rating = computed(() => ratingPoints(this.stats()?.ratingHistory));
-  protected readonly accuracy = computed(() => accuracyPoints(this.stats()?.accuracy));
 
   constructor() {
     this.route.queryParamMap

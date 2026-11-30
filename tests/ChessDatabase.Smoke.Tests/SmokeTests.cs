@@ -732,7 +732,6 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("stats-from").PressAsync("Tab");
         await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("100%");
         await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1910");
-        await Expect(Page.GetByTestId("stats-accuracy")).ToContainTextAsync("No analysed Games");
     }
 
     [Fact]
