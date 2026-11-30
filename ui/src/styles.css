@@ -706,7 +706,8 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .highlights > div + div { border-top: 1px solid var(--rule); }
 .highlights dt { color: var(--chalk-2); font-size: 13px; }
 .highlights dd { margin: 0; display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
-.highlight-figure { font-size: 17px; font-weight: 700; color: var(--chalk); }
+/* the figure first and large (an Elo, a gap, an Accuracy), the Game beside it; figures share a width so the names line up */
+.highlight-figure { font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--chalk); min-width: 4.5ch; letter-spacing: -.01em; }
 .highlight-game {
   display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%;
   padding: 0; border: none; background: none; color: var(--chalk); font: inherit; text-align: left; cursor: pointer;

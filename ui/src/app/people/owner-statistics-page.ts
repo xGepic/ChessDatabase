@@ -66,7 +66,8 @@ const FILTERS = ['from', 'to'] as const;
               <dt>Best win</dt>
               <dd>
                 @if (s.highlights.bestWin; as g) {
-                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-win' }" />
+                  <strong class="highlight-figure mono" data-testid="best-win-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-win', hideElo: true }" />
                 } @else { <span class="hint">No win against a rated Opponent.</span> }
               </dd>
             </div>
@@ -74,7 +75,8 @@ const FILTERS = ['from', 'to'] as const;
               <dt>Best draw</dt>
               <dd>
                 @if (s.highlights.bestDraw; as g) {
-                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-draw' }" />
+                  <strong class="highlight-figure mono" data-testid="best-draw-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-draw', hideElo: true }" />
                 } @else { <span class="hint">No draw against a rated Opponent.</span> }
               </dd>
             </div>
@@ -82,7 +84,8 @@ const FILTERS = ['from', 'to'] as const;
               <dt>Worst loss</dt>
               <dd>
                 @if (s.highlights.worstLoss; as g) {
-                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'worst-loss' }" />
+                  <strong class="highlight-figure mono" data-testid="worst-loss-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'worst-loss', hideElo: true }" />
                 } @else { <span class="hint">No loss against a rated Opponent.</span> }
               </dd>
             </div>
@@ -203,12 +206,12 @@ const FILTERS = ['from', 'to'] as const;
       }
     </dialog>
 
-    <!-- A highlighted Game: the Opponent (with title and Elo) and the date; opens the Game. -->
-    <ng-template #gameLink let-g let-testid="testid">
+    <!-- A highlighted Game: the Opponent (with title, and Elo unless the figure beside it is the Elo) and the date; opens the Game. -->
+    <ng-template #gameLink let-g let-testid="testid" let-hideElo="hideElo">
       <button type="button" class="highlight-game" [attr.data-testid]="testid" (click)="openGame(g.id)" title="Open the Game">
         @if (g.opponentTitle) { <span class="player-title">{{ g.opponentTitle }}</span> }
         <span class="highlight-name">{{ g.opponent.name }}</span>
-        @if (opponentElo(g); as elo) { <span class="mono highlight-elo">{{ elo }}</span> }
+        @if (!hideElo && opponentElo(g); as elo) { <span class="mono highlight-elo">{{ elo }}</span> }
         @if (g.date) { <span class="hint mono">{{ dateLabel(g.date) }}</span> }
       </button>
     </ng-template>
