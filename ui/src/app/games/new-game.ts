@@ -4,7 +4,7 @@ import { Api, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, pro
 import { PlayerPicker } from '../shared/player-picker';
 import { dateFromLabel, dateLabel } from '../shared/dates';
 import { SuggestInput } from '../shared/suggest-input';
-import { map } from 'rxjs';
+import { concatMap, from, last, map, of } from 'rxjs';
 import { parseElo } from '../shared/elo';
 
 /** Starts a Game: the Owner's colour, the Opponent and their title, both Elos, the result, and optionally the Event and Round. Moves follow on the board. */
@@ -33,6 +33,10 @@ export class NewGame {
   protected readonly error = signal('');
   protected readonly saving = signal(false);
 
+  /** Moves from the Analysis Board, each a line from the start (main line first), added once the Game is created. */
+  protected readonly lines: string[][] = linesFrom(this.router.getCurrentNavigation()?.extras.state);
+  protected readonly moveCount = new Set(this.lines.flatMap((line) => line.map((_, i) => line.slice(0, i + 1).join(' ')))).size;
+
   protected readonly ready = computed(() => !!this.opponent() && !!this.outcome() && !this.saving());
 
   protected start() {
@@ -60,6 +64,14 @@ export class NewGame {
         event: this.event().trim() || null,
         round: this.round().trim() || null,
       })
+      .pipe(
+        // The board's lines go in one after another, so the first stays the main line.
+        concatMap((game) =>
+          this.lines.length
+            ? from(this.lines).pipe(concatMap((line) => this.api.addLine(game.id, null, line)), last(), map(() => game))
+            : of(game),
+        ),
+      )
       .subscribe({
         next: (game) => this.router.navigate(['/games', game.id]),
         error: (e) => {
@@ -68,4 +80,10 @@ export class NewGame {
         },
       });
   }
+}
+
+/** The lines handed over by the Analysis Board's "Save as Game", if any. */
+function linesFrom(state: Record<string, unknown> | undefined): string[][] {
+  const lines = state?.['lines'];
+  return Array.isArray(lines) && lines.every((l) => Array.isArray(l) && l.every((m) => typeof m === 'string')) ? (lines as string[][]) : [];
 }

@@ -1,5 +1,8 @@
 <section class="card narrow-card">
   <header class="card-head"><h1>New Game</h1></header>
+  @if (lines.length) {
+    <p class="new-game-moves" data-testid="new-game-moves">With the {{ moveCount }} {{ moveCount === 1 ? 'move' : 'moves' }} from the Analysis Board{{ lines.length > 1 ? ', Variations included' : '' }}. They are added when you start the Game.</p>
+  }
   <form class="form-grid" (submit)="$event.preventDefault(); start()">
     <span class="label">I played</span>
     <div class="segmented" role="radiogroup" aria-label="Your colour">

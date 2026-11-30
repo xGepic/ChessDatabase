@@ -6,9 +6,10 @@ using static ChessDatabase.Api.ApiResults;
 
 namespace ChessDatabase.Api.Engines;
 
-/// <param name="Moves">The moves (UCI) from the starting position to the position where the Engine is to move.</param>
+/// <param name="Moves">The moves (UCI) from the starting position (or <paramref name="Fen"/>) to the position where the Engine is to move.</param>
 /// <param name="Elo">The strength to play at (Stockfish's UCI_Elo, <see cref="EngineOpponent.MinElo"/> to <see cref="EngineOpponent.MaxElo"/>); null plays at full strength.</param>
-public sealed record EngineMoveRequest(IReadOnlyList<string>? Moves, int? Elo);
+/// <param name="Fen">A set-up position the moves start from (Analysis Board); null is the starting position.</param>
+public sealed record EngineMoveRequest(IReadOnlyList<string>? Moves, int? Elo, string? Fen = null);
 
 /// <summary>The Engine's reply, in UCI and SAN.</summary>
 public sealed record EngineMoveDto(string Uci, string San);
@@ -35,7 +36,8 @@ public static class EngineOpponent
         app.MapPost("/api/engine/move", async (EngineMoveRequest body, CollectionDbContext db, EngineHost host, CancellationToken cancellationToken) =>
         {
             if (body.Elo is < MinElo or > MaxElo) return Invalid("elo", $"The strength runs from {MinElo} to {MaxElo} Elo.");
-            if (Line.Read(Position.Initial, body.Moves ?? [], out _) is not { } line) return Invalid("moves", "Those moves are not a legal game.");
+            if (StartPosition.Read(body.Fen, out var start) is { } problem) return Invalid("fen", problem);
+            if (Line.Read(start, body.Moves ?? [], out _) is not { } line) return Invalid("moves", "Those moves are not a legal game.");
             IReadOnlyList<string> moves = [.. line.Moves.Select(m => m.ToUci())];
             var position = line.End;
             if (position.LegalMoves().Count == 0) return Invalid("moves", "The game is over: there is no move to play.");
@@ -43,7 +45,7 @@ public static class EngineOpponent
             var stockfish = await db.StockfishAsync(cancellationToken);
             try
             {
-                var uci = await MoveAsync(host, stockfish, moves, position, body.Elo, cancellationToken);
+                var uci = await MoveAsync(host, stockfish, moves, start, body.Elo, cancellationToken);
                 if (!Move.TryParseUci(uci, out var move) || !position.IsLegal(move))
                     return Results.Problem("The Engine answered with an illegal move.", statusCode: StatusCodes.Status502BadGateway);
                 return Results.Ok(new EngineMoveDto(uci, position.ToSan(move)));
@@ -56,7 +58,7 @@ public static class EngineOpponent
     }
 
     private static async Task<string> MoveAsync(
-        EngineHost host, EngineRecord stockfish, IReadOnlyList<string> moves, Position position, int? elo, CancellationToken cancellationToken)
+        EngineHost host, EngineRecord stockfish, IReadOnlyList<string> moves, Position start, int? elo, CancellationToken cancellationToken)
     {
         var settings = new EngineRecord
         {
@@ -66,7 +68,7 @@ public static class EngineOpponent
         await using var engine = await host.StartAsync(settings, multiPv: 1, cancellationToken);
         await engine.ConfigureAsync(elo is { } strength ? [("UCI_LimitStrength", "true"), ("UCI_Elo", strength)] : [("UCI_LimitStrength", "false")], cancellationToken);
         engine.Send("ucinewgame");
-        engine.SetPosition(moves);
+        engine.SetPosition(moves, start);
         engine.Send($"go movetime {MsPerMove}");
 
         using var answer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

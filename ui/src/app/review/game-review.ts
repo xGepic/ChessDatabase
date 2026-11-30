@@ -1,13 +1,13 @@
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, map } from 'rxjs';
-import { Chess } from 'chess.js';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AnalysisLine, Api, BoardMove, Classification, Deviation, EngineAssessment, Game, MoveNode, PositionGame, eloLabel, problemMessage, resultLabel, MistakeSide, playedBy } from '../api/api';
 import { nextPly, numberedChoices, numberedLine } from '../engine/scores';
-import { openGameAt } from '../shared/chess';
+import { INITIAL_FEN, openGameAt } from '../shared/chess';
+import { EngineGame, PlayControls } from '../engine/engine-game';
 import { AnalysisQueueService } from '../engine/analysis-queue';
 import { AssessmentCard } from '../engine/assessment-card';
 import { OpeningTreePanel } from '../research/opening-tree';
@@ -28,20 +28,10 @@ import { dateLabel } from '../shared/dates';
 
 type SideTab = 'analysis' | 'tree' | 'details';
 
-/** A position of the Game being played on against the Engine. */
-interface EnginePlay {
-  side: 'white' | 'black';
-  /** Stockfish's strength; null is full strength. */
-  elo: number | null;
-}
-
-/** The strengths offered (Stockfish's UCI_Elo starts at 1320); null is full strength. */
-const STRENGTHS: (number | null)[] = [1400, 1600, 1800, 2000, 2200, 2500, null];
-
 /** The Game view: board, scoresheet and details. */
 @Component({
   selector: 'app-game-review',
-  imports: [Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink, LoadPgn],
+  imports: [Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink, LoadPgn, PlayControls],
   providers: [EngineSession],
   templateUrl: './game-review.html',
   host: { '(document:keydown)': 'onKey($event)', '(document:click)': 'closeExportMenu($event)' },
@@ -246,12 +236,7 @@ export class GameReview {
           this.toggleEngine();
           return true;
         default:
-          if (this.enginePlay()) {
-            // While playing, ← takes back; the other navigation keys would leave the game, so they do nothing.
-            if (event.key === 'ArrowLeft') this.takeBackPlay();
-            return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
-          }
-          return this.session.handleKey(event.key);
+          return this.play.playing() ? this.play.handleKey(event.key) : this.session.handleKey(event.key);
       }
     })();
     if (handled) event.preventDefault();
@@ -259,17 +244,17 @@ export class GameReview {
 
   /** Shows a move of the Game; any exploration is dropped, and so is a game against the Engine. */
   protected goTo(id: number | null) {
-    this.stopPlay();
+    this.play.stop();
     this.session.goTo(id);
   }
 
   protected forward() {
-    this.stopPlay();
+    this.play.stop();
     this.session.forward();
   }
 
   protected toEnd() {
-    this.stopPlay();
+    this.play.stop();
     this.session.toEnd();
   }
 
@@ -306,126 +291,28 @@ export class GameReview {
 
   /** Back to the Game's position, dropping the exploration (and a game against the Engine). */
   protected stopExploring() {
-    this.stopPlay();
+    this.play.stop();
     this.session.stopExploring();
   }
 
   /** Saves the exploration into the Game from where it started (a Variation, or the main line's end). */
   protected addExploration() {
-    this.stopPlay();
+    this.play.stop();
     this.session.addExploration();
   }
 
   // ---------------------------------------------------------------- playing against the Engine
 
-  protected readonly strengths = STRENGTHS;
-  /** The form for a game against the Engine is open. */
-  protected readonly playSetup = signal(false);
-  protected readonly playSide = signal<'white' | 'black'>('white');
-  protected readonly playElo = signal<number | null>(1800);
-  /** The game against the Engine being played, if any. Its moves are explored: "Add to Game" keeps them. */
-  protected readonly enginePlay = signal<EnginePlay | null>(null);
-  protected readonly engineThinking = signal(false);
-  protected readonly playError = signal('');
-
-  /** The board position as chess.js sees it, with the moves that led to it (for repetitions). */
-  private readonly boardGame = computed(() => {
-    const chess = new Chess(this.game()?.startFen ?? undefined);
-    for (const uci of this.path()) chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    return chess;
-  });
-
-  /** Nothing is left to play on the board (mate, stalemate, a draw by rule). */
-  protected readonly gameOverOnBoard = computed(() => this.boardGame().isGameOver());
-
-  /** How a game against the Engine ended, or null while it goes on. */
-  protected readonly playOver = computed<string | null>(() => {
-    const play = this.enginePlay();
-    if (!play) return null;
-    const chess = this.boardGame();
-    if (chess.isCheckmate()) return chess.turn() === play.side[0] ? 'Checkmate: Stockfish wins.' : 'Checkmate: you win.';
-    if (chess.isStalemate()) return 'Stalemate: a draw.';
-    if (chess.isInsufficientMaterial()) return 'A draw: neither side can mate.';
-    if (chess.isThreefoldRepetition()) return 'A draw by threefold repetition.';
-    if (chess.isDrawByFiftyMoves()) return 'A draw by the fifty-move rule.';
-    return null;
-  });
-
-  private readonly yourTurn = computed(() => {
-    const play = this.enginePlay();
-    return !!play && this.boardGame().turn() === play.side[0];
-  });
-
-  protected readonly playStatus = computed(() => {
-    const play = this.enginePlay();
-    if (!play) return '';
-    const opponent = play.elo ? `Stockfish (${play.elo})` : 'Stockfish (full strength)';
-    const over = this.playOver();
-    if (over) return over;
-    if (this.engineThinking()) return `${opponent} is thinking…`;
-    if (this.yourTurn()) return `Your move with ${play.side === 'white' ? 'White' : 'Black'}, against ${opponent}.`;
-    return `${opponent} to move.`;
+  /** A game against the Engine from the board position. Its moves are explored: "Add to Game" keeps them. */
+  protected readonly play = new EngineGame(this.api, this.session, () => this.game()?.startFen ?? INITIAL_FEN, () => {
+    if (this.engine.on()) this.engine.stop();
   });
 
   /** Opens the form: the Owner's own colour, and the strength nearest the Opponent's Elo in this Game. */
   protected openPlaySetup() {
     const game = this.game();
     if (!game) return;
-    this.playSide.set(game.ownerColour);
-    const opponentElo = game.ownerColour === 'white' ? game.blackElo : game.whiteElo;
-    if (opponentElo) {
-      const rated = STRENGTHS.filter((s): s is number => s !== null);
-      this.playElo.set(rated.reduce((best, s) => (Math.abs(s - opponentElo) < Math.abs(best - opponentElo) ? s : best)));
-    }
-    this.playSetup.set(true);
-  }
-
-  protected setPlayElo(value: string) {
-    this.playElo.set(value === 'full' ? null : Number(value));
-  }
-
-  /** Starts the game from the board position; the Engine's analysis goes off, so it gives nothing away. */
-  protected startPlay() {
-    if (this.engine.on()) this.engine.stop();
-    this.playSetup.set(false);
-    this.playError.set('');
-    this.enginePlay.set({ side: this.playSide(), elo: this.playElo() });
-    if (!this.yourTurn()) this.engineReply();
-  }
-
-  /** Ends the game; its moves stay on the board, to add to the Game or drop. */
-  protected stopPlay() {
-    this.enginePlay.set(null);
-    this.engineThinking.set(false);
-    this.playError.set('');
-  }
-
-  /** Asks the Engine for its move; an answer for a position the board has left is dropped. */
-  protected engineReply() {
-    const play = this.enginePlay();
-    if (!play || this.playOver() || this.yourTurn()) return;
-    const moves = this.path();
-    this.engineThinking.set(true);
-    this.playError.set('');
-    this.api.engineMove(moves, play.elo).subscribe({
-      next: ({ uci }) => {
-        if (this.enginePlay() !== play || this.path().join(' ') !== moves.join(' ')) return;
-        this.engineThinking.set(false);
-        this.session.exploreMove(uci);
-      },
-      error: (e) => {
-        if (this.enginePlay() !== play) return;
-        this.engineThinking.set(false);
-        this.playError.set(problemMessage(e));
-      },
-    });
-  }
-
-  /** Takes back to the Owner's previous turn: their last move and the Engine's reply to it. */
-  protected takeBackPlay() {
-    if (!this.enginePlay() || this.engineThinking() || !this.explore().length) return;
-    this.playError.set('');
-    this.session.takeBack(this.yourTurn() ? 2 : 1);
+    this.play.openSetup(game.ownerColour, game.ownerColour === 'white' ? game.blackElo : game.whiteElo);
   }
 
   // ---------------------------------------------------------------- Repertoire
@@ -503,22 +390,15 @@ export class GameReview {
 
   /** A board move: added to the Game, explored on while exploring, or a move in a game against the Engine. */
   protected onBoardMove(uci: string) {
-    if (!this.enginePlay()) {
-      this.session.playMove(uci);
-      return;
-    }
-    if (!this.yourTurn() || this.engineThinking() || this.playOver()) {
-      this.board()?.reset();
-      return;
-    }
-    if (this.session.exploreMove(uci)) this.engineReply();
+    if (!this.play.playing()) this.session.playMove(uci);
+    else if (!this.play.boardMove(uci)) this.board()?.reset();
   }
 
   // ---------------------------------------------------------------- engine
 
   /** Not while playing against the Engine: its lines would give the game away. */
   protected toggleEngine() {
-    if (this.enginePlay()) return;
+    if (this.play.playing()) return;
     if (this.engine.on()) this.engine.stop();
     else this.engine.start(this.path());
   }

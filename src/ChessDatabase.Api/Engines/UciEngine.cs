@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Threading.Channels;
+using ChessDatabase.Rules;
 
 namespace ChessDatabase.Api.Engines;
 
@@ -103,9 +104,12 @@ public sealed class UciEngine : IAsyncDisposable
         }
     }
 
-    /// <summary>Sets up the position after these moves (UCI) from the starting position.</summary>
-    public void SetPosition(IReadOnlyList<string> moves) =>
-        Send(moves.Count == 0 ? "position startpos" : $"position startpos moves {string.Join(' ', moves)}");
+    /// <summary>Sets up the position after these moves (UCI) from the starting position, or from <paramref name="start"/> when given.</summary>
+    public void SetPosition(IReadOnlyList<string> moves, Position? start = null)
+    {
+        var from = start is null || start.ToFen() == Position.InitialFen ? "startpos" : $"fen {start.ToFen()}";
+        Send(moves.Count == 0 ? $"position {from}" : $"position {from} moves {string.Join(' ', moves)}");
+    }
 
     /// <summary>
     /// Sets the options the Engine announced (others are skipped), then

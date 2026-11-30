@@ -14,6 +14,10 @@ const PATHS = {
   close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
   plus: 'M10 4.5v11M4.5 10h11',
   play: 'M7 4.5v11l8.5-5.5Z',
+  copy: 'M7.5 7.5h8.5V16H7.5ZM4 12.5V4h8.5',
+  save: 'M4 4h9.5L16 6.5V16H4ZM7 4v3.5h5.5V4M7 16v-5h6v5',
+  board: 'M4 4h12v12H4ZM4 10h12M10 4v12',
+  reset: 'M4.5 10a5.5 5.5 0 1 0 1.6-3.9M4.5 3.5v3.5H8',
 } as const;
 
 export type IconName = keyof typeof PATHS;

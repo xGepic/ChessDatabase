@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api, PositionGame, PositionSearchResult, problemMessage, resultLabel } from '../api/api';
 import { INITIAL_FEN, openGameAt } from '../shared/chess';
 import { PositionEditor } from './position-editor';
@@ -13,7 +13,7 @@ import { dateLabel } from '../shared/dates';
  */
 @Component({
   selector: 'app-position-search',
-  imports: [PositionEditor, TablebasePanel],
+  imports: [PositionEditor, TablebasePanel, RouterLink],
   template: `
     <div class="search-layout">
       <section class="card search-editor-card">
@@ -22,6 +22,8 @@ import { dateLabel } from '../shared/dates';
         <app-tablebase-panel [fen]="current()" (play)="startFen.set($event.fen)" />
         <div class="search-actions">
           <button type="button" class="primary" data-testid="search-position" (click)="search()">Search my Games</button>
+          <a class="button" routerLink="/board" [queryParams]="{ fen: current() }" data-testid="analyse-on-board"
+             title="Open this position on the Analysis Board">Analyse on the board</a>
           @if (error()) { <span class="field-error" role="alert" data-testid="search-error">{{ error() }}</span> }
         </div>
       </section>

@@ -274,6 +274,43 @@ public class InteractiveAnalysisTests
     }
 
     [Fact]
+    public async Task A_set_up_position_is_analysed_from_its_FEN()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        // A king and rook ending, White to move: after 1.Ra1 it is Black's move.
+        const string fen = "4k3/8/4K3/8/8/8/8/R7 w - - 0 1";
+        using var fake = new FakeEngine().AnswerAt("4k3/8/4K3/8/8/8/8/R7 w - - 0 1", "a1a8", "depth 9 multipv 1 score mate 1 pv a1a8");
+        await client.UseAsync(fake, multiPv: 1);
+        await using var analysis = await factory.ConnectAnalysisAsync();
+
+        await analysis.AnalyseFromAsync(1, fen);
+
+        var update = await analysis.WaitForAsync(u => u.Lines.Count == 1);
+        Assert.Equal(1, update.Lines[0].Mate);
+        Assert.Equal(["Ra8#"], update.Lines[0].San);
+        Assert.Contains($"position fen {fen}", fake.Commands());
+
+        await analysis.AnalyseFromAsync(2, fen, "a1a7");
+        await Wait.UntilAsync(() => fake.Commands().Contains($"position fen {fen} moves a1a7"));
+    }
+
+    [Theory]
+    [InlineData("not a position")]
+    [InlineData("4k3/8/8/8/8/8/8/R7 w - - 0 1")] // no White king
+    public async Task A_position_that_cannot_occur_is_refused(string fen)
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        using var fake = new FakeEngine();
+        await client.UseAsync(fake);
+        await using var analysis = await factory.ConnectAnalysisAsync();
+
+        var error = await Assert.ThrowsAsync<HubException>(() => analysis.AnalyseFromAsync(1, fen));
+        Assert.Contains("can't be analysed", error.Message);
+    }
+
+    [Fact]
     public async Task A_line_that_leaves_the_rules_is_cut_at_the_first_illegal_move()
     {
         using var factory = new CollectionFactory();

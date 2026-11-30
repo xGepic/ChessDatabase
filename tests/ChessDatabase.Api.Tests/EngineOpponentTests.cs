@@ -43,6 +43,35 @@ public class EngineOpponentTests
         Assert.DoesNotContain(engine.Commands(), c => c.StartsWith("setoption name UCI_Elo", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task The_Engine_plays_on_from_a_set_up_position()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        using var engine = new FakeEngine().AnswerAt("5k2/8/4K3/8/8/8/R7/8 w - - 2 2", "a2a8", "depth 9 multipv 1 score cp 900 pv a2a8");
+        await client.UseAsync(engine);
+
+        var response = await client.PostAsJsonAsync("/api/engine/move", new { fen = "4k3/8/4K3/8/8/8/8/R7 w - - 0 1", moves = new[] { "a1a2", "e8f8" }, elo = (int?)null });
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(new EngineMoveDto("a2a8", "Ra8+"), await response.Content.ReadFromJsonAsync<EngineMoveDto>());
+        Assert.Contains("position fen 4k3/8/4K3/8/8/8/8/R7 w - - 0 1 moves a1a2 e8f8", engine.Commands());
+    }
+
+    [Fact]
+    public async Task A_set_up_position_that_cannot_occur_is_refused()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        using var engine = Engine();
+        await client.UseAsync(engine);
+
+        var response = await client.PostAsJsonAsync("/api/engine/move", new { fen = "8/8/8/8/8/8/8/8 w - - 0 1", moves = Array.Empty<string>(), elo = (int?)null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("fen", await response.Content.ReadAsStringAsync());
+    }
+
     [Theory]
     [InlineData(new[] { "e2e4" }, 1000)]                                  // weaker than Stockfish can play
     [InlineData(new[] { "e2e5" }, null)]                                   // not a legal move

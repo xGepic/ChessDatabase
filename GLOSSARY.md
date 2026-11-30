@@ -86,6 +86,9 @@ A game between strong players, shown in the Opening Tree's Masters source. Not a
 **Position Search**
 Finding every Game that reached a given position, regardless of the move order that led there.
 
+**Analysis Board**
+A board with no Game behind it, for analysing any position: from the starting position or one set up by hand or from a FEN. Its moves and Variations are kept in the browser, not in the Collection, until the Owner saves them as a Game or adds them to the Repertoire (both only from the starting position).
+
 **Tablebase**
 A solved database of endgames with few pieces, giving the exact result and best move. Looked up online.
 

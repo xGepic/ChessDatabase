@@ -4,6 +4,7 @@ import { NewGame } from './games/new-game';
 import { GameReview } from './review/game-review';
 import { SettingsPage } from './settings/settings-page';
 import { PositionSearch } from './research/position-search';
+import { AnalysisBoard } from './research/analysis-board';
 import { MasterGamePage } from './research/master-game';
 import { PlayersPage } from './people/players-page';
 import { DossierPage } from './people/dossier-page';
@@ -32,6 +33,7 @@ export const routes: Routes = [
   { path: 'tournaments/:id', component: TournamentPage, title: 'Tournament · Chess Database' },
   { path: 'masters/:id', component: MasterGamePage, title: 'Master Game · Chess Database' },
   { path: 'search', component: PositionSearch, title: 'Position Search · Chess Database' },
+  { path: 'board', component: AnalysisBoard, title: 'Analysis Board · Chess Database' },
   { path: 'settings', component: SettingsPage, title: 'Settings · Chess Database' },
   { path: '**', redirectTo: 'games' },
 ];

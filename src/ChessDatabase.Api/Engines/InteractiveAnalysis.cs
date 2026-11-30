@@ -21,7 +21,7 @@ public sealed record AnalysisUpdateDto(int RequestId, IReadOnlyList<AnalysisLine
 
 /// <summary>
 /// Interactive Analysis over SignalR. The UI calls Analyse with the moves from the start to the
-/// position on the board; the Interactive Analysis engine searches until the next Analyse or Stop
+/// position on the board (AnalyseFrom when they start from a set-up position, as on the Analysis Board); the Interactive Analysis engine searches until the next Analyse or Stop
 /// (or the time limit) and streams its lines back as "lines" messages. Closing the connection
 /// (leaving the Game) stops the Engine too.
 /// </summary>
@@ -30,6 +30,9 @@ public sealed class AnalysisHub(InteractiveAnalysis analysis) : Hub
     public const string Path = "/hubs/analysis";
 
     public Task Analyse(int requestId, string[] moves) => analysis.AnalyseAsync(Context.ConnectionId, requestId, moves);
+
+    /// <param name="fen">The position the moves start from.</param>
+    public Task AnalyseFrom(int requestId, string fen, string[] moves) => analysis.AnalyseAsync(Context.ConnectionId, requestId, moves, fen);
 
     public Task Stop() => analysis.StopAsync(Context.ConnectionId);
 
@@ -59,10 +62,13 @@ public sealed class InteractiveAnalysis(EngineHost host, IServiceScopeFactory sc
 
     private readonly ConcurrentDictionary<string, Connection> _connections = new();
 
-    public async Task AnalyseAsync(string connectionId, int requestId, IReadOnlyList<string> moves)
+    /// <param name="fen">The position the moves start from; null is the starting position.</param>
+    public async Task AnalyseAsync(string connectionId, int requestId, IReadOnlyList<string> moves, string? fen = null)
     {
         var connection = _connections.GetOrAdd(connectionId, _ => new Connection());
-        if (Line.Read(Position.Initial, moves, out var illegal) is not { } line)
+        if (StartPosition.Read(fen, out var start) is { } problem)
+            throw new HubException($"That position can't be analysed: {problem}");
+        if (Line.Read(start, moves, out var illegal) is not { } line)
             throw new HubException($"'{illegal}' is not a legal move in that position.");
         var position = line.End;
 
@@ -83,7 +89,7 @@ public sealed class InteractiveAnalysis(EngineHost host, IServiceScopeFactory sc
             connection.Running ??= new EngineSession(await StartSessionAsync(connectionId, definition), settings);
             try
             {
-                await connection.Running.Session.AnalyseAsync(requestId, moves, position);
+                await connection.Running.Session.AnalyseAsync(requestId, moves, position, start);
             }
             catch (EngineException e)
             {
@@ -203,7 +209,9 @@ public sealed class InteractiveSession : IAsyncDisposable
     /// <summary>True once the Engine process has gone away (crashed, quit or stopped answering).</summary>
     public bool HasEnded => _hasEnded;
 
-    public async Task AnalyseAsync(int requestId, IReadOnlyList<string> moves, Position position)
+    /// <param name="position">The position after the moves.</param>
+    /// <param name="start">Where the moves start from.</param>
+    public async Task AnalyseAsync(int requestId, IReadOnlyList<string> moves, Position position, Position? start = null)
     {
         await StopSearchAsync();
         var legal = position.LegalMoves().Count;
@@ -213,7 +221,7 @@ public sealed class InteractiveSession : IAsyncDisposable
             return;
         }
         _search = new Search(requestId, position, Math.Min(_multiPv, legal));
-        _engine.SetPosition(moves);
+        _engine.SetPosition(moves, start);
         _engine.Send(_secondsLimit is { } seconds ? $"go movetime {seconds * 1000}" : "go infinite");
     }
 

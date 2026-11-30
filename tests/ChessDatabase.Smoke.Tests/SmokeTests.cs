@@ -341,6 +341,59 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Analyse_on_the_board_with_variations_keep_it_and_save_it_as_a_Game()
+    {
+        await Page.GotoAsync($"{_app.BaseUrl}/board");
+        await Expect(Page.GetByTestId("board-origin")).ToContainTextAsync("From the starting position");
+
+        // Moves and a Variation, as in a Game.
+        await Page.PlayAsync("e2e4");
+        await Expect(Page.GetByTestId("move")).ToHaveCountAsync(1);
+        await Page.PlayAsync("e7e5");
+        await Expect(Page.GetByTestId("move")).ToHaveCountAsync(2);
+        await Page.Keyboard.PressAsync("ArrowLeft");
+        await Expect(Page.GetByTestId("board-fen")).ToHaveTextAsync("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+        await Page.PlayAsync("c7c5");
+        await Expect(Page.GetByTestId("variation")).ToHaveTextAsync("1...c5");
+
+        // The board is kept: a reload finds it again.
+        await Page.ReloadAsync();
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("c5");
+
+        // Save as Game: New Game takes the moves, Variation included.
+        await Page.GetByTestId("board-save-game").ClickAsync();
+        await Expect(Page.GetByTestId("new-game-moves")).ToContainTextAsync("3 moves from the Analysis Board, Variations included");
+        await Page.GetByTestId("opponent-input").FillAsync("Board Opponent");
+        await Page.GetByTestId("opponent-input").PressAsync("Tab");
+        await Page.GetByTestId("result-draw").ClickAsync();
+        await Page.GetByTestId("start-game").ClickAsync();
+        await Expect(Page.GetByTestId("board")).ToBeVisibleAsync();
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("e5");
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("c5");
+    }
+
+    [Fact]
+    public async Task Set_up_a_position_on_the_board_and_let_the_engine_analyse_it()
+    {
+        const string rookEnding = "4k3/8/4K3/8/8/8/8/R7 w - - 0 1";
+        await _app.UseFakeEngineAsync(new() { ["4k3/8/4K3/8/8/8/8/R7 w - -"] = (["depth 20 multipv 1 score mate 1 pv a1a8"], "a1a8") });
+        await Page.GotoAsync($"{_app.BaseUrl}/board");
+
+        await Page.GetByTestId("board-setup").ClickAsync();
+        await Page.GetByTestId("setup-fen").FillAsync(rookEnding);
+        await Page.GetByTestId("setup-fen").PressAsync("Tab");
+        await Page.GetByTestId("setup-use").ClickAsync();
+        await Expect(Page.GetByTestId("board-origin")).ToContainTextAsync("From a set-up position");
+        await Expect(Page.GetByTestId("board-fen")).ToHaveTextAsync(rookEnding);
+        await Expect(Page.GetByTestId("board-save-game")).ToHaveCountAsync(0); // a Game starts from the starting position
+
+        await Page.GetByTestId("engine-toggle").ClickAsync();
+        await Expect(Page.GetByTestId("engine-line").First).ToContainTextAsync("Ra8#");
+        await Page.GetByTestId("engine-line").First.ClickAsync();
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("Ra8#");
+    }
+
+    [Fact]
     public async Task Switch_the_engine_on_follow_the_moves_and_play_a_line_as_a_variation()
     {
         var gameId = await _app.CreateGameAsync("e4", "e5");

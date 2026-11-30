@@ -34,6 +34,13 @@ public sealed class FakeEngine : IDisposable
         return this;
     }
 
+    /// <summary>Canned output for a position given as a FEN (a set-up position, as on the Analysis Board).</summary>
+    public FakeEngine AnswerAt(string fen, string bestmove, params string[] infos)
+    {
+        _positions[string.Join(' ', Position.FromFen(fen).ToFen().Split(' ').Take(4))] = new { infos, bestmove };
+        return this;
+    }
+
     /// <summary>Canned output for a search of the position after the given moves restricted by "searchmoves" (the best other move).</summary>
     public FakeEngine AnswerOthers(string[] moves, string bestmove, params string[] infos)
     {
@@ -131,6 +138,8 @@ public sealed class AnalysisClient : IAsyncDisposable
     public IReadOnlyList<string> Errors { get { lock (_errors) return [.. _errors]; } }
 
     public Task AnalyseAsync(int requestId, params string[] moves) => Connection.InvokeAsync("Analyse", requestId, moves);
+
+    public Task AnalyseFromAsync(int requestId, string fen, params string[] moves) => Connection.InvokeAsync("AnalyseFrom", requestId, fen, moves);
 
     public Task StopAsync() => Connection.InvokeAsync("Stop");
 

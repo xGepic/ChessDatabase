@@ -22,8 +22,10 @@ import { dateLabel } from '../shared/dates';
                   [class.on]="source() === 'masters'" (click)="source.set('masters')">Masters</button>
         </div>
         <span class="spacer"></span>
-        <button type="button" class="link-button" data-testid="tree-add-to-repertoire" (click)="addToRepertoire.emit()"
-                title="Add the line up to this position to your Repertoire">+ Repertoire</button>
+        @if (repertoireLink()) {
+          <button type="button" class="link-button" data-testid="tree-add-to-repertoire" (click)="addToRepertoire.emit()"
+                  title="Add the line up to this position to your Repertoire">+ Repertoire</button>
+        }
         @if (source() === 'mine') {
           @if (tree(); as t) { <span class="hint" data-testid="tree-count">{{ t.gameCount }} {{ t.gameCount === 1 ? 'Game' : 'Games' }}</span> }
         } @else if (masters()?.available) {
@@ -119,7 +121,7 @@ import { dateLabel } from '../shared/dates';
             @for (p of shownGames(); track p.game.id) {
               <li>
                 <button type="button" class="position-game" data-testid="tree-game" (click)="openGame.emit(p)"
-                        [class.current]="p.game.id === game().id">
+                        [class.current]="p.game.id === game()?.id">
                   <span class="mono">{{ dateLabel(p.game.date) }}</span>
                   <span>@if (p.game.ownerColour === 'black' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.white }} – @if (p.game.ownerColour === 'white' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.black }}</span>
                   <span class="mono">{{ resultLabel(p.game.result) }}</span>
@@ -146,11 +148,13 @@ export class OpeningTreePanel {
 
   /** The position on the board. */
   readonly fen = input.required<string>();
-  /** The open Game; a change to it (a move added, a line promoted) reloads the tree. */
-  readonly game = input.required<Game>();
+  /** The open Game, if any; a change to it (a move added, a line promoted) reloads the tree. */
+  readonly game = input<Game | null>(null);
   /** A move from the tree (either source): the Game view steps into it, or shows it without saving. */
   readonly play = output<BoardMove>();
   readonly openGame = output<PositionGame>();
+  /** Whether "+ Repertoire" is offered (the Analysis Board has its own button). */
+  readonly repertoireLink = input(true);
   /** Add the line up to the board position to the Repertoire. */
   readonly addToRepertoire = output<void>();
 

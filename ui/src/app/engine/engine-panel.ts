@@ -34,7 +34,7 @@ import { nextPly, numberedLine, scoreLabel } from './scores';
             @for (line of u.lines; track line.rank) {
               <li>
                 <button type="button" class="engine-line" data-testid="engine-line" (click)="play.emit(line)"
-                        title="Add this line to the Game as a Variation">
+                        [title]="lineTitle()">
                   <span class="engine-score mono">{{ scoreLabel(line) }}</span>
                   <span class="engine-moves mono">{{ numberedLine(nextPly(fen()), line.san) }}</span>
                 </button>
@@ -58,6 +58,8 @@ export class EnginePanel {
   readonly fen = input.required<string>();
   /** The Interactive Analysis engine's name, e.g. Stockfish. */
   readonly name = input('');
+  /** What clicking a line does, as its tooltip. */
+  readonly lineTitle = input('Add this line to the Game as a Variation');
   readonly toggle = output<void>();
   readonly play = output<AnalysisLine>();
 

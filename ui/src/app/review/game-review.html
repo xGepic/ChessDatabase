@@ -21,7 +21,7 @@
                 title="Add the moves up to here to your Repertoire for the colour you had"><app-icon name="book" />Add to Repertoire</button>
         <a class="button quiet" routerLink="/search" [queryParams]="{ fen: fen() }" data-testid="search-this-position" aria-label="Search position"
            title="Find every Game that reached this position"><app-icon name="search" />Search position</a>
-        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!enginePlay() || gameOverOnBoard()"
+        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!play.playing() || play.gameOverOnBoard()"
                 title="Play the position out against Stockfish"><app-icon name="play" />Play from here</button>
         <span class="spacer"></span>
         <details class="menu" #exportMenu>
@@ -37,39 +37,7 @@
           @if (repertoireMessage()) { <span class="board-note" role="status" data-testid="repertoire-message">{{ repertoireMessage() }}</span> }
         </div>
       }
-      @if (playSetup()) {
-        <form class="play-bar" data-testid="play-setup" aria-label="Play against Stockfish" (submit)="$event.preventDefault(); startPlay()">
-          <span class="play-title">Play on against Stockfish</span>
-          <label>You play
-            <select data-testid="play-side" (change)="playSide.set($any($event.target).value)">
-              <option value="white" [selected]="playSide() === 'white'">White</option>
-              <option value="black" [selected]="playSide() === 'black'">Black</option>
-            </select>
-          </label>
-          <label>Strength
-            <select data-testid="play-strength" (change)="setPlayElo($any($event.target).value)">
-              @for (s of strengths; track s) {
-                <option [value]="s ?? 'full'" [selected]="playElo() === s">{{ s ? s + ' Elo' : 'Full strength' }}</option>
-              }
-            </select>
-          </label>
-          <span class="spacer"></span>
-          <button type="submit" class="primary" data-testid="play-start">Start</button>
-          <button type="button" (click)="playSetup.set(false)">Cancel</button>
-        </form>
-      }
-      @if (enginePlay()) {
-        <div class="play-bar playing" [class.over]="!!playOver()" role="status" data-testid="play-bar">
-          <span class="play-status" data-testid="play-status">{{ playStatus() }}</span>
-          <button type="button" data-testid="play-take-back" (click)="takeBackPlay()" [disabled]="!explore().length || engineThinking()"
-                  title="Take back your last move (←)">Take back</button>
-          <button type="button" data-testid="play-stop" (click)="stopPlay()">{{ playOver() ? 'Done' : 'Stop playing' }}</button>
-          @if (playError(); as message) {
-            <span class="board-error play-error" role="alert" data-testid="play-error">{{ message }}
-              <button type="button" class="link-button" (click)="engineReply()">Try again</button></span>
-          }
-        </div>
-      }
+      <app-play-controls [game]="play" [explored]="explore().length > 0" />
       @if (explore().length) {
         <div class="explore-bar" role="status" data-testid="explore-bar">
           <span class="explore-line">Exploring <span class="mono" data-testid="explore-line">{{ exploreLine() }}</span>, not saved.</span>

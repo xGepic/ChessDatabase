@@ -31,15 +31,16 @@ export class EngineSession {
     this.api.getEngine().subscribe((engine) => this.engineName.set(engine.reportedName ?? engine.name));
   }
 
-  /** Analyses the position after these moves (UCI, from the start of the Game). */
-  async analyse(moves: string[]) {
+  /** Analyses the position after these moves (UCI, from the start of the Game, or from `fen` when given). */
+  async analyse(moves: string[], fen: string | null = null) {
     const id = ++this.requestId;
     this.update.set(null);
     this.error.set('');
     try {
       const connection = await this.connect();
       if (id !== this.requestId || !this.on()) return;
-      await connection.invoke('Analyse', id, moves);
+      if (fen) await connection.invoke('AnalyseFrom', id, fen, moves);
+      else await connection.invoke('Analyse', id, moves);
     } catch (e) {
       if (id !== this.requestId) return;
       this.error.set(hubMessage(e));
@@ -47,10 +48,10 @@ export class EngineSession {
     }
   }
 
-  async start(moves: string[]) {
+  async start(moves: string[], fen: string | null = null) {
     this.on.set(true);
     this.loadEngineName();
-    await this.analyse(moves);
+    await this.analyse(moves, fen);
   }
 
   async stop() {

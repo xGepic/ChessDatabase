@@ -1,0 +1,103 @@
+<div class="review analysis-board">
+  <div class="board-column">
+    <div class="board-with-bar">
+      <app-eval-bar [evaluation]="barEvaluation()" source="engine" [orientation]="orientation()" />
+      <app-board [fen]="boardFen()" [orientation]="orientation()" [lastMove]="lastMove()" [arrow]="engineArrow()"
+                 (move)="onBoardMove($event)" />
+    </div>
+    <app-material-balance [fen]="boardFen()" />
+
+    <div class="board-tools" role="toolbar" aria-label="Board">
+      <div class="tool-group">
+        <button type="button" class="icon-button" (click)="goTo(null)" title="Start (Home)" aria-label="Start"><app-icon name="first" /></button>
+        <button type="button" class="icon-button" (click)="goTo(current()?.parentId ?? null)" title="Back (←)" aria-label="Back"><app-icon name="back" /></button>
+        <button type="button" class="icon-button" (click)="forward()" title="Forward (→)" aria-label="Forward"><app-icon name="forward" /></button>
+        <button type="button" class="icon-button" (click)="toEnd()" title="End (End)" aria-label="End"><app-icon name="last" /></button>
+      </div>
+      <button type="button" class="icon-button" (click)="flipped.set(!flipped())" data-testid="flip" title="Flip board (F)" aria-label="Flip board"><app-icon name="flip" /></button>
+      <span class="tool-divider" aria-hidden="true"></span>
+      <button type="button" class="quiet" data-testid="board-setup" (click)="openSetup()" aria-label="Set up position"
+              title="Set up any position, or paste a FEN"><app-icon name="board" />Set up position</button>
+      <a class="button quiet" routerLink="/search" [queryParams]="{ fen: boardFen() }" data-testid="search-this-position" aria-label="Search position"
+         title="Find every Game that reached this position"><app-icon name="search" />Search position</a>
+      <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!play.playing() || gameOver()"
+              title="Play the position out against Stockfish"><app-icon name="play" />Play from here</button>
+    </div>
+    @if (session.error() || message()) {
+      <div class="board-messages">
+        @if (session.error()) { <span class="board-error" role="alert" data-testid="move-error">{{ session.error() }}</span> }
+        @if (message()) { <span class="board-note" role="status" data-testid="board-message">{{ message() }}</span> }
+      </div>
+    }
+    <app-play-controls [game]="play" [explored]="explore().length > 0" />
+    @if (explore().length) {
+      <div class="explore-bar" role="status" data-testid="explore-bar">
+        <span class="explore-line">Played out <span class="mono" data-testid="explore-line">{{ exploreLine() }}</span>, not kept yet.</span>
+        <button type="button" data-testid="explore-add" (click)="addExploration()">Keep the moves</button>
+        <button type="button" data-testid="explore-back" (click)="dropExploration()">Drop them</button>
+      </div>
+    }
+  </div>
+
+  <section class="panel sheet-panel" aria-label="Moves">
+    <header class="sheet-head board-head">
+      <div class="board-title">
+        <h1>Analysis Board</h1>
+        <button type="button" class="quiet small" data-testid="board-new" (click)="newBoard()" title="Clear the board back to the starting position">
+          <app-icon name="reset" />New board</button>
+      </div>
+      <p class="board-origin" data-testid="board-origin">
+        {{ fromStart() ? 'From the starting position.' : 'From a set-up position.' }} Kept until you start a new board.
+      </p>
+      <div class="board-fen">
+        <code class="mono" data-testid="board-fen" [title]="boardFen()">{{ boardFen() }}</code>
+        <button type="button" class="icon-button" data-testid="copy-fen" (click)="copyFen()" [title]="copied() ? 'Copied' : 'Copy the FEN'"
+                [attr.aria-label]="copied() ? 'FEN copied' : 'Copy the FEN'"><app-icon name="copy" /></button>
+      </div>
+    </header>
+    <app-scoresheet [game]="tree()" [currentId]="session.currentId()" (select)="goTo($event)" (action)="onTreeAction($event)" />
+    <footer class="board-keep">
+      @if (fromStart()) {
+        <button type="button" class="primary" data-testid="board-save-game" (click)="saveAsGame()" [disabled]="!tree().nodes.length"
+                title="Start a New Game with these moves, Variations included"><app-icon name="save" />Save as Game</button>
+        <button type="button" data-testid="add-to-repertoire" (click)="addToRepertoire()" [disabled]="!session.path().length"
+                [title]="'Add the moves up to here to your ' + (repertoireSide() === 'white' ? 'White' : 'Black') + ' Repertoire (the colour at the bottom of the board)'">
+          <app-icon name="book" />Add to {{ repertoireSide() === 'white' ? 'White' : 'Black' }} Repertoire</button>
+      } @else {
+        <p class="hint">A Game or a Repertoire line starts from the starting position, so moves from a set-up position stay on this board.</p>
+      }
+    </footer>
+  </section>
+
+  <div class="side-column">
+    <app-engine-panel [on]="engine.on()" [update]="engine.update()" [error]="engine.error()" [fen]="boardFen()"
+                      [name]="engine.engineName()" lineTitle="Add this line to the board as a Variation"
+                      (toggle)="toggleEngine()" (play)="onPlayLine($event)" />
+    <app-tablebase-panel [fen]="boardFen()" (play)="onPanelMove($event)" />
+    <app-opening-tree [fen]="boardFen()" [repertoireLink]="false" (play)="onPanelMove($event)" (openGame)="onOpenAtPosition($event)" />
+  </div>
+</div>
+
+<!-- Setting up a position: the editor, or a FEN pasted in. Using it starts the board afresh. -->
+<dialog #setupDialog class="opening-dialog setup-dialog" aria-labelledby="setup-dialog-title" data-testid="setup-dialog"
+        (click)="$event.target === setupDialog && setupDialog.close()">
+  <header class="card-head">
+    <h2 id="setup-dialog-title">Set up a position</h2>
+    <span class="spacer"></span>
+    <button type="button" class="icon-button" (click)="setupDialog.close()" title="Close (Esc)" aria-label="Close"><app-icon name="close" /></button>
+  </header>
+  <div class="setup-body">
+    <app-position-editor [initialFen]="setupStart()" (fenChange)="setupFen.set($event)" />
+    <label class="setup-fen">FEN
+      <input type="text" class="mono" data-testid="setup-fen" spellcheck="false" placeholder="Paste a FEN"
+             [value]="setupFen()" (change)="onFenTyped($any($event.target).value)" (paste)="onFenTyped($any($event).clipboardData?.getData('text') ?? '')" />
+    </label>
+    @if (setupError()) { <p class="field-error" role="alert" data-testid="setup-error">{{ setupError() }}</p> }
+  </div>
+  <footer class="setup-actions">
+    <span class="hint">The board starts afresh from this position.</span>
+    <span class="spacer"></span>
+    <button type="button" (click)="setupDialog.close()">Cancel</button>
+    <button type="button" class="primary" data-testid="setup-use" (click)="useSetup()">Analyse this position</button>
+  </footer>
+</dialog>
