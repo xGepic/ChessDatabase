@@ -513,46 +513,29 @@ export interface Tournament extends TournamentRow {
   games: GameSummary[];
 }
 
-/** The Owner's play in one phase of the analysed Games. */
-export interface PhaseFigures {
-  phase: 'opening' | 'middlegame' | 'endgame';
-  /** The Owner's moves in that phase, book moves included. */
-  moves: number;
-  accuracy: number | null;
-  inaccuracies: number;
-  mistakes: number;
-  blunders: number;
-}
-
 export type OwnerOpeningScore = OpeningScore & { ownerColour: OwnerColour; games: GameSummary[] };
 
-/** The Owner's statistics over the Games the filters keep. */
+/** The Owner's statistics, over all Games unless a date range is given. */
 export interface OwnerStatistics {
   score: Score;
   white: Score;
   black: Score;
   /** By ECO and colour, most played first, each with its Games, newest first. */
   openings: OwnerOpeningScore[];
-  /** The Owner's own Elo per Game; unrated and undated Games left out. */
-  ratingHistory: RatingPoint[];
   /** Over rated Opponents only; null when there are none. */
   averageOpponentElo: number | null;
   ratedOpponentGames: number;
   highlights: Highlights;
-  /** Opening, middlegame and endgame over the analysed Games. */
-  phases: PhaseFigures[];
-  analysedGames: number;
 }
 
-/** Games in a row, oldest to newest; from and to are the first and last Game's dates. */
-export interface Streak {
-  games: number;
-  from: string;
-  to: string;
+/** A Game and the number of moves in its main line (1.e4 e5 is one move). */
+export interface GameLength {
+  game: GameSummary;
+  moves: number;
 }
 
 /**
- * The Owner's standout Games and runs; each null when no Game qualifies. Elo ones only count
+ * The Owner's standout Games; each null when no Game qualifies. Elo ones only count
  * Games where the Opponent's Elo is recorded.
  */
 export interface Highlights {
@@ -562,11 +545,10 @@ export interface Highlights {
   bestDraw: GameSummary | null;
   /** The lowest-rated Opponent lost to. */
   worstLoss: GameSummary | null;
-  /** The win with the largest Elo gap in the Opponent's favour. */
-  biggestUpset: { game: GameSummary; eloGap: number } | null;
-  bestAccuracy: { game: GameSummary; accuracy: number } | null;
-  longestWinningStreak: Streak | null;
-  longestUnbeatenStreak: Streak | null;
+  /** The Game with the fewest moves (Games without moves left out). */
+  shortestGame: GameLength | null;
+  /** The Game with the most moves. */
+  longestGame: GameLength | null;
 }
 
 /** Whose classified moves Game Analysis shows: the Owner's or the Opponent's. */
@@ -703,7 +685,7 @@ export class Api {
     return this.http.get<PlayerRow[]>('/api/players/overview', { params: { search } });
   }
   /** filters: from, to (partial dates), as in the game list. */
-  ownerStatistics(filters: Record<string, string>): Observable<OwnerStatistics> {
+  ownerStatistics(filters: Record<string, string> = {}): Observable<OwnerStatistics> {
     return this.http.get<OwnerStatistics>('/api/statistics/owner', { params: filters });
   }
   dossier(playerId: number): Observable<Dossier> {

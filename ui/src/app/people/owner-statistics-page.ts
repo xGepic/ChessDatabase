@@ -1,38 +1,21 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
-import { Api, GameSummary, OwnerOpeningScore, PhaseFigures, OwnerStatistics, Streak, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Router } from '@angular/router';
+import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, OwnerColour, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { Icon } from '../shared/icon';
-import { dateFromLabel, dateLabel } from '../shared/dates';
-import { TimeChart, ratingPoints } from '../shared/time-chart';
+import { dateLabel } from '../shared/dates';
 import { ScoreBar } from './score-bar';
 
-const FILTERS = ['from', 'to'] as const;
-
 /**
- * My statistics, the Owner's own figures: score overall, by colour and by opening, rating history, average
- * opponent rating and the highlights (best win and draw, worst loss, biggest upset,
- * best Accuracy, longest streaks) and where in a Game the Owner loses points. One date range applies to every figure. Clicking an opening lists its Games.
+ * My statistics, the Owner's own figures: score overall, by colour and by opening, average opponent rating,
+ * and the highlights (best win and draw, worst loss, shortest and longest Game), over all the Owner's Games. Clicking an opening lists its Games.
  */
 @Component({
   selector: 'app-owner-statistics-page',
-  imports: [TimeChart, ScoreBar, NgTemplateOutlet, Icon],
+  imports: [ScoreBar, NgTemplateOutlet, Icon],
   template: `
     <div class="stats">
-      <section class="card stats-wide">
-        <header class="card-head"><h1>My statistics</h1></header>
-        <form class="filters" aria-label="Limit every figure" (submit)="$event.preventDefault()">
-          <label>From <input class="date" data-testid="stats-from" placeholder="DD.MM.YYYY" [value]="dateLabel(value('from'))"
-                              (change)="setFilter('from', dateFromLabel($any($event.target).value.trim()))" /></label>
-          <label>To <input class="date" data-testid="stats-to" placeholder="DD.MM.YYYY" [value]="dateLabel(value('to'))"
-                            (change)="setFilter('to', dateFromLabel($any($event.target).value.trim()))" /></label>
-          @if (filtered()) { <button type="button" class="link-button" (click)="clear()">Clear filters</button> }
-        </form>
-        @if (error()) { <p class="field-error filter-error" role="alert">{{ error() }}</p> }
-      </section>
-
+      <h1 class="sr-only">My statistics</h1>
       @if (stats(); as s) {
         <section class="card">
           <header class="card-head"><h2>Score</h2><span class="spacer"></span><span class="hint">{{ s.score.games }} Games</span></header>
@@ -40,8 +23,8 @@ const FILTERS = ['from', 'to'] as const;
             @for (row of [{ label: 'Overall', score: s.score }, { label: 'With White', score: s.white }, { label: 'With Black', score: s.black }]; track row.label) {
               <span>{{ row.label }}</span>
               <app-score-bar [score]="row.score" />
-              <span class="mono" [attr.data-testid]="'stats-' + row.label">{{ row.score.games ? row.score.percent + '%' : '–' }}</span>
-              <span class="hint">{{ row.score.wins }}/{{ row.score.draws }}/{{ row.score.losses }}</span>
+              <span class="mono score-percent" [attr.data-testid]="'stats-' + row.label">{{ row.score.games ? row.score.percent + '%' : '–' }}</span>
+              <span class="mono score-wld" title="Won / drawn / lost">{{ row.score.wins }}/{{ row.score.draws }}/{{ row.score.losses }}</span>
             }
           </div>
           <div class="stat-tile">
@@ -51,15 +34,7 @@ const FILTERS = ['from', 'to'] as const;
           </div>
         </section>
 
-        <section class="card">
-          <header class="card-head"><h2>My rating</h2></header>
-          <div class="card-body">
-            <app-time-chart [points]="rating()" label="My rating history" valueName="Elo"
-                            emptyText="No Games with your Elo and a date." (open)="openGame($event)" />
-          </div>
-        </section>
-
-        <section class="card stats-highlights" data-testid="stats-highlights">
+        <section class="card" data-testid="stats-highlights">
           <header class="card-head"><h2>Highlights</h2></header>
           <dl class="highlights">
             <div>
@@ -90,88 +65,49 @@ const FILTERS = ['from', 'to'] as const;
               </dd>
             </div>
             <div>
-              <dt>Biggest upset</dt>
-              <dd>
-                @if (s.highlights.biggestUpset; as u) {
-                  <strong class="highlight-figure mono" data-testid="biggest-upset">+{{ u.eloGap }}</strong>
-                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: u.game, testid: 'biggest-upset-game' }" />
-                } @else { <span class="hint">No win against a higher-rated Opponent.</span> }
-              </dd>
+              <dt>Shortest Game</dt>
+              <dd><ng-container *ngTemplateOutlet="length; context: { $implicit: s.highlights.shortestGame, testid: 'shortest-game' }" /></dd>
             </div>
             <div>
-              <dt>Best Accuracy</dt>
-              <dd>
-                @if (s.highlights.bestAccuracy; as a) {
-                  <strong class="highlight-figure mono" data-testid="best-accuracy">{{ a.accuracy.toFixed(1) }}%</strong>
-                  <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: a.game, testid: 'best-accuracy-game' }" />
-                } @else { <span class="hint">No analysed Games.</span> }
-              </dd>
-            </div>
-            <div>
-              <dt>Winning streak</dt>
-              <dd><ng-container *ngTemplateOutlet="streak; context: { $implicit: s.highlights.longestWinningStreak, testid: 'winning-streak' }" /></dd>
-            </div>
-            <div>
-              <dt>Unbeaten streak</dt>
-              <dd><ng-container *ngTemplateOutlet="streak; context: { $implicit: s.highlights.longestUnbeatenStreak, testid: 'unbeaten-streak' }" /></dd>
+              <dt>Longest Game</dt>
+              <dd><ng-container *ngTemplateOutlet="length; context: { $implicit: s.highlights.longestGame, testid: 'longest-game' }" /></dd>
             </div>
           </dl>
         </section>
 
-        <section class="card stats-wide" data-testid="stats-phases">
-          <header class="card-head">
-            <h2>Where I lose points</h2><span class="spacer"></span>
-            <span class="hint">{{ s.analysedGames }} analysed {{ s.analysedGames === 1 ? 'Game' : 'Games' }}</span>
-          </header>
-          @if (s.analysedGames === 0) {
-            <p class="empty">No analysed Games here. Run Game Analysis on your Games to see where you lose points.</p>
-          } @else {
-            <table class="game-table phase-table">
-              <thead>
-                <tr><th>Phase</th><th class="num">My moves</th><th class="num">Accuracy</th>
-                  <th class="num" title="Inaccuracies">?!</th><th class="num" title="Mistakes">?</th><th class="num" title="Blunders">??</th>
-                  <th class="num" title="Mistakes and blunders per 100 of my moves">Errors per 100 moves</th></tr>
-              </thead>
-              <tbody>
-                @for (p of s.phases; track p.phase) {
-                  <tr [attr.data-testid]="'phase-' + p.phase" [class.worst]="p.phase === worstPhase()">
-                    <td>{{ phaseNames[p.phase] }}</td>
-                    <td class="num mono">{{ p.moves }}</td>
-                    <td class="num mono">{{ p.accuracy !== null ? p.accuracy.toFixed(1) + '%' : '–' }}</td>
-                    <td class="num mono">{{ p.moves ? p.inaccuracies : '–' }}</td>
-                    <td class="num mono">{{ p.moves ? p.mistakes : '–' }}</td>
-                    <td class="num mono">{{ p.moves ? p.blunders : '–' }}</td>
-                    <td class="num mono">{{ errorRate(p) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            <p class="hint phase-note">Opening until pieces come off or the back ranks empty; endgame from 6 or fewer pieces besides pawns and kings (as Lichess divides games).
-              @if (worstPhase(); as w) { You lose most in the <strong>{{ phaseNames[w].toLowerCase() }}</strong>. }</p>
-          }
-        </section>
-
         <section class="card stats-wide">
-          <header class="card-head"><h2>By opening</h2></header>
+          <header class="card-head">
+            <h2>My openings</h2>
+            <div class="segmented" role="radiogroup" aria-label="My colour">
+              @for (c of colours; track c.value) {
+                <button type="button" role="radio" [attr.data-testid]="'openings-' + c.value" [attr.aria-checked]="openingColour() === c.value"
+                        [class.on]="openingColour() === c.value" (click)="openingColour.set(c.value)">
+                  <span class="colour-dot" [class.black]="c.value === 'black'"></span>{{ c.label }}
+                  <span class="segment-count">{{ openingCount(s, c.value) }}</span></button>
+              }
+            </div>
+          </header>
+          <p class="hint card-note">Your score in each opening, from the Games where you had {{ openingColour() === 'white' ? 'White' : 'Black' }}.</p>
           <table class="game-table" data-testid="stats-openings">
-            <thead><tr><th>ECO</th><th>Opening</th><th>I played</th><th class="num">Games</th><th>My score</th></tr></thead>
+            <thead><tr><th>ECO</th><th>Opening</th><th class="num">Games</th><th>My score</th></tr></thead>
             <tbody>
-              @for (o of s.openings; track (o.eco ?? '') + o.ownerColour) {
+              @for (o of shownOpenings(); track (o.eco ?? '') + o.ownerColour) {
                 <tr tabindex="0" data-testid="stats-opening" title="Show these Games" (click)="openOpening(o)" (keydown.enter)="openOpening(o)">
                   <td class="mono">{{ o.eco ?? '–' }}</td>
                   <td>{{ o.name ?? 'No moves' }}</td>
-                  <td><span class="colour-dot" [class.black]="o.ownerColour === 'black'"></span>{{ o.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="num">{{ o.score.games }}</td>
                   <td><div class="score-cell"><app-score-bar [score]="o.score" /><span class="score mono">{{ o.score.percent }}%</span></div></td>
                 </tr>
               } @empty {
-                <tr><td colspan="5" class="hint">No Games match these filters.</td></tr>
+                <tr><td colspan="4" class="hint">No Games with {{ openingColour() === 'white' ? 'White' : 'Black' }} match these filters.</td></tr>
               }
             </tbody>
           </table>
         </section>
-      } @else if (!error()) {
-        <p class="empty">Loading…</p>
+      } @else if (error()) {
+        <p class="field-error stats-wide" role="alert">{{ error() }}</p>
+      } @else {
+        <p class="empty stats-wide">Loading…</p>
       }
     </div>
 
@@ -216,76 +152,44 @@ const FILTERS = ['from', 'to'] as const;
       </button>
     </ng-template>
 
-    <ng-template #streak let-s let-testid="testid">
-      @if (s) {
-        <strong class="highlight-figure mono" [attr.data-testid]="testid">{{ s.games }}</strong>
-        <span>{{ s.games === 1 ? 'Game' : 'Games' }}</span>
-        <span class="hint mono">{{ streakDates(s) }}</span>
-      } @else { <span class="hint">None yet.</span> }
+    <!-- A Game's length in moves, then the Game. -->
+    <ng-template #length let-l let-testid="testid">
+      @if (l) {
+        <strong class="highlight-figure mono" [attr.data-testid]="testid" [title]="l.moves === 1 ? '1 move' : l.moves + ' moves'">{{ l.moves }}</strong>
+        <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: l.game, testid: testid + '-game' }" />
+      } @else { <span class="hint">No Games with moves.</span> }
     </ng-template>
   `,
 })
 export class OwnerStatisticsPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
   protected readonly stats = signal<OwnerStatistics | null>(null);
   protected readonly error = signal('');
-  private readonly params = signal<Record<string, string>>({});
-  protected readonly filtered = computed(() => FILTERS.some((k) => this.params()[k]));
-  protected readonly rating = computed(() => ratingPoints(this.stats()?.ratingHistory));
 
   constructor() {
-    this.route.queryParamMap
-      .pipe(
-        map((q) => Object.fromEntries(FILTERS.map((k) => [k, q.get(k) ?? '']).filter(([, v]) => v !== ''))),
-        switchMap((params) => {
-          this.params.set(params);
-          return this.api.ownerStatistics(params).pipe(
-            map((stats) => ({ stats, error: '' })),
-            catchError((e) => of({ stats: null, error: problemMessage(e) })),
-          );
-        }),
-        takeUntilDestroyed(),
-      )
-      .subscribe(({ stats, error }) => {
-        this.stats.set(stats);
-        this.error.set(error);
-      });
-  }
-
-  protected value(key: (typeof FILTERS)[number]): string {
-    return this.params()[key] ?? '';
-  }
-
-  protected setFilter(key: (typeof FILTERS)[number], value: string) {
-    this.router.navigate([], { queryParams: { [key]: value.trim() || null }, queryParamsHandling: 'merge', replaceUrl: true });
-  }
-
-  protected clear() {
-    this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    this.api.ownerStatistics().subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: (e) => this.error.set(problemMessage(e)),
+    });
   }
 
   protected readonly dateLabel = dateLabel;
-  protected readonly phaseNames: Record<PhaseFigures['phase'], string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
-
-  /** Mistakes and blunders per 100 of the Owner's moves in a phase, the fair way to compare phases of different length. */
-  protected errorRate(p: PhaseFigures): string {
-    return p.moves ? ((100 * (p.mistakes + p.blunders)) / p.moves).toFixed(1) : '–';
-  }
-
-  /**
-   * The phase with the lowest Accuracy, once there are enough moves to say (20 in each compared phase);
-   * null while there are not.
-   */
-  protected readonly worstPhase = computed(() => {
-    const phases = (this.stats()?.phases ?? []).filter((p) => p.moves >= 20 && p.accuracy !== null);
-    if (phases.length < 2) return null;
-    return phases.reduce((worst, p) => (p.accuracy! < worst.accuracy! ? p : worst)).phase;
-  });
-  protected readonly dateFromLabel = dateFromLabel;
   protected readonly resultLabel = resultLabel;
+
+  protected readonly colours: { value: OwnerColour; label: string }[] = [
+    { value: 'white', label: 'As White' },
+    { value: 'black', label: 'As Black' },
+  ];
+  /** Which of the Owner's colours "My openings" lists. */
+  protected readonly openingColour = signal<OwnerColour>('white');
+  protected readonly shownOpenings = computed(() => (this.stats()?.openings ?? []).filter((o) => o.ownerColour === this.openingColour()));
+
+  /** How many Games the Owner played with that colour (over the openings shown for it). */
+  protected openingCount(s: OwnerStatistics, colour: OwnerColour): number {
+    return s.openings.filter((o) => o.ownerColour === colour).reduce((sum, o) => sum + o.score.games, 0);
+  }
 
   /** The opening whose Games the dialog lists, or null while it is closed. */
   protected readonly opening = signal<OwnerOpeningScore | null>(null);
@@ -305,10 +209,6 @@ export class OwnerStatisticsPage {
   /** The Opponent's Elo in a Game, from the Owner's colour. */
   protected opponentElo(g: GameSummary): number | null {
     return g.ownerColour === 'white' ? g.blackElo : g.whiteElo;
-  }
-
-  protected streakDates(s: Streak): string {
-    return s.from === s.to ? dateLabel(s.from) : `${dateLabel(s.from)} – ${dateLabel(s.to)}`;
   }
 
   protected openGame(id: number) {

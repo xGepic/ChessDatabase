@@ -61,22 +61,6 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
-    public async Task Phases_count_the_Owners_moves_of_analysed_Games_only()
-    {
-        using var factory = new CollectionFactory();
-        var (client, _, engine) = await SeedAsync(factory);
-        using var _e = engine;
-
-        var stats = await client.OwnerStatisticsAsync();
-
-        // Only G5 is analysed: Scholar's Mate, all four of the Owner's moves in the opening.
-        Assert.Equal(1, stats.AnalysedGames);
-        Assert.Equal(["opening", "middlegame", "endgame"], stats.Phases.Select(p => p.Phase));
-        Assert.Equal([4, 0, 0], stats.Phases.Select(p => p.Moves));
-        Assert.Null(stats.Phases[2].Accuracy);
-    }
-
-    [Fact]
     public async Task Each_opening_lists_its_Games_newest_first()
     {
         using var factory = new CollectionFactory();
@@ -91,7 +75,7 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
-    public async Task Rating_history_and_average_opponent_rating_leave_unrated_values_out()
+    public async Task The_average_opponent_rating_leaves_unrated_Opponents_out()
     {
         using var factory = new CollectionFactory();
         var (client, ids, engine) = await SeedAsync(factory);
@@ -99,14 +83,12 @@ public class OwnerStatisticsTests
 
         var stats = await client.OwnerStatisticsAsync();
 
-        Assert.Equal([2000, 2010, 2020, 2030], stats.RatingHistory.Select(p => p.Elo));
-        Assert.Equal(ids[..4], stats.RatingHistory.Select(p => p.GameId));
         Assert.Equal(1837.5, stats.AverageOpponentElo);
         Assert.Equal(4, stats.RatedOpponentGames);
     }
 
     [Fact]
-    public async Task Highlights_pick_out_the_best_win_and_draw_best_Accuracy_and_the_longest_streaks()
+    public async Task Highlights_pick_out_the_best_win_and_draw_and_the_shortest_and_longest_Game()
     {
         using var factory = new CollectionFactory();
         var (client, ids, engine) = await SeedAsync(factory);
@@ -117,32 +99,29 @@ public class OwnerStatisticsTests
         Assert.Equal(ids[0], h.BestWin!.Id); // 1900; G4 (1800) and G5 (1700) were wins too
         Assert.Equal(ids[1], h.BestDraw!.Id);
         Assert.Null(h.WorstLoss); // the only loss was against an unrated Opponent
-        Assert.Null(h.BiggestUpset); // every rated win was against a lower-rated Opponent
-        Assert.Equal((ids[4], 88.0), (h.BestAccuracy!.Game.Id, h.BestAccuracy.Accuracy));
-        // W D L W W: two wins in a row at the end; two unbeaten Games at the start ties with the end, the earlier one counts.
-        Assert.Equal(new StreakDto(2, "2024-04-10", "2024-05-10"), h.LongestWinningStreak);
-        Assert.Equal(new StreakDto(2, "2024-01-10", "2024-02-10"), h.LongestUnbeatenStreak);
+        // G1 to G4 are one move each: the newest of them counts. Scholar's Mate (seven half-moves) is four.
+        Assert.Equal((ids[3], 1), (h.ShortestGame!.Game.Id, h.ShortestGame.Moves));
+        Assert.Equal((ids[4], 4), (h.LongestGame!.Game.Id, h.LongestGame.Moves));
     }
 
     [Fact]
-    public async Task The_worst_loss_is_the_lowest_rated_Opponent_and_the_biggest_upset_the_largest_gap()
+    public async Task The_worst_loss_is_the_lowest_rated_Opponent_and_Games_without_moves_have_no_length()
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
         await client.SetOwnerNameAsync("Max Mustermann");
-        var upset = await GameAsync(client, "white", "1-0", "2024-01-10", 1900, 2200, "90+30");
+        var bestWin = await GameAsync(client, "white", "1-0", "2024-01-10", 1900, 2200, "90+30");
         await GameAsync(client, "white", "1-0", "2024-02-10", 2000, 2100, "90+30");
         await GameAsync(client, "black", "1-0", "2024-03-10", 1500, 1950, "90+30");
         var worst = await GameAsync(client, "white", "0-1", "2024-04-10", 1950, 1400, "90+30");
 
         var h = (await client.OwnerStatisticsAsync()).Highlights;
 
-        Assert.Equal(upset, h.BestWin!.Id);
-        Assert.Equal((upset, 300), (h.BiggestUpset!.Game.Id, h.BiggestUpset.EloGap));
+        Assert.Equal(bestWin, h.BestWin!.Id);
         Assert.Equal(worst, h.WorstLoss!.Id);
         Assert.Null(h.BestDraw);
-        Assert.Null(h.BestAccuracy);
-        Assert.Equal(new StreakDto(2, "2024-01-10", "2024-02-10"), h.LongestWinningStreak);
+        Assert.Null(h.ShortestGame);
+        Assert.Null(h.LongestGame);
     }
 
     [Fact]
@@ -155,7 +134,8 @@ public class OwnerStatisticsTests
         var stats = await client.OwnerStatisticsAsync("from=2024-02&to=2024-04");
 
         Assert.Equal(new ScoreDto(3, 1, 1, 1, 50), stats.Score);
-        Assert.Equal(ids[1..4], stats.RatingHistory.Select(p => p.GameId));
+        Assert.Equal(ids[3], stats.Highlights.ShortestGame!.Game.Id);
+        Assert.Equal(ids[3], stats.Highlights.LongestGame!.Game.Id); // Scholar's Mate is outside the range
         Assert.Equal(1875, stats.AverageOpponentElo);
     }
 
@@ -172,20 +152,13 @@ public class OwnerStatisticsTests
 public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string OwnerColour, ScoreDto Score, List<GameSummaryDto> Games);
 
 public sealed record OwnerStatisticsDto(
-    ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings, List<RatingPointDto> RatingHistory,
-    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights, List<PhaseFiguresDto> Phases, int AnalysedGames);
+    ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings,
+    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights);
 
-public sealed record PhaseFiguresDto(string Phase, int Moves, double? Accuracy, int Inaccuracies, int Mistakes, int Blunders);
-
-public sealed record UpsetDto(GameSummaryDto Game, int EloGap);
-
-public sealed record AccuracyHighlightDto(GameSummaryDto Game, double Accuracy);
-
-public sealed record StreakDto(int Games, string From, string To);
+public sealed record GameLengthDto(GameSummaryDto Game, int Moves);
 
 public sealed record HighlightsDto(
-    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, UpsetDto? BiggestUpset,
-    AccuracyHighlightDto? BestAccuracy, StreakDto? LongestWinningStreak, StreakDto? LongestUnbeatenStreak);
+    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, GameLengthDto? ShortestGame, GameLengthDto? LongestGame);
 
 public static class OwnerStatisticsTestExtensions
 {

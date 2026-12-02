@@ -772,7 +772,7 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task See_my_statistics_and_limit_them_by_date()
+    public async Task See_my_statistics_and_open_their_Games()
     {
         var earlier = await _app.CreateGameAsync("e4", "e5");
         var later = await _app.CreateGameAsync("d4", "d5");
@@ -794,15 +794,21 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("tab-statistics").ClickAsync();
         await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("50%");
         await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1880");
-        await Expect(Page.Locator("app-time-chart").First.Locator("circle")).ToHaveCountAsync(2);
         // Highlights: the win was against 1910, the loss against 1850; a highlighted Game opens.
         await Expect(Page.GetByTestId("best-win-elo")).ToHaveTextAsync("1910");
         await Expect(Page.GetByTestId("worst-loss-elo")).ToHaveTextAsync("1850");
-        await Expect(Page.GetByTestId("winning-streak")).ToHaveTextAsync("1");
-        await Expect(Page.GetByTestId("stats-phases")).ToContainTextAsync("No analysed Games");
+        await Expect(Page.GetByTestId("shortest-game")).ToHaveTextAsync("1");
+        await Expect(Page.GetByTestId("longest-game")).ToHaveTextAsync("1");
         await Page.GetByTestId("best-win").ClickAsync();
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{later}$"));
         await Page.GoBackAsync();
+
+        // By opening shows one colour at a time: both Games were played with White.
+        await Expect(Page.GetByTestId("stats-opening")).ToHaveCountAsync(2);
+        await Page.GetByTestId("openings-black").ClickAsync();
+        await Expect(Page.GetByTestId("stats-opening")).ToHaveCountAsync(0);
+        await Expect(Page.GetByTestId("stats-openings")).ToContainTextAsync("No Games with Black");
+        await Page.GetByTestId("openings-white").ClickAsync();
 
         // An opening lists its Games in a dialog; Esc closes it, a Game in it opens.
         var c20 = Page.GetByTestId("stats-opening").Filter(new() { HasText = "C20" });
@@ -814,14 +820,6 @@ public class SmokeTests : IAsyncLifetime
         await c20.ClickAsync();
         await Page.GetByTestId("opening-game").ClickAsync();
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/games/{earlier}$"));
-        await Page.GoBackAsync();
-
-        await Page.GetByTestId("stats-from").FillAsync("2024-03");
-        await Page.GetByTestId("stats-from").PressAsync("Enter");
-        await Page.GetByTestId("stats-from").PressAsync("Tab");
-        await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("100%");
-        await Expect(Page.GetByTestId("stats-from")).ToHaveValueAsync("03.2024"); // shown day first
-        await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1910");
     }
 
     [Fact]

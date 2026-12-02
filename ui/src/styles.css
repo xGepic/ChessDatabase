@@ -267,6 +267,11 @@ a.button { text-decoration: none; }
   border: 1px solid rgba(239, 230, 216, .55); background: var(--chalk); margin-right: 7px; vertical-align: -1px;
 }
 .colour-dot.black { background: var(--shell); }
+/* a count beside a segment's label, e.g. how many Games with White */
+.segment-count { margin-left: 6px; color: var(--chalk-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.segmented button.on .segment-count { color: inherit; opacity: .7; }
+/* a line under a card's head saying what the card shows */
+.card-note { margin: 0; padding: 12px 20px 4px; }
 
 /* tables */
 .game-table { width: 100%; border-collapse: collapse; }
@@ -804,14 +809,15 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .dossier { grid-template-columns: minmax(320px, 420px) 1fr; }
 .dossier > .card:nth-child(n + 3) { grid-column: 1 / -1; }
 .dossier-wide, .stats-wide { grid-column: 1 / -1; }
-/* Score and rating side by side, Highlights across both below; once there is room, all three in one row (Highlights two wide) */
+/* Score and Highlights side by side, half the width each at every window size; My openings across both below */
 .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.stats-highlights { grid-column: span 2; }
-@media (min-width: 1760px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .head-to-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; padding: 14px 20px 18px; }
 .head-to-head .hint { grid-column: 1 / -1; margin: 0; }
 .big-score { font-size: 34px; font-weight: 800; font-family: var(--num-font); letter-spacing: -.03em; }
-.score-rows { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px 14px; align-items: center; padding: 16px 20px 12px; font-weight: 600; }
+.score-rows { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px 14px; align-items: center; padding: 16px 20px 12px; font-weight: 600; }
+/* the score beside each bar, large enough to read at a glance */
+.score-rows .score-percent { font-size: 18px; font-weight: 800; text-align: right; letter-spacing: -.02em; }
+.score-rows .score-wld { font-size: 14px; font-weight: 600; color: var(--chalk-2); }
 .stat-tile { display: grid; gap: 2px; padding: 12px 20px 20px; }
 .stat-tile strong { font-size: 30px; font-weight: 800; font-family: var(--num-font); letter-spacing: -.03em; }
 /* Highlights: label on the left, the Game (or figure) on the right */
@@ -831,11 +837,6 @@ button.move.current, button.move.current:hover { background: var(--select) !impo
 .highlight-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .highlight-elo { color: var(--chalk-2); }
 
-/* Where I lose points: the weakest phase stands out */
-.phase-table tr.worst td { background: rgba(232, 90, 63, .09); }
-.phase-table tr.worst td:first-child { color: var(--danger); font-weight: 800; }
-.phase-table tbody tr { cursor: default; }
-.phase-note { padding: 0 20px 16px; margin: 10px 0 0; }
 
 /* Mistake Training: a Missed Win says so first */
 .missed-win-label { color: var(--accent); font-weight: 600; }

@@ -69,9 +69,6 @@ A per-player percentage summarising how closely their moves in a Game matched th
 **Game Rating**
 An Elo estimate of how one side played in one Game ("Played like"), from its Accuracy. It is calibrated on the Collection itself (a straight line through every rated, analysed side's Accuracy and recorded Elo), shown with its typical error, and only once there are enough such sides.
 
-**Game Phase**
-Opening, middlegame or endgame, judged from what is left on the board as Lichess does (without its "mixedness" measure): the middlegame starts once at most 10 pieces other than pawns and kings remain or either back rank holds fewer than 4 of its side's pieces; the endgame once at most 6 remain. A Game never goes back to an earlier phase.
-
 **Missed Win**
 A move of the Owner's right after the Opponent's mistake or blunder that gave much of the advantage back without being a mistake itself: the Owner was at least two pawns ahead and gave back at least two pawns (scores capped at ten pawns, mate counting as ten). Measured in centipawns because winning chance hardly separates +9 from +4.
 
