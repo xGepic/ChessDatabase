@@ -22,30 +22,23 @@ public sealed record PositionGameDto(GameSummaryDto Game, int Ply, int MoveNumbe
 /// <param name="Games">The newest of those Games, at most <see cref="ResearchEndpoints.TreeGameLimit"/>.</param>
 public sealed record OpeningTreeDto(int GameCount, IReadOnlyList<TreeMoveDto> Moves, IReadOnlyList<PositionGameDto> Games);
 
-/// <summary>Position Search results.</summary>
-/// <param name="GameCount">Games that reached the position.</param>
-/// <param name="Games">The newest of them, at most <see cref="ResearchEndpoints.SearchGameLimit"/>.</param>
-public sealed record PositionSearchDto(int GameCount, IReadOnlyList<PositionGameDto> Games);
-
 /// <summary>
-/// Research over the position index: the Opening Tree (moves played from a position in the
-/// Owner's Games) and Position Search (Games whose main line reached a position). Only main-line
+/// Research over the position index: the Opening Tree, the moves played from a position in the
+/// Owner's Games and the Games that reached it. Only main-line
 /// positions are indexed, so Variations never count. The position is given as a FEN; positions
 /// reached by different move orders are the same position.
 /// </summary>
 public static class ResearchEndpoints
 {
-    public const int TreeGameLimit = 50, SearchGameLimit = 200;
+    public const int TreeGameLimit = 50;
 
     /// <summary>One index row that matched, with the little of its Game the counts need.</summary>
     private sealed record Hit(int GameId, int Ply, string? Uci, GameResult Result, OwnerColour OwnerColour, string? Date, DateTime CreatedAt);
 
-    /// <summary>Maps GET /api/research/tree and GET /api/research/search, both taking ?fen=.</summary>
+    /// <summary>Maps GET /api/research/tree?fen=.</summary>
     public static void MapResearchEndpoints(this IEndpointRouteBuilder app)
     {
-        var research = app.MapGroup("/api/research");
-
-        research.MapGet("/tree", async (string? fen, CollectionDbContext db) =>
+        app.MapGet("/api/research/tree", async (string? fen, CollectionDbContext db) =>
         {
             if (PositionInput.Read(fen, out var position) is { } problem) return problem;
             var hits = await HitsAsync(db, position);
@@ -58,13 +51,6 @@ public static class ResearchEndpoints
                 .ToList();
             var (count, games) = await NewestGamesAsync(db, hits, TreeGameLimit);
             return Results.Ok(new OpeningTreeDto(count, moves, games));
-        });
-
-        research.MapGet("/search", async (string? fen, CollectionDbContext db) =>
-        {
-            if (PositionInput.Read(fen, out var position) is { } problem) return problem;
-            var (count, games) = await NewestGamesAsync(db, await HitsAsync(db, position), SearchGameLimit);
-            return Results.Ok(new PositionSearchDto(count, games));
         });
     }
 
@@ -105,11 +91,10 @@ public static class ResearchEndpoints
         var shown = firsts.Take(limit).ToList();
         var ids = shown.Select(h => h.GameId).ToList();
 
-        var ownerName = await GameQueries.OwnerNameAsync(db);
-        var analysed = (await db.EngineAssessments.Where(a => ids.Contains(a.GameId)).Select(a => a.GameId).ToListAsync()).ToHashSet();
+        var summaries = await GameSummaries.LoadAsync(db, ids);
         var games = await db.Games.WithDetails().Where(g => ids.Contains(g.Id)).ToDictionaryAsync(g => g.Id);
         var list = shown
-            .Select(h => new PositionGameDto(GameQueries.ToSummary(games[h.GameId], ownerName, analysed.Contains(h.GameId)), h.Ply, h.Ply / 2 + 1))
+            .Select(h => new PositionGameDto(summaries.Of(games[h.GameId]), h.Ply, h.Ply / 2 + 1))
             .ToList();
         return (firsts.Count, list);
     }

@@ -70,7 +70,7 @@ public sealed record NamedDto(int Id, string Name);
 
 public sealed record GameSummaryDto(
     int Id, string? Date, string OwnerColour, PlayerDto Opponent, string White, string Black,
-    int? WhiteElo, int? BlackElo, string Result, NamedDto? Event, string? Eco, string? OpeningName);
+    int? WhiteElo, int? BlackElo, string Result, NamedDto? Event, string? Eco, string? OpeningName, int? OpponentElo = null);
 
 public sealed record GameDto(
     int Id, string? Date, string OwnerColour, PlayerDto Opponent, string White, string Black,

@@ -25,7 +25,4 @@ public static class PlayerSides
 {
     public static (T White, T Black) ToWhiteAndBlack<T>(Collection.OwnerColour ownerColour, T owner, T opponent) =>
         ownerColour == Collection.OwnerColour.White ? (owner, opponent) : (opponent, owner);
-
-    public static (T Owner, T Opponent) ToOwnerAndOpponent<T>(Collection.OwnerColour ownerColour, T white, T black) =>
-        ownerColour == Collection.OwnerColour.White ? (white, black) : (black, white);
 }

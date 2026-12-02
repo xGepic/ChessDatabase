@@ -185,14 +185,11 @@ public class OpeningTreeTests
         Assert.Equal(55, (await client.SeedPgnAsync(pgn)).Count);
 
         var tree = await client.TreeAsync();
-        var search = (await client.GetFromJsonAsync<PositionSearchDto>(
-            $"/api/research/search?fen={Uri.EscapeDataString(ResearchTestExtensions.Fen())}"))!;
 
         Assert.Equal(55, tree.GameCount);
         Assert.Equal(55, Assert.Single(tree.Moves).GameCount);
         Assert.Equal(50, tree.Games.Count);
         Assert.Equal("2020-01-28", tree.Games[0].Game.Date);
-        Assert.Equal((55, 55), (search.GameCount, search.Games.Count));
     }
 
     [Fact]
@@ -211,8 +208,6 @@ public sealed record TreeMoveDto(string Uci, string San, string Fen, int GameCou
 public sealed record PositionGameDto(GameSummaryDto Game, int Ply, int MoveNumber);
 
 public sealed record OpeningTreeDto(int GameCount, List<TreeMoveDto> Moves, List<PositionGameDto> Games);
-
-public sealed record PositionSearchDto(int GameCount, List<PositionGameDto> Games);
 
 public static class ResearchTestExtensions
 {

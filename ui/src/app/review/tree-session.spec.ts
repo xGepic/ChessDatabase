@@ -99,13 +99,6 @@ describe('TreeSession', () => {
       expect(s.currentId()).toBeNull();
       expect(s.handleKey('x')).toBe(false);
     });
-
-    it('tells the view before the board leaves a move', () => {
-      const leaving: (number | null)[] = [];
-      const { s } = session('end', { beforeChange: () => leaving.push(s.currentId()) });
-      s.back();
-      expect(leaving).toEqual([3]);
-    });
   });
 
   describe('exploring', () => {
@@ -208,14 +201,6 @@ describe('TreeSession', () => {
       s.treeMove({ uci: 'e7e6', san: 'e6', fen: 'fen-e6' });
       s.treeAction('promote', s.nodes().get(4)!);
       expect(s.explore()).toEqual([]);
-    });
-
-    it('lets the view save what it has before every change, not only before moving', () => {
-      let saves = 0;
-      const { s } = session(3, { beforeChange: () => saves++ });
-      s.playMove('d7d5');
-      s.treeAction('promote', s.nodes().get(4)!);
-      expect(saves).toBe(2);
     });
 
     it('puts the board back when a move is played while exploring that chess.js refuses, or before the tree has loaded', () => {

@@ -80,21 +80,6 @@ public class GameDetailsTests
     }
 
     [Fact]
-    public async Task Sites_autocomplete_from_earlier_games()
-    {
-        using var factory = new CollectionFactory();
-        var client = factory.CreateClient();
-        var first = await client.CreateGameAsync(opponent: "A");
-        var second = await client.CreateGameAsync(opponent: "B");
-        await client.UpdateDetailsAsync(first, new { site = "Vienna" });
-        await client.UpdateDetailsAsync(second, new { site = "Graz" });
-
-        var suggestions = await client.GetFromJsonAsync<List<string>>("/api/sites?search=vie");
-
-        Assert.Equal(["Vienna"], suggestions);
-    }
-
-    [Fact]
     public async Task Tags_can_be_added_and_removed_and_autocomplete()
     {
         using var factory = new CollectionFactory();

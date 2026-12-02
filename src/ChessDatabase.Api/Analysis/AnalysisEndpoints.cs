@@ -23,8 +23,8 @@ public static class AnalysisEndpoints
 
         app.MapGet("/api/games/{id:int}/assessment", async (int id, CollectionDbContext db, GameRatings ratings) =>
         {
-            if (await AssessmentQueries.LoadAsync(db, id) is not { } dto) return Results.NotFound();
-            return Results.Ok(dto with { GameRating = await ratings.ForAsync(db, dto.WhiteAccuracy, dto.BlackAccuracy) });
+            if (await EngineAssessment.LoadAsync(db, id) is not { } assessment) return Results.NotFound();
+            return Results.Ok(assessment.ToDto(await ratings.ForAsync(db, assessment.WhiteAccuracy, assessment.BlackAccuracy)));
         });
 
         var queueGroup = app.MapGroup("/api/analysis/queue");

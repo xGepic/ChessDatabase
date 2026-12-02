@@ -34,7 +34,7 @@ export class EngineGame {
    * @param beforeStart e.g. switching the Engine's analysis off, so it gives nothing away
    */
   constructor(
-    private readonly api: Api,
+    private readonly api: Pick<Api, 'engineMove'>,
     private readonly session: TreeSession<MoveTreeView>,
     private readonly startFen: () => string,
     private readonly beforeStart: () => void = () => {},

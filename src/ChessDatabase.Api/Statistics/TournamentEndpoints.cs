@@ -43,13 +43,11 @@ public static class TournamentEndpoints
             var tournament = await db.Events.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id);
             if (tournament is null) return Results.NotFound();
             var games = await db.Games.WithDetails().Where(g => g.EventId == id).ToListAsync();
-            var ownerName = await GameQueries.OwnerNameAsync(db);
-            var ids = games.Select(g => g.Id).ToList();
-            var analysed = (await db.EngineAssessments.Where(a => ids.Contains(a.GameId)).Select(a => a.GameId).ToListAsync()).ToHashSet();
+            var summaries = await GameSummaries.LoadAsync(db, games.Select(g => g.Id));
             var row = Row(tournament, games);
             return Results.Ok(new TournamentDto(
                 row.Id, row.Name, row.From, row.To, row.Score, row.AverageOpponentElo, row.Performance,
-                [.. InRoundOrder(games).Select(g => GameQueries.ToSummary(g, ownerName, analysed.Contains(g.Id)))]));
+                [.. InRoundOrder(games).Select(summaries.Of)]));
         });
 
         app.MapPut("/api/games/event", async (SetEventRequest body, CollectionDbContext db) =>

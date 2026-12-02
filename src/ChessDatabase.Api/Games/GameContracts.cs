@@ -5,7 +5,7 @@ namespace ChessDatabase.Api.Games;
 
 /// <summary>
 /// One row of the game list. White and Black are display names: the Owner's name or the Opponent's.
-/// Result is PGN text: "1-0", "0-1" or "1/2-1/2".
+/// Result is PGN text: "1-0", "0-1" or "1/2-1/2". OpponentElo repeats WhiteElo or BlackElo, whichever is the Opponent's.
 /// </summary>
 public record GameSummaryDto(
     int Id,
@@ -16,6 +16,7 @@ public record GameSummaryDto(
     string Black,
     int? WhiteElo,
     int? BlackElo,
+    int? OpponentElo,
     string Result,
     EventDto? Event,
     string? Eco,

@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
-using System.Threading.Channels;
 using ChessDatabase.Api.Assessment;
 using ChessDatabase.Api.Collection;
 using ChessDatabase.Rules;
@@ -163,24 +162,19 @@ public sealed class InteractiveAnalysis(EngineHost host, IServiceScopeFactory sc
 
 /// <summary>
 /// One running Engine following the Owner around a Game. Switching position stops the current
-/// search and waits for its "bestmove", so no line from the old position is shown for the new one.
+/// search and waits for its answer, so no line from the old position is shown for the new one.
 /// </summary>
 public sealed class InteractiveSession : IAsyncDisposable
 {
     /// <summary>Lines are sent when a full set of lines at a depth is in, or at least this often.</summary>
     private static readonly TimeSpan MaxQuiet = TimeSpan.FromMilliseconds(250);
 
-    /// <summary>How long a stopped search may take to answer before the Engine counts as hung.</summary>
-    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
-
     private readonly UciEngine _engine;
     private readonly int _multiPv;
     private readonly int? _secondsLimit;
     private readonly Func<AnalysisUpdateDto, Task> _publish;
     private readonly Func<string, Task> _fail;
-    private readonly CancellationTokenSource _stopping = new();
-    private readonly Task _readLoop;
-    private volatile Search? _search;
+    private Search? _search;
     private volatile bool _hasEnded;
     private bool _disposed;
 
@@ -190,8 +184,14 @@ public sealed class InteractiveSession : IAsyncDisposable
         public Position Position { get; } = position;
         public int ExpectedLines { get; } = expectedLines;
         public SortedDictionary<int, AnalysisLineDto> Lines { get; } = [];
-        public TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationTokenSource Stop { get; } = new();
+        public SemaphoreSlim Gate { get; } = new(1, 1);
         public Stopwatch SincePublished { get; } = Stopwatch.StartNew();
+        public bool Unpublished { get; set; }
+        public Task? PendingFlush { get; set; }
+        public Task Running { get; set; } = Task.CompletedTask;
+        /// <summary>Why the Engine failed while this search was being stopped.</summary>
+        public EngineException? FailedWhileStopping { get; set; }
     }
 
     /// <param name="secondsLimit">Null: search until told otherwise.</param>
@@ -203,7 +203,6 @@ public sealed class InteractiveSession : IAsyncDisposable
         _secondsLimit = secondsLimit;
         _publish = publish;
         _fail = fail;
-        _readLoop = Task.Run(ReadLoopAsync);
     }
 
     /// <summary>True once the Engine process has gone away (crashed, quit or stopped answering).</summary>
@@ -211,6 +210,7 @@ public sealed class InteractiveSession : IAsyncDisposable
 
     /// <param name="position">The position after the moves.</param>
     /// <param name="start">Where the moves start from.</param>
+    /// <exception cref="EngineException">The previous search could not be stopped.</exception>
     public async Task AnalyseAsync(int requestId, IReadOnlyList<string> moves, Position position, Position? start = null)
     {
         await StopSearchAsync();
@@ -220,84 +220,98 @@ public sealed class InteractiveSession : IAsyncDisposable
             await _publish(new AnalysisUpdateDto(requestId, []));
             return;
         }
-        _search = new Search(requestId, position, Math.Min(_multiPv, legal));
-        _engine.SetPosition(moves, start);
-        _engine.Send(_secondsLimit is { } seconds ? $"go movetime {seconds * 1000}" : "go infinite");
+        var search = new Search(requestId, position, Math.Min(_multiPv, legal));
+        _search = search;
+        var limits = _secondsLimit is { } seconds ? new SearchLimits(MoveTimeMs: seconds * 1000) : SearchLimits.UntilStopped;
+        search.Running = RunAsync(search, moves, start, limits);
     }
 
     private async Task StopSearchAsync()
     {
         if (_search is not { } search) return;
-        _engine.Send("stop");
-        try
-        {
-            await search.Finished.Task.WaitAsync(StopTimeout);
-        }
-        catch (TimeoutException)
+        _search = null;
+        search.Stop.Cancel();
+        await search.Running;
+        if (search.FailedWhileStopping is { } failure)
         {
             _hasEnded = true;
-            throw new EngineException("The Engine stopped answering. Turn it on again to restart it.");
+            throw new EngineException($"{failure.Message} Turn it on again to restart it.", failure);
         }
-        _search = null;
     }
 
-    private async Task ReadLoopAsync()
+    private async Task RunAsync(Search search, IReadOnlyList<string> moves, Position? start, SearchLimits limits)
     {
-        Search? unpublished = null;
         try
         {
-            while (true)
+            await _engine.SearchAsync(moves, start, limits, info => OnInfoAsync(search, info), search.Stop.Token);
+            await search.Gate.WaitAsync();
+            try
             {
-                var next = _engine.ReadLineAsync(_stopping.Token).AsTask();
-                // Lines that are in but not sent yet go out after a quiet spell, even if the set is incomplete.
-                if (unpublished is not null && await Task.WhenAny(next, Task.Delay(MaxQuiet, _stopping.Token)) != next)
-                {
-                    if (unpublished == _search) await PublishAsync(unpublished);
-                    unpublished = null;
-                }
-                var line = await next;
-                var search = _search;
-                if (search is null) continue;
-                if (line.StartsWith("bestmove", StringComparison.Ordinal))
-                {
-                    if (unpublished == search) await PublishAsync(search);
-                    unpublished = null;
-                    search.Finished.TrySetResult();
-                    continue;
-                }
-                if (!UciInfo.TryParse(line, out var info) || info.MultiPv > search.ExpectedLines) continue;
-                var (uci, san) = info.LegalLine(search.Position);
-                if (uci.Count == 0) continue;
-                var score = info.Score.ForWhite(search.Position.SideToMove);
-                search.Lines[info.MultiPv] = new AnalysisLineDto(
-                    info.MultiPv, info.Depth, score.Cp, score.Mate, Math.Round(WinningChances.WhitePercent(score), 1), san, uci);
-
-                if (info.MultiPv == search.ExpectedLines || search.SincePublished.Elapsed >= MaxQuiet)
-                {
-                    await PublishAsync(search);
-                    unpublished = null;
-                }
-                else unpublished = search;
+                if (search.Unpublished) await PublishAsync(search);
+            }
+            finally
+            {
+                search.Gate.Release();
             }
         }
-        catch (OperationCanceledException) when (_stopping.IsCancellationRequested) { }
-        catch (Exception e) when (e is ChannelClosedException or IOException)
+        catch (EngineException e)
         {
-            await EndAsync("The Engine stopped unexpectedly. Turn it on again to restart it.");
+            if (search.Stop.IsCancellationRequested) search.FailedWhileStopping = e;
+            else await EndAsync($"{e.Message} Turn it on again to restart it.");
+        }
+    }
+
+    private async Task OnInfoAsync(Search search, UciInfo info)
+    {
+        if (info.MultiPv > search.ExpectedLines) return;
+        var (uci, san) = info.LegalLine(search.Position);
+        if (uci.Count == 0) return;
+        var score = info.Score.ForWhite(search.Position.SideToMove);
+        await search.Gate.WaitAsync();
+        try
+        {
+            search.Lines[info.MultiPv] = new AnalysisLineDto(
+                info.MultiPv, info.Depth, score.Cp, score.Mate, Math.Round(WinningChances.WhitePercent(score), 1), san, uci);
+            if (info.MultiPv == search.ExpectedLines || search.SincePublished.Elapsed >= MaxQuiet) await PublishAsync(search);
+            else
+            {
+                search.Unpublished = true;
+                // Lines that are in but not sent yet go out after a quiet spell, even if the set is incomplete.
+                search.PendingFlush ??= FlushLaterAsync(search);
+            }
+        }
+        finally
+        {
+            search.Gate.Release();
+        }
+    }
+
+    private async Task FlushLaterAsync(Search search)
+    {
+        await Task.Delay(MaxQuiet);
+        await search.Gate.WaitAsync();
+        try
+        {
+            search.PendingFlush = null;
+            if (search.Unpublished && !search.Stop.IsCancellationRequested) await PublishAsync(search);
+        }
+        finally
+        {
+            search.Gate.Release();
         }
     }
 
     private async Task EndAsync(string message)
     {
         _hasEnded = true;
-        _search?.Finished.TrySetResult();
         if (_disposed) return;
         try { await _fail(message); } catch (Exception) { } // the client may be gone as well
     }
 
-    /// <summary>Sends the lines; a client that has gone away doesn't stop the Engine's output being read.</summary>
+    /// <summary>Sends the lines (callers hold the search's gate); a client that has gone away doesn't stop the search.</summary>
     private async Task PublishAsync(Search search)
     {
+        search.Unpublished = false;
         search.SincePublished.Restart();
         try
         {
@@ -310,8 +324,10 @@ public sealed class InteractiveSession : IAsyncDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        var search = _search;
+        _search = null;
+        search?.Stop.Cancel();
         await _engine.DisposeAsync();
-        _stopping.Cancel();
-        await _readLoop;
+        if (search is not null) await search.Running;
     }
 }

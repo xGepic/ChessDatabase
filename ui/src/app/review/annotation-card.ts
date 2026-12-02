@@ -1,5 +1,6 @@
-import { Component, OnDestroy, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { Api, Game, MoveNode, problemMessage } from '../api/api';
+import { Component, OnDestroy, computed, effect, input, signal, untracked } from '@angular/core';
+import { Game, MoveNode, problemMessage } from '../api/api';
+import { GameStore } from './game-store';
 import { DIAGRAM_NAG, MOVE_SYMBOLS, POSITION_SYMBOLS, toggleNag } from '../shared/nags';
 import { moveLabel } from './notation';
 import { Icon } from '../shared/icon';
@@ -62,11 +63,10 @@ const COMMENT_DEBOUNCE_MS = 500;
   `,
 })
 export class AnnotationCard implements OnDestroy {
-  private readonly api = inject(Api);
-
+  /** Where the Game's changes go; it shows the saved Game. */
+  readonly store = input.required<GameStore>();
   readonly game = input.required<Game>();
   readonly node = input<MoveNode | null>(null);
-  readonly saved = output<Game>();
 
   protected readonly moveSymbols = MOVE_SYMBOLS;
   protected readonly positionSymbols = POSITION_SYMBOLS;
@@ -124,10 +124,9 @@ export class AnnotationCard implements OnDestroy {
     const pending = this.pending;
     if (!pending) return;
     this.pending = null;
-    this.api.setComment(pending.gameId, pending.nodeId, pending.text).subscribe({
-      next: (game) => {
+    this.store().setComment(pending.gameId, pending.nodeId, pending.text).subscribe({
+      next: () => {
         if (this.nodeId() === pending.nodeId && !this.pending) this.status.set('Saved');
-        this.saved.emit(game);
       },
       error: (e) => this.error.set(problemMessage(e)),
     });
@@ -137,8 +136,7 @@ export class AnnotationCard implements OnDestroy {
     const node = this.node();
     if (!node) return;
     this.error.set('');
-    this.api.setNags(this.game().id, node.id, toggleNag(node.nags, nag)).subscribe({
-      next: (game) => this.saved.emit(game),
+    this.store().setNags(this.game().id, node.id, toggleNag(node.nags, nag)).subscribe({
       error: (e) => this.error.set(problemMessage(e)),
     });
   }

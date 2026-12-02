@@ -1,5 +1,6 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { Api, Game, problemMessage } from '../api/api';
+import { Component, input, signal } from '@angular/core';
+import { problemMessage } from '../api/api';
+import { GameStore } from './game-store';
 
 /**
  * Loads a freshly entered Game's moves from PGN instead of playing them on the board: paste the
@@ -25,10 +26,9 @@ import { Api, Game, problemMessage } from '../api/api';
   `,
 })
 export class LoadPgn {
-  private readonly api = inject(Api);
-
+  /** Where the Game's changes go; it shows the Game with its new moves. */
+  readonly store = input.required<GameStore>();
   readonly gameId = input.required<number>();
-  readonly loaded = output<Game>();
 
   protected readonly pgn = signal('');
   protected readonly busy = signal(false);
@@ -46,11 +46,8 @@ export class LoadPgn {
   protected load(pgn: string) {
     this.busy.set(true);
     this.error.set('');
-    this.api.loadPgn(this.gameId(), pgn).subscribe({
-      next: (game) => {
-        this.busy.set(false);
-        this.loaded.emit(game);
-      },
+    this.store().loadPgn(this.gameId(), pgn).subscribe({
+      next: () => this.busy.set(false),
       error: (e) => {
         this.busy.set(false);
         this.error.set(problemMessage(e));

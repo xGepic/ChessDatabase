@@ -1,17 +1,17 @@
-import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { Chess, validateFen } from 'chess.js';
-import { AnalysisLine, Api, BoardMove, MoveNode, MoveTreeView, PositionGame, problemMessage } from '../api/api';
+import { AnalysisLine, Api, BoardMove, MoveNode, MoveTreeView, PositionGame } from '../api/api';
 import { INITIAL_FEN, openGameAt } from '../shared/chess';
 import { Board } from '../review/board';
 import { Scoresheet } from '../review/scoresheet';
 import { MaterialBalance } from '../review/material-balance';
-import { TreeAction, TreeSession } from '../review/tree-session';
+import { TreeAction } from '../review/tree-session';
+import { BoardWorkspace } from '../review/board-workspace';
 import { EnginePanel } from '../engine/engine-panel';
 import { EngineSession } from '../engine/engine-session';
 import { EvalBar } from '../engine/eval-bar';
-import { EngineGame, PlayControls } from '../engine/engine-game';
-import { nextPly, numberedLine } from '../engine/scores';
+import { PlayControls } from '../engine/engine-game';
 import { Icon } from '../shared/icon';
 import { OpeningTreePanel } from './opening-tree';
 import { TablebasePanel } from './tablebase-panel';
@@ -53,11 +53,11 @@ function loadSaved(): SavedBoard | null {
  * The Analysis Board: a board with no Game behind it, for a position from a book, a club evening
  * or a puzzle. Its moves (with Variations) live in the browser, kept until the board is cleared,
  * with the Engine, Opening Tree, Tablebase and "Play from here" as in a Game. From the starting
- * position the moves can become a Game or go into the Repertoire.
+ * position the moves can become a Game.
  */
 @Component({
   selector: 'app-analysis-board',
-  imports: [Board, Scoresheet, MaterialBalance, EnginePanel, EvalBar, PlayControls, OpeningTreePanel, TablebasePanel, PositionEditor, Icon, RouterLink],
+  imports: [Board, Scoresheet, MaterialBalance, EnginePanel, EvalBar, PlayControls, OpeningTreePanel, TablebasePanel, PositionEditor, Icon],
   providers: [EngineSession],
   templateUrl: './analysis-board.html',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -67,73 +67,37 @@ export class AnalysisBoard {
   private readonly router = inject(Router);
   protected readonly engine = inject(EngineSession);
 
-  /** Query parameter: start a new board from this position (Position Search's "Analyse on the board"). */
-  readonly fen = input<string | undefined>();
-
-  private readonly board = viewChild(Board);
+  private readonly boardView = viewChild(Board);
   private readonly setupDialog = viewChild<ElementRef<HTMLDialogElement>>('setupDialog');
 
-  /** The position before the first move. */
-  protected readonly startFen = signal(INITIAL_FEN);
-  protected readonly fromStart = computed(() => this.startFen() === INITIAL_FEN);
-  protected readonly session = new TreeSession<MoveTreeView>({ rejectedMove: () => this.board()?.reset() });
+  /** The board and its moves: exploring, Variations, the Engine and playing against it. */
+  protected readonly board = new BoardWorkspace<MoveTreeView>(this.api, this.engine, () => this.boardView()?.reset());
+  protected readonly session = this.board.session;
+  protected readonly fromStart = this.board.fromStart;
   protected readonly tree = computed(() => this.session.tree() ?? EMPTY_TREE);
-  protected readonly flipped = signal(false);
-  protected readonly orientation = computed<'white' | 'black'>(() => (this.flipped() ? 'black' : 'white'));
-  protected readonly current = this.session.current;
-  protected readonly explore = this.session.explore;
-  protected readonly boardFen = this.session.fen;
-  protected readonly lastMove = this.session.lastMove;
-  protected readonly exploreLine = computed(() => numberedLine(nextPly(this.session.treeFen()), this.explore().map((s) => s.san)));
+  protected readonly orientation = computed<'white' | 'black'>(() => (this.board.flipped() ? 'black' : 'white'));
+  protected readonly current = this.board.current;
+  protected readonly explore = this.board.explore;
+  protected readonly boardFen = this.board.fen;
+  protected readonly lastMove = this.board.lastMove;
   protected readonly message = signal('');
   protected readonly copied = signal(false);
-
-  /** The running Engine's best line, for the bar and the arrow. */
-  protected readonly barEvaluation = computed(() => (this.engine.on() ? (this.engine.update()?.lines?.[0] ?? null) : null));
-  protected readonly engineArrow = computed(() => (this.engine.on() ? (this.engine.update()?.lines?.[0]?.uci?.[0] ?? null) : null));
-
-  /** A game against the Engine from the board position; its moves are explored until added. */
-  protected readonly play = new EngineGame(this.api, this.session, () => this.startFen(), () => {
-    if (this.engine.on()) this.engine.stop();
-  });
 
   constructor() {
     const saved = loadSaved();
     if (saved) {
-      this.flipped.set(saved.flipped);
+      this.board.flipped.set(saved.flipped);
       this.show(saved.startFen, saved.tree, saved.currentId);
     } else this.show(INITIAL_FEN, EMPTY_TREE, null);
 
-    // A position sent here (from Position Search) starts a new board; the address is cleaned up so a reload keeps the moves since.
-    effect(() => {
-      const fen = this.fen();
-      if (!fen) return;
-      untracked(() => {
-        const problem = positionProblem(fen);
-        if (problem) this.message.set(`That position can't be set up: ${problem}`);
-        else this.show(fen, EMPTY_TREE, null);
-        this.router.navigate([], { queryParams: {}, replaceUrl: true });
-      });
-    });
-
     // Everything on the board is kept, so leaving the tab (or the app) and coming back finds it again.
     effect(() => {
-      const board: SavedBoard = { startFen: this.startFen(), tree: this.tree(), currentId: this.session.currentId(), flipped: this.flipped() };
+      const board: SavedBoard = { startFen: this.board.startFen(), tree: this.tree(), currentId: this.session.currentId(), flipped: this.board.flipped() };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(board));
       } catch {
         // storage full or blocked: the board still works, it just isn't kept
       }
-    });
-
-    // The Engine follows the board (briefly debounced for held keys).
-    let followTimer: ReturnType<typeof setTimeout> | undefined;
-    effect(() => {
-      const moves = this.session.path();
-      const fen = this.startFen();
-      if (!this.engine.on()) return;
-      clearTimeout(followTimer);
-      followTimer = setTimeout(() => this.engine.analyse(moves, fen === INITIAL_FEN ? null : fen), 80);
     });
 
     // A note about the position goes when the board shows another.
@@ -148,9 +112,7 @@ export class AnalysisBoard {
 
   /** Shows a tree from a start position, with the board on one of its moves. */
   private show(startFen: string, tree: MoveTreeView, currentId: number | null) {
-    this.play.stop();
-    this.startFen.set(startFen);
-    this.session.load(tree, localPort(() => this.tree(), () => this.startFen()), 'start', startFen);
+    this.board.load(tree, localPort(() => this.tree(), () => this.board.startFen()), 'start', startFen);
     if (currentId !== null && tree.nodes.some((n) => n.id === currentId)) this.session.goTo(currentId);
   }
 
@@ -160,35 +122,7 @@ export class AnalysisBoard {
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [contenteditable], dialog')) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    let handled: boolean;
-    if (event.key === 'f' || event.key === 'F') {
-      this.flipped.update((f) => !f);
-      handled = true;
-    } else if (event.key === 'e' || event.key === 'E') {
-      this.toggleEngine();
-      handled = true;
-    } else handled = this.play.playing() ? this.play.handleKey(event.key) : this.session.handleKey(event.key);
-    if (handled) event.preventDefault();
-  }
-
-  protected onBoardMove(uci: string) {
-    if (!this.play.playing()) this.session.playMove(uci);
-    else if (!this.play.boardMove(uci)) this.board()?.reset();
-  }
-
-  protected goTo(id: number | null) {
-    this.play.stop();
-    this.session.goTo(id);
-  }
-
-  protected forward() {
-    this.play.stop();
-    this.session.forward();
-  }
-
-  protected toEnd() {
-    this.play.stop();
-    this.session.toEnd();
+    if (this.board.handleKey(event.key)) event.preventDefault();
   }
 
   protected onTreeAction({ action, node }: { action: TreeAction; node: MoveNode }) {
@@ -197,41 +131,17 @@ export class AnalysisBoard {
 
   /** A move from the Opening Tree or the Tablebase goes onto the board like a move played there. */
   protected onPanelMove(move: BoardMove) {
-    if (this.play.playing()) return;
-    this.session.playLine([move.uci]);
+    this.board.playLine([move.uci]);
   }
 
   /** An Engine line clicked: added at the board position (a Variation if a move is there already). */
   protected onPlayLine(line: AnalysisLine) {
-    this.session.playLine(line.uci);
+    this.board.playLine(line.uci);
   }
 
   protected onOpenAtPosition(entry: PositionGame) {
     openGameAt(this.router, entry.game.id, entry.ply);
   }
-
-  /** The moves of a game against the Engine join the board's moves. */
-  protected addExploration() {
-    this.play.stop();
-    this.session.addExploration();
-  }
-
-  protected dropExploration() {
-    this.play.stop();
-    this.session.stopExploring();
-  }
-
-  protected toggleEngine() {
-    if (this.play.playing()) return;
-    if (this.engine.on()) this.engine.stop();
-    else this.engine.start(this.session.path(), this.fromStart() ? null : this.startFen());
-  }
-
-  protected openPlaySetup() {
-    this.play.openSetup(new Chess(this.boardFen()).turn() === 'w' ? 'white' : 'black');
-  }
-
-  protected readonly gameOver = computed(() => this.play.gameOverOnBoard());
 
   // ---------------------------------------------------------------- setting up
 
@@ -286,19 +196,6 @@ export class AnalysisBoard {
   }
 
   // ---------------------------------------------------------------- keeping the moves
-
-  /** The colour at the bottom of the board, whose Repertoire the moves go into. */
-  protected readonly repertoireSide = computed(() => this.orientation());
-
-  protected addToRepertoire() {
-    const moves = this.session.path();
-    const side = this.repertoireSide();
-    if (!this.fromStart() || !moves.length) return;
-    this.api.addRepertoireLine(side, null, moves).subscribe({
-      next: () => this.message.set(`Added to your ${side === 'white' ? 'White' : 'Black'} Repertoire.`),
-      error: (e) => this.message.set(problemMessage(e)),
-    });
-  }
 
   /** New Game, with the board's moves (Variations included) to add once it is created. */
   protected saveAsGame() {

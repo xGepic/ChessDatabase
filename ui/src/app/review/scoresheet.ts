@@ -63,7 +63,6 @@ import type { TreeAction } from './tree-session';
     <ng-template #moveButton let-node let-label="label">
       <button type="button" class="move" [class.current]="node.id === currentId()" [attr.data-node]="node.id"
               [attr.data-mark]="marks().get(node.id) ?? null" [attr.title]="markTitle(node.id)"
-              [attr.data-deviation]="node.id === deviationId() ? '' : null"
               data-testid="move" (click)="select.emit(node.id)" (contextmenu)="openMenu($event, node)">{{ label }}</button>
     </ng-template>
 
@@ -86,13 +85,11 @@ export class Scoresheet {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** A Game (its result ends the sheet) or any other move tree, such as a Repertoire. */
+  /** A Game (its result ends the sheet) or any other move tree, such as the Analysis Board's. */
   readonly game = input.required<MoveTreeView & { result?: GameResult }>();
   readonly currentId = input<number | null>(null);
   /** Move Classifications from the Engine Assessment, by move (good ones too). Shown as a coloured mark, never as a symbol. */
   readonly marks = input<ReadonlyMap<number, Classification>>(new Map());
-  /** The Deviation: the move where the Game left the Owner's Repertoire. */
-  readonly deviationId = input<number | null>(null);
   readonly select = output<number | null>();
   readonly action = output<{ action: TreeAction; node: MoveNode }>();
 
@@ -125,8 +122,7 @@ export class Scoresheet {
 
   protected markTitle(id: number): string | null {
     const mark = this.marks().get(id);
-    const titles = [mark ? `Engine: ${mark}` : null, id === this.deviationId() ? 'Left the Repertoire here' : null];
-    return titles.filter((t) => t).join(' · ') || null;
+    return mark ? `Engine: ${mark}` : null;
   }
 
   protected openMenu(event: MouseEvent, node: MoveNode) {

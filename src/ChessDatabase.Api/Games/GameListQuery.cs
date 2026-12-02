@@ -79,14 +79,13 @@ public sealed partial record GameListQuery(
     {
         if (Validate().Count > 0) throw new InvalidOperationException("Validate the query before running it.");
         var games = await db.Games.WithDetails(withMoves).ToListAsync();
-        var ownerName = await GameQueries.OwnerNameAsync(db);
-        var analysed = (await db.EngineAssessments.Select(a => a.GameId).ToListAsync()).ToHashSet();
+        var summaries = await GameSummaries.LoadAllAsync(db);
 
         // Up to 10,000 Games: filtering and sorting in memory keeps partial dates and names simple.
         var rows = games
-            .Where(g => Matches(g) && (Analysed is not { } wanted || analysed.Contains(g.Id) == wanted))
+            .Where(g => Matches(g) && (Analysed is not { } wanted || summaries.IsAnalysed(g.Id) == wanted))
             .OrderByDescending(g => g.Date ?? "").ThenByDescending(g => g.CreatedAt)
-            .Select(g => (Game: g, Row: GameQueries.ToSummary(g, ownerName, analysed.Contains(g.Id))))
+            .Select(g => (Game: g, Row: summaries.Of(g)))
             .ToList();
         return Sorted(rows);
     }

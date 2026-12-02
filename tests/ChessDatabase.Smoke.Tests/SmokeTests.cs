@@ -394,6 +394,26 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Place_pieces_in_the_position_editor_and_analyse_the_position()
+    {
+        await Page.GotoAsync($"{_app.BaseUrl}/board");
+        await Page.GetByTestId("board-setup").ClickAsync();
+
+        // Two kings and a pawn on the first rank: refused with the reason.
+        await Page.GetByTestId("editor-clear").ClickAsync();
+        await PlaceAsync("palette-white-king", "e1");
+        await PlaceAsync("palette-black-king", "e8");
+        await PlaceAsync("palette-white-pawn", "a1");
+        await Page.GetByTestId("setup-use").ClickAsync();
+        await Expect(Page.GetByTestId("setup-error")).ToBeVisibleAsync();
+
+        // Erase the pawn: the board starts from the two kings.
+        await PlaceAsync("palette-erase", "a1");
+        await Page.GetByTestId("setup-use").ClickAsync();
+        await Expect(Page.GetByTestId("board-fen")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^4k3/8/8/8/8/8/8/4K3 w "));
+    }
+
+    [Fact]
     public async Task Switch_the_engine_on_follow_the_moves_and_play_a_line_as_a_variation()
     {
         var gameId = await _app.CreateGameAsync("e4", "e5");
@@ -613,47 +633,6 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("move")).ToHaveTextAsync(["e4", "c5"]);
     }
 
-    [Fact]
-    public async Task Search_the_board_position_from_a_game_and_open_a_transposed_game_there()
-    {
-        var first = await _app.CreateGameAsync("e4", "e5", "Nf3", "Nc6", "Bb5");
-        var second = await _app.CreateGameAsync("Nf3", "Nc6", "e4", "e5", "d4");
-        await Page.GotoAsync($"{_app.BaseUrl}/games/{first}?ply=4");
-
-        await Page.GetByTestId("search-this-position").ClickAsync();
-
-        await Expect(Page.GetByTestId("search-result")).ToHaveCountAsync(2);
-        await Expect(Page.GetByTestId("search-move")).ToHaveTextAsync(["3", "3"]);
-        await Page.GetByTestId("search-result").First.ClickAsync(); // newest first: the second Game
-        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($@"/games/{second}\?ply=4$"));
-        await Expect(Page.Locator("button.move.current")).ToHaveTextAsync("e5");
-    }
-
-    [Fact]
-    public async Task Set_up_a_position_in_the_editor_and_search_it()
-    {
-        await _app.CreateGameAsync("e4", "e5");
-        await Page.GotoAsync($"{_app.BaseUrl}/search");
-
-        await Page.GetByTestId("editor-start").ClickAsync();
-        await Page.GetByTestId("search-position").ClickAsync();
-        await Expect(Page.GetByTestId("search-result")).ToHaveCountAsync(1);
-        await Expect(Page.GetByTestId("search-move")).ToHaveTextAsync("1");
-
-        // Two kings and a pawn on the first rank: refused with the reason.
-        await Page.GetByTestId("editor-clear").ClickAsync();
-        await PlaceAsync("palette-white-king", "e1");
-        await PlaceAsync("palette-black-king", "e8");
-        await PlaceAsync("palette-white-pawn", "a1");
-        await Page.GetByTestId("search-position").ClickAsync();
-        await Expect(Page.GetByTestId("search-error")).ToContainTextAsync("Pawns can't stand on the first or the last rank.");
-
-        // Erase the pawn: a legal position nobody reached.
-        await PlaceAsync("palette-erase", "a1");
-        await Page.GetByTestId("search-position").ClickAsync();
-        await Expect(Page.GetByTestId("search-empty")).ToBeVisibleAsync();
-    }
-
     /// <summary>Chooses a palette tool and clicks a square on the editor board (White at the bottom).</summary>
     private async Task PlaceAsync(string tool, string square)
     {
@@ -722,7 +701,11 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("engine-toggle")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("tablebase")).ToHaveCountAsync(0); // 32 pieces: nothing to look up
 
-        await Page.GotoAsync($"{_app.BaseUrl}/search?fen={Uri.EscapeDataString("4k3/6KP/8/8/8/8/7p/8 w - - 0 1")}");
+        await Page.GotoAsync($"{_app.BaseUrl}/board");
+        await Page.GetByTestId("board-setup").ClickAsync();
+        await Page.GetByTestId("setup-fen").FillAsync("4k3/6KP/8/8/8/8/7p/8 w - - 0 1");
+        await Page.GetByTestId("setup-fen").PressAsync("Tab");
+        await Page.GetByTestId("setup-use").ClickAsync();
         await Expect(Page.GetByTestId("tablebase-verdict")).ToHaveTextAsync("White wins");
         await Expect(Page.GetByTestId("tablebase-move")).ToHaveCountAsync(2);
         await Expect(Page.GetByTestId("tablebase-move").First).ToContainTextAsync("h8=Q+");
@@ -732,8 +715,7 @@ public class SmokeTests : IAsyncLifetime
         _app.TablebaseJson = _ => null;
         await Page.GetByTestId("tablebase-move").First.ClickAsync();
         await Expect(Page.GetByTestId("tablebase-unavailable")).ToContainTextAsync("Tablebase unavailable");
-        await Page.GetByTestId("search-position").ClickAsync();
-        await Expect(Page.GetByTestId("search-empty")).ToBeVisibleAsync();
+        await Expect(Page.Locator("app-scoresheet")).ToContainTextAsync("h8=Q+");
     }
 
     [Fact]
@@ -905,126 +887,6 @@ public class SmokeTests : IAsyncLifetime
         var players = await http.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/players?search=");
         Assert.Equal(1, players.EnumerateArray().Count(p => p.GetProperty("name").GetString() == "Burstein, Viktoria"));
         Assert.Equal(1, players.EnumerateArray().Count(p => p.GetProperty("name").GetString() == "Typed Opponent"));
-    }
-
-    [Fact]
-    public async Task Build_a_repertoire_from_a_game_and_on_the_board()
-    {
-        var gameId = await _app.CreateGameAsync("e4", "e5", "Nf3", "Nc6");
-        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}?ply=3"); // after 2.Nf3
-
-        await Page.GetByTestId("add-to-repertoire").ClickAsync();
-        await Expect(Page.GetByTestId("repertoire-message")).ToHaveTextAsync("Added to your White Repertoire.");
-
-        await Page.GetByTestId("tab-repertoire").ClickAsync();
-        await Expect(Page.GetByTestId("move")).ToHaveTextAsync(["e4", "e5", "Nf3"]);
-
-        // A different answer to 1.e4 becomes a Variation; the comment saves.
-        await Page.GetByTestId("move").Filter(new() { HasText = "e4" }).ClickAsync();
-        await Page.PlayAsync("c7c5");
-        await Expect(Page.GetByTestId("variation")).ToContainTextAsync("1...c5");
-        await Page.GetByTestId("repertoire-comment").FillAsync("Meet the Sicilian with 2.Nf3.");
-        await Expect(Page.GetByTestId("repertoire-comment-status")).ToHaveTextAsync("Saved");
-
-        await Page.GetByTestId("repertoire-black").ClickAsync();
-        await Expect(Page.GetByTestId("move")).ToHaveCountAsync(0);
-        await Page.GetByTestId("repertoire-white").ClickAsync();
-        await Expect(Page.GetByTestId("move")).ToHaveCountAsync(4);
-
-        // A comment typed just before moving on (by keyboard, before the typing pause) is kept.
-        await Page.GetByTestId("move").Filter(new() { HasText = "Nf3" }).ClickAsync();
-        await Page.GetByTestId("repertoire-comment").FillAsync("The main line.");
-        // Moving on saves the comment; wait for that save before reloading, or the reload can cancel it.
-        await Page.RunAndWaitForResponseAsync(
-            () => Page.GetByTestId("move").Filter(new() { HasText = "e5" }).ClickAsync(),
-            r => r.Url.Contains("/comment") && r.Request.Method == "PUT");
-        await Expect(Page.GetByTestId("repertoire-comment")).ToHaveValueAsync("");
-        await Page.ReloadAsync();
-        await Page.GetByTestId("move").Filter(new() { HasText = "Nf3" }).ClickAsync();
-        await Expect(Page.GetByTestId("repertoire-comment")).ToHaveValueAsync("The main line.");
-    }
-
-    [Fact]
-    public async Task A_Game_shows_where_it_left_the_Repertoire_and_the_list_collects_my_own_Deviations()
-    {
-        await _app.AddRepertoireLineAsync("white", "e4", "e5", "Nf3", "Nc6", "Bb5");
-        var gameId = await _app.CreateGameAsync("e4", "e5", "Bc4", "Nf6");
-
-        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}");
-        await Expect(Page.GetByTestId("deviation")).ToHaveTextAsync("You left your Repertoire with 2.Bc4 (your Repertoire: 2.Nf3).");
-        await Expect(Page.Locator("[data-testid=move][data-deviation]")).ToHaveTextAsync("Bc4");
-
-        await Page.GotoAsync($"{_app.BaseUrl}/repertoire/white");
-        await Page.GetByTestId("my-deviations").ClickAsync();
-        await Expect(Page.GetByTestId("deviation-row")).ToHaveCountAsync(1);
-        await Expect(Page.GetByTestId("deviation-row")).ToContainTextAsync("2.Nf3");
-        await Page.GetByTestId("deviations-colour").SelectOptionAsync("black");
-        await Expect(Page.GetByTestId("deviation-row")).ToHaveCountAsync(0);
-        await Page.GetByTestId("deviations-colour").SelectOptionAsync("white");
-        await Page.GetByTestId("deviation-row").ClickAsync();
-        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape($"/games/{gameId}?ply=3")));
-    }
-
-    [Fact]
-    public async Task Repertoire_Training_asks_for_my_move_and_shows_the_right_one_when_I_miss()
-    {
-        await _app.AddRepertoireLineAsync("black", "e4", "c5", "Nf3", "d6");
-
-        await Page.GotoAsync(_app.BaseUrl);
-        await Page.GetByTestId("tab-training").ClickAsync();
-        await Expect(Page.GetByTestId("training-due")).ToHaveTextAsync("2 due today");
-        await Expect(Page.GetByTestId("training-line")).ToHaveTextAsync("1.e4");
-
-        await Expect(Page.GetByTestId("training-prompt")).ToBeVisibleAsync(); // after the Opponent's move is shown
-        await Page.PlayAsync("e7e5", flipped: true);
-        await Expect(Page.GetByTestId("training-verdict")).ToContainTextAsync("Your Repertoire plays 1...c5");
-        await Page.Keyboard.PressAsync("Enter");
-
-        await Expect(Page.GetByTestId("training-line")).ToHaveTextAsync("1.e4 c5 2.Nf3");
-        await Expect(Page.GetByTestId("training-prompt")).ToBeVisibleAsync();
-        await Page.PlayAsync("d7d6", flipped: true);
-        await Expect(Page.GetByTestId("training-verdict")).ToContainTextAsync("Right.");
-        await Page.GetByTestId("training-next").ClickAsync();
-
-        // The miss comes back in the same session.
-        await Expect(Page.GetByTestId("training-line")).ToHaveTextAsync("1.e4");
-        await Expect(Page.GetByTestId("training-prompt")).ToBeVisibleAsync();
-        await Page.PlayAsync("c7c5", flipped: true);
-        await Page.GetByTestId("training-next").ClickAsync();
-        await Expect(Page.GetByTestId("training-done")).ToBeVisibleAsync();
-        await Expect(Page.GetByTestId("training-due")).ToHaveTextAsync("0 due today");
-    }
-
-    [Fact]
-    public async Task Mistake_Training_asks_for_a_better_move_than_my_blunder_and_opens_the_Game_there()
-    {
-        // The Owner (White) blunders with 2.Ba6 (out of book): the Engine wanted 2.Nf3.
-        string[] moves = ["e4", "e5", "Ba6", "bxa6"];
-        var gameId = await _app.CreateGameAsync(moves);
-        await _app.UseFakeEngineAsync(new()
-        {
-            [Key()] = (["depth 20 multipv 1 score cp 30 pv e2e4 e7e5"], "e2e4"),
-            [Key(moves[..1])] = (["depth 20 multipv 1 score cp -30 pv e7e5 g1f3"], "e7e5"),
-            [Key(moves[..2])] = (["depth 20 multipv 1 score cp 30 pv g1f3 b8c6"], "g1f3"),
-            [Key(moves[..3])] = (["depth 20 multipv 1 score cp 400 pv b7a6 d2d4"], "b7a6"),
-            [Key(moves[..4])] = (["depth 20 multipv 1 score cp -400 pv d2d4 e5d4"], "d2d4"),
-        });
-        await Page.GotoAsync($"{_app.BaseUrl}/games/{gameId}");
-        await Page.GetByTestId("analyse-game").ClickAsync();
-        await Expect(Page.GetByTestId("analyse-game")).ToHaveTextAsync("Analyse again");
-
-        await Page.GetByTestId("tab-training").ClickAsync();
-        await Page.GetByTestId("training-mistakes").ClickAsync();
-        await Expect(Page.GetByTestId("mistakes-due")).ToHaveTextAsync("1 due today");
-        await Expect(Page.GetByTestId("mistake-prompt")).ToContainTextAsync("You played 2.Ba6??");
-
-        await Page.PlayAsync("g1f3");
-        await Expect(Page.GetByTestId("mistake-verdict")).ToContainTextAsync("Right");
-        await Expect(Page.GetByTestId("mistake-best-line")).ToContainTextAsync("2.Nf3 Nc6");
-
-        await Page.GetByTestId("mistake-open-game").ClickAsync();
-        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape($"/games/{gameId}?ply=2")));
-        await Expect(Page.Locator("button.move.current")).ToHaveTextAsync("e5");
     }
 
     private static string Key(params string[] san)

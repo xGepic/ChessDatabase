@@ -20,7 +20,7 @@ public class MainLinesTests
     }
 
     [Fact]
-    public async Task Both_copies_give_the_same_main_line_for_many_Games_at_once()
+    public async Task Main_lines_are_read_for_many_Games_at_once_from_the_moves_and_the_index()
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
@@ -33,15 +33,14 @@ public class MainLinesTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CollectionDbContext>();
-        var indexed = await MainLines.IndexedAsync(db, ids);
+        var plies = await MainLines.PlyCountsAsync(db, ids);
         var moves = await MainLines.MovesAsync(db, ids);
 
-        Assert.Equal(["e2e4", "e7e5", "g1f3"], indexed[first.Id].Uci);
+        Assert.Equal(3, plies[first.Id]);
         Assert.Equal(["e4", "e5", "Nf3"], moves[first.Id].Select(n => n.San));
         Assert.Equal(main.Select(n => n.Id), moves[first.Id].Select(n => n.Id));
-        Assert.Equal(Line.FromUci(["e2e4", "e7e5", "g1f3"]).Positions.Select(p => PositionIndex.Key(p)), indexed[first.Id].PositionKeys);
-        Assert.Equal(["d2d4"], indexed[second.Id].Uci);
-        Assert.Empty(indexed[999_999].Uci);
+        Assert.Equal(1, plies[second.Id]);
+        Assert.Equal(0, plies[999_999]);
         Assert.Empty(moves[999_999]);
     }
 

@@ -5,7 +5,7 @@ namespace ChessDatabase.Api.Engines;
 
 public static class EngineQueries
 {
-    /// <summary>The one Engine: Stockfish, which Interactive Analysis, Game Analysis and Mistake Training run.</summary>
+    /// <summary>The one Engine: Stockfish, which Interactive Analysis, Game Analysis and Play from here run.</summary>
     public static Task<EngineRecord> StockfishAsync(this CollectionDbContext db, CancellationToken cancellationToken = default) =>
         db.Engines.AsNoTracking().SingleAsync(e => e.Id == EngineRecord.StockfishId, cancellationToken);
 

@@ -2,7 +2,7 @@ namespace ChessDatabase.Rules;
 
 /// <summary>
 /// Moves played one after another from a position, replayed once: every position on the way and
-/// each move in UCI and SAN. A Game's main line or a Repertoire line is one.
+/// each move in UCI and SAN. A Game's main line is one.
 /// </summary>
 public sealed class Line
 {

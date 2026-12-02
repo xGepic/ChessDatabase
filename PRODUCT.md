@@ -14,15 +14,15 @@ One person, the Owner: a hobby over-the-board chess player who builds and uses t
 
 ## Product Purpose
 
-A personal chess database in the spirit of ChessBase, cut down to what one club player needs. It holds only the Owner's own games (about 100 now, never more than 10,000) and analyses them with Stockfish, and later Lc0. Success means reviewing a fresh game takes minutes: type in or import the game, see where it went wrong, and carry the lesson into Repertoire and Mistake Training.
+A personal chess database in the spirit of ChessBase, cut down to what one club player needs. It holds only the Owner's own games (about 100 now, never more than 10,000) and analyses them with Stockfish, and later Lc0. Success means reviewing a fresh game takes minutes: type in or import the game, see where it went wrong, and carry the lesson into the next game.
 
 ## Positioning
 
-Every game in the app is one the Owner played, so every view (Opening Tree, Dossiers, Deviation check, Mistake Training) is about the Owner's own chess, not a reference database. Engine output is kept as a separate Engine Assessment and never mixed into the Owner's own annotations unless they copy it in (docs/adr/0003-engine-assessment-separate-from-annotations.md).
+Every game in the app is one the Owner played, so every view (Opening Tree, Dossiers, My statistics) is about the Owner's own chess, not a reference database. Engine output is kept as a separate Engine Assessment and never mixed into the Owner's own annotations unless they copy it in (docs/adr/0003-engine-assessment-separate-from-annotations.md).
 
 ## Operating Context
 
-- Workflows, in order of frequency: enter or import a game after playing it; replay it with Interactive Analysis; run Game Analysis and review its classifications and Accuracy; look up opponents before a game (Dossier); drill the Repertoire and own mistakes.
+- Workflows, in order of frequency: enter or import a game after playing it; replay it with Interactive Analysis; run Game Analysis and review its classifications and Accuracy; look up opponents before a game (Dossier); try out positions on the Analysis Board.
 - Uses a powerful desktop machine (64 GB RAM, RTX 4090). Engine defaults are deliberately moderate: 16 threads, 8 GB hash, MultiPV 3.
 - Online lookups: Lichess masters opening explorer and tablebase.
 - PGN is how games come in and go out.

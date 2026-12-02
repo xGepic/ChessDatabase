@@ -25,6 +25,8 @@ export interface GameSummary {
   black: string;
   whiteElo: number | null;
   blackElo: number | null;
+  /** whiteElo or blackElo, whichever is the Opponent's. */
+  opponentElo: number | null;
   result: GameResult;
   event: Named | null;
   eco: string | null;
@@ -59,99 +61,10 @@ export interface MoveNode {
   nags: number[];
 }
 
-/** A move tree: a Game's moves, or a Repertoire. firstMoves are the continuations of the starting position. */
+/** A move tree: a Game's moves, or the Analysis Board's. firstMoves are the continuations of the starting position. */
 export interface MoveTreeView {
   firstMoves: number[];
   nodes: MoveNode[];
-}
-
-/** One of the Owner's Repertoires (comments are commentAfter on its nodes). */
-export interface Repertoire extends MoveTreeView {
-  side: OwnerColour;
-}
-
-/**
- * Where a Game left the Owner's Repertoire for the Owner's colour. "endOfRepertoire": the
- * Repertoire had no move for the position at ply; "gameEnded": still in the Repertoire at the end.
- */
-export interface Deviation {
-  status: 'deviation' | 'endOfRepertoire' | 'gameEnded';
-  ply: number | null;
-  nodeId: number | null;
-  by: 'owner' | 'opponent' | null;
-  san: string | null;
-  /** What the Repertoire plays there, main continuation first. */
-  expected: string[];
-}
-
-/** A Repertoire position to answer; the line's last move is the Opponent's. */
-export interface RepertoireTrainingItem {
-  itemId: number;
-  side: OwnerColour;
-  fen: string;
-  /** The position before the Opponent's last move (null at the start), to show it being played. */
-  fenBefore: string | null;
-  line: { uci: string; san: string }[];
-  /** Never answered before. */
-  new: boolean;
-}
-
-/** Whether the answer was a Repertoire move, the Repertoire's moves there, and when the item comes back. */
-export interface TrainingAnswer {
-  correct: boolean;
-  expected: string[];
-  expectedUci: string[];
-  /** The move to show: the Owner's when right, the Repertoire's main move when wrong; fenAfter is the position after it. */
-  shown: string;
-  fenAfter: string;
-  dueAt: string;
-}
-
-/** Training items due today (until local midnight) and in all. */
-export interface TrainingSummary {
-  due: number;
-  total: number;
-}
-
-/** A position from one of the Owner's analysed Games where the Owner made a mistake or blunder, or missed a win. */
-export interface MistakeItem {
-  itemId: number;
-  gameId: number;
-  /** The mistake's half-move; the position is the one before it. */
-  ply: number;
-  side: OwnerColour;
-  fen: string;
-  /** The Opponent's move that led here (UCI); null at the start. */
-  lastMove: string | null;
-  playedSan: string;
-  /** For a Missed Win perhaps an inaccuracy, or nothing. */
-  classification: Classification | null;
-  opponent: string;
-  date: string | null;
-  new: boolean;
-  /** The Opponent's mistake or blunder (lastMoveSan) left a win that the Owner's move gave back. */
-  missedWin: boolean;
-  /** The Opponent's move that led here, in SAN; null at the start. */
-  lastMoveSan: string | null;
-}
-
-/** Whether the answer keeps the position, the Engine's best line, and what to show on the board. */
-export interface MistakeAnswer {
-  correct: boolean;
-  bestLineSan: string[];
-  bestLineUci: string[];
-  shown: string;
-  fenAfter: string;
-  dueAt: string;
-}
-
-/** A Game where the Owner left their own Repertoire. */
-export interface OwnerDeviation {
-  game: GameSummary;
-  ply: number;
-  nodeId: number;
-  san: string;
-  expected: string[];
 }
 
 export interface Game extends GameSummary {
@@ -248,11 +161,6 @@ export interface AnalysisUpdate {
 /** Move Classification: what a move gave away, or that it was the only good move (great). */
 export type Classification = 'inaccuracy' | 'mistake' | 'blunder' | 'great';
 
-/** A great move: nothing better to show, nothing to train. */
-export function isGoodMove(c: Classification | null | undefined): boolean {
-  return c === 'great';
-}
-
 /** The move symbol for a Move Classification, as Copy writes it into the Game. */
 export const CLASSIFICATION_SYMBOLS: Record<Classification, string> = {
   inaccuracy: '?!', mistake: '?', blunder: '??', great: '!',
@@ -283,7 +191,6 @@ export interface AssessedMove {
   explanation: string | null;
 }
 
-/** Game Analysis output, kept apart from the Owner's Annotations. */
 /** Elo estimates for one Game's play from its Accuracy; margin is the typical error, sides what it is calibrated on. */
 export interface GameRating {
   white: number | null;
@@ -292,6 +199,18 @@ export interface GameRating {
   sides: number;
 }
 
+/**
+ * The rules behind the marks, from the backend: where each Move Classification starts, in percentage
+ * points of winning chance given away, and how many rated, analysed sides a Game Rating needs.
+ */
+export interface AssessmentRules {
+  inaccuracyFrom: number;
+  mistakeFrom: number;
+  blunderFrom: number;
+  gameRatingMinSides: number;
+}
+
+/** Game Analysis output, kept apart from the Owner's Annotations. */
 export interface EngineAssessment {
   gameId: number;
   engineName: string;
@@ -307,6 +226,7 @@ export interface EngineAssessment {
   gameRating: GameRating | null;
   positions: AssessedPosition[];
   moves: AssessedMove[];
+  rules: AssessmentRules;
 }
 
 export interface AnalysisQueue {
@@ -444,13 +364,6 @@ export interface Tablebase {
   moves: TablebaseMove[];
 }
 
-export interface PositionSearchResult {
-  /** Games that reached the position. */
-  gameCount: number;
-  /** The newest of them (at most 200). */
-  games: PositionGame[];
-}
-
 /** The Owner's score over some Games, from the Owner's side. percent: a draw counts half. */
 export interface Score {
   games: number;
@@ -549,15 +462,6 @@ export interface Highlights {
   shortestGame: GameLength | null;
   /** The Game with the most moves. */
   longestGame: GameLength | null;
-}
-
-/** Whose classified moves Game Analysis shows: the Owner's or the Opponent's. */
-export type MistakeSide = 'mine' | 'opponent';
-
-/** Whether the move at this ply (1 = White's first move) was played by the given side. */
-export function playedBy(ply: number, side: MistakeSide, ownerColour: OwnerColour): boolean {
-  const white = ply % 2 === 1;
-  return (white === (ownerColour === 'white')) === (side === 'mine');
 }
 
 /** A result as the Owner sees it. Stored Games keep the board result (1-0, 0-1, ½-½). */
@@ -669,9 +573,6 @@ export class Api {
   setEvent(gameIds: number[], event: string): Observable<{ updated: number; event: Named | null }> {
     return this.http.put<{ updated: number; event: Named | null }>('/api/games/event', { gameIds, event });
   }
-  searchSites(search: string): Observable<string[]> {
-    return this.http.get<string[]>('/api/sites', { params: { search } });
-  }
   searchTags(search: string): Observable<Named[]> {
     return this.http.get<Named[]>('/api/tags', { params: { search } });
   }
@@ -699,11 +600,6 @@ export class Api {
   openingTree(fen: string): Observable<OpeningTree> {
     return this.http.get<OpeningTree>('/api/research/tree', { params: { fen } });
   }
-  /** Games whose main line reached the position. */
-  searchPosition(fen: string): Observable<PositionSearchResult> {
-    return this.http.get<PositionSearchResult>('/api/research/search', { params: { fen } });
-  }
-
   /** The Masters source (Lichess) for a position. Unavailability comes back as data, not an error. */
   masters(fen: string): Observable<Masters> {
     return this.http.get<Masters>('/api/research/masters', { params: { fen } });
@@ -715,59 +611,6 @@ export class Api {
   /** A Master Game from Lichess; with a FEN, ply says where that position occurs in it. */
   masterGame(id: string, fen?: string): Observable<MasterGame> {
     return this.http.get<MasterGame>(`/api/research/masters/games/${encodeURIComponent(id)}`, { params: fen ? { fen } : {} });
-  }
-
-  // Repertoire
-  deviation(gameId: number): Observable<Deviation> {
-    return this.http.get<Deviation>(`/api/games/${gameId}/deviation`);
-  }
-  /** The Owner's own Deviations; the filters are the game list's. */
-  ownerDeviations(filters: Record<string, string>): Observable<OwnerDeviation[]> {
-    return this.http.get<OwnerDeviation[]>('/api/repertoire/deviations', { params: filters });
-  }
-  // Mistake Training
-  mistakeTrainingSummary(): Observable<TrainingSummary> {
-    return this.http.get<TrainingSummary>('/api/training/mistakes');
-  }
-  nextMistake(): Observable<MistakeItem | null> {
-    return this.http.get<MistakeItem | null>('/api/training/mistakes/next');
-  }
-  /** Moves other than the best one are judged by the Engine, which takes a moment. */
-  answerMistake(itemId: number, move: string): Observable<MistakeAnswer> {
-    return this.http.post<MistakeAnswer>(`/api/training/mistakes/${itemId}/answer`, { move });
-  }
-
-  // Repertoire Training
-  /** Items due today and in all; keeps the items in step with the Repertoire. */
-  repertoireTrainingSummary(): Observable<TrainingSummary> {
-    return this.http.get<TrainingSummary>('/api/training/repertoire');
-  }
-  /** The item due first, or null when nothing is due today. */
-  nextRepertoireItem(): Observable<RepertoireTrainingItem | null> {
-    return this.http.get<RepertoireTrainingItem | null>('/api/training/repertoire/next');
-  }
-  answerRepertoireItem(itemId: number, move: string): Observable<TrainingAnswer> {
-    return this.http.post<TrainingAnswer>(`/api/training/repertoire/${itemId}/answer`, { move });
-  }
-
-  repertoire(side: OwnerColour): Observable<Repertoire> {
-    return this.http.get<Repertoire>(`/api/repertoire/${side}`);
-  }
-  /** Plays the moves (UCI) from a node (null: the start); moves already there are followed, so lines merge. */
-  addRepertoireLine(side: OwnerColour, parentId: number | null, moves: string[]): Observable<{ nodeId: number; repertoire: Repertoire }> {
-    return this.http.post<{ nodeId: number; repertoire: Repertoire }>(`/api/repertoire/${side}/lines`, { parentId, moves });
-  }
-  deleteRepertoireFrom(side: OwnerColour, nodeId: number): Observable<Repertoire> {
-    return this.http.delete<Repertoire>(`/api/repertoire/${side}/nodes/${nodeId}`);
-  }
-  deleteRepertoireVariation(side: OwnerColour, nodeId: number): Observable<Repertoire> {
-    return this.http.delete<Repertoire>(`/api/repertoire/${side}/nodes/${nodeId}/variation`);
-  }
-  promoteRepertoire(side: OwnerColour, nodeId: number): Observable<Repertoire> {
-    return this.http.post<Repertoire>(`/api/repertoire/${side}/nodes/${nodeId}/promote`, null);
-  }
-  setRepertoireComment(side: OwnerColour, nodeId: number, text: string): Observable<Repertoire> {
-    return this.http.put<Repertoire>(`/api/repertoire/${side}/nodes/${nodeId}/comment`, { text });
   }
 
   // Settings

@@ -35,7 +35,7 @@ The standard text format for chess games. Used to bring Games in and out of the 
 ## Moves and commentary
 
 **Main line**
-The moves actually played in a Game: the first continuation at every point of its moves. The ECO code, the opening name and the position index (what Position Search and the Opening Tree look up) are derived from it, and follow it whenever the moves change.
+The moves actually played in a Game: the first continuation at every point of its moves. The ECO code, the opening name and the position index (what the Opening Tree looks up) are derived from it, and follow it whenever the moves change.
 
 **Variation**
 An alternative sequence of moves branching off the moves actually played. Variations can contain further Variations.
@@ -69,9 +69,6 @@ A per-player percentage summarising how closely their moves in a Game matched th
 **Game Rating**
 An Elo estimate of how one side played in one Game ("Played like"), from its Accuracy. It is calibrated on the Collection itself (a straight line through every rated, analysed side's Accuracy and recorded Elo), shown with its typical error, and only once there are enough such sides.
 
-**Missed Win**
-A move of the Owner's right after the Opponent's mistake or blunder that gave much of the advantage back without being a mistake itself: the Owner was at least two pawns ahead and gave back at least two pawns (scores capped at ten pawns, mate counting as ten). Measured in centipawns because winning chance hardly separates +9 from +4.
-
 ## Research
 
 **Opening Tree**
@@ -80,11 +77,8 @@ Move statistics for the current position. Its "My games" source draws on every G
 **Master Game**
 A game between strong players, shown in the Opening Tree's Masters source. Not a Game: the Owner did not play it, and it is never stored in the Collection.
 
-**Position Search**
-Finding every Game that reached a given position, regardless of the move order that led there.
-
 **Analysis Board**
-A board with no Game behind it, for analysing any position: from the starting position or one set up by hand or from a FEN. Its moves and Variations are kept in the browser, not in the Collection, until the Owner saves them as a Game or adds them to the Repertoire (both only from the starting position).
+A board with no Game behind it, for analysing any position: from the starting position or one set up by hand or from a FEN. Its moves and Variations are kept in the browser, not in the Collection, until the Owner saves them as a Game (only from the starting position).
 
 **Tablebase**
 A solved database of endgames with few pieces, giving the exact result and best move. Looked up online.
@@ -92,17 +86,3 @@ A solved database of endgames with few pieces, giving the exact result and best 
 **Dossier**
 The summary page for a Player: head-to-head score against the Owner, rating history, the openings they played and the Games against them.
 The Owner is not a Player and has no Dossier: the Owner's own figures are **My statistics**.
-
-## Training
-
-**Repertoire**
-The opening lines the Owner intends to play, one for White and one for Black, stored as trees of moves.
-
-**Deviation**
-The move with which either side left the Owner's Repertoire for good. The check works by position, so a Game that leaves the Repertoire and later comes back into it by another move order (a transposition) is still in the Repertoire up to there. When the Repertoire simply has no move for a position the Game reached, that is the end of the Repertoire, not a Deviation.
-
-**Repertoire Training**
-Drilling Repertoire lines with spaced repetition.
-
-**Mistake Training**
-Replaying positions from the Owner's own Games where Game Analysis found a mistake or blunder, or a Missed Win, as puzzles to solve.

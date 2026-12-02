@@ -15,8 +15,6 @@ public sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> op
     public DbSet<EngineRecord> Engines => Set<EngineRecord>();
     public DbSet<EngineAssessmentRecord> EngineAssessments => Set<EngineAssessmentRecord>();
     public DbSet<PositionIndexRecord> PositionIndex => Set<PositionIndexRecord>();
-    public DbSet<RepertoireNodeRecord> RepertoireNodes => Set<RepertoireNodeRecord>();
-    public DbSet<TrainingItemRecord> TrainingItems => Set<TrainingItemRecord>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -57,24 +55,6 @@ public sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> op
             engine.HasData(EngineRecord.Stockfish());
         });
 
-        model.Entity<RepertoireNodeRecord>(node =>
-        {
-            node.Property(n => n.Side).HasConversion<string>().HasMaxLength(5);
-            node.Property(n => n.Uci).HasMaxLength(5);
-            node.Property(n => n.San).HasMaxLength(10);
-            node.Property(n => n.Comment).HasMaxLength(GameDetailLimits.Notes);
-            node.HasOne(n => n.Parent).WithMany().HasForeignKey(n => n.ParentId).OnDelete(DeleteBehavior.Cascade);
-            node.HasIndex(n => new { n.Side, n.ParentId, n.Order });
-        });
-
-        model.Entity<TrainingItemRecord>(item =>
-        {
-            item.Property(i => i.Kind).HasConversion<string>().HasMaxLength(20);
-            item.Property(i => i.Key).HasMaxLength(100);
-            item.HasIndex(i => new { i.Kind, i.Key }).IsUnique();
-            item.HasIndex(i => new { i.Kind, i.DueAt });
-        });
-
         model.Entity<PositionIndexRecord>(position =>
         {
             position.Property(p => p.Uci).HasMaxLength(5);
@@ -102,12 +82,6 @@ public sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> op
             node.HasIndex(n => new { n.GameId, n.ParentId, n.Order });
         });
     }
-}
-
-public static class OwnerColours
-{
-    /// <summary>The Chess Rules colour of a side the Owner plays.</summary>
-    public static Rules.Color ToColor(this OwnerColour colour) => colour == OwnerColour.White ? Rules.Color.White : Rules.Color.Black;
 }
 
 public enum OwnerColour
@@ -160,76 +134,13 @@ public sealed class GameRecord
     /// <summary>The Game's main-line positions, kept in step with the move tree (see <see cref="PositionIndexRecord"/>).</summary>
     public List<PositionIndexRecord> Positions { get; set; } = [];
 
-    /// <summary>The Owner's own Elo in this Game (null when unrated).</summary>
-    public int? OwnerElo() => OwnerColour == OwnerColour.White ? WhiteElo : BlackElo;
-
     /// <summary>The Opponent's Elo in this Game (null when unrated).</summary>
     public int? OpponentElo() => OwnerColour == OwnerColour.White ? BlackElo : WhiteElo;
 }
 
 /// <summary>
-/// One move of the Owner's Repertoire for one colour: what the Owner intends to play, as a move
-/// tree with the same Variation behaviour as a Game's (the first child is the main continuation).
-/// </summary>
-public sealed class RepertoireNodeRecord : ITreeNode
-{
-    public int Id { get; set; }
-
-    /// <summary>Whose Repertoire: the lines the Owner plays with White, or with Black.</summary>
-    public OwnerColour Side { get; set; }
-
-    public int? ParentId { get; set; }
-
-    /// <summary>Set when a new line is added in one go, so ids are assigned on save.</summary>
-    public RepertoireNodeRecord? Parent { get; set; }
-
-    public int Order { get; set; }
-    public string Uci { get; set; } = "";
-    public string San { get; set; } = "";
-    public string? Comment { get; set; }
-}
-
-/// <summary>What a training item drills.</summary>
-public enum TrainingKind
-{
-    /// <summary>A Repertoire position where the Owner must play the Repertoire move.</summary>
-    Repertoire,
-
-    /// <summary>A position from the Owner's Games where Game Analysis found a mistake or blunder.</summary>
-    Mistake,
-}
-
-/// <summary>
-/// One thing to remember, scheduled by spaced repetition (SM-2 style): Repertoire Training and
-/// Mistake Training share these records and the scheduler (see Training.SpacedRepetition).
-/// </summary>
-public sealed class TrainingItemRecord
-{
-    public int Id { get; set; }
-    public TrainingKind Kind { get; set; }
-
-    /// <summary>What the item is, unique within its kind, e.g. the Repertoire side and position.</summary>
-    public string Key { get; set; } = "";
-
-    /// <summary>Right answers in a row since the last wrong one.</summary>
-    public int Repetitions { get; set; }
-
-    /// <summary>The last interval in days (0 after a wrong answer).</summary>
-    public int IntervalDays { get; set; }
-
-    /// <summary>The SM-2 ease factor: how fast intervals grow (2.5 to start, never below 1.3).</summary>
-    public double Ease { get; set; } = 2.5;
-
-    /// <summary>UTC. A new item is due when it is created.</summary>
-    public DateTime DueAt { get; set; }
-
-    /// <summary>UTC; null for an item never answered.</summary>
-    public DateTime? ReviewedAt { get; set; }
-}
-
-/// <summary>
 /// The position index: one row per main-line position of a Game, the starting position and the
-/// final one included. Variations are never indexed. It drives the Opening Tree and Position Search,
+/// final one included. Variations are never indexed. It drives the Opening Tree
 /// and is rebuilt whenever a Game's main line changes.
 /// </summary>
 public sealed class PositionIndexRecord
@@ -277,7 +188,7 @@ public static class GameDetailLimits
 /// One move in a Game's move tree. Children are ordered by <see cref="Order"/>; the first child is
 /// the main continuation and later children are Variations.
 /// </summary>
-public sealed class MoveNodeRecord : ITreeNode
+public sealed class MoveNodeRecord
 {
     public int Id { get; set; }
     public int GameId { get; set; }
@@ -352,6 +263,14 @@ public sealed class EngineRecord
 
     /// <summary>What the program called itself when the path was saved ("id name"), e.g. "Stockfish 17.1".</summary>
     public string? ReportedName { get; set; }
+
+    /// <summary>The same program and timings, run with other threads and hash (one line: MultiPV 1). Not stored.</summary>
+    public EngineRecord WithResources(int threads, int hashMb) => new()
+    {
+        Id = Id, Name = Name, Path = Path, Arguments = Arguments, ReportedName = ReportedName,
+        AnalysisMsPerMove = AnalysisMsPerMove, InteractiveSecondsLimit = InteractiveSecondsLimit,
+        MultiPv = 1, Threads = threads, HashMb = hashMb,
+    };
 
     /// <summary>The shipped definition, with the Interactive Analysis defaults.</summary>
     public static EngineRecord Stockfish() =>

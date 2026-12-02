@@ -122,20 +122,16 @@ public static class EngineTestExtensions
 public sealed class AnalysisClient : IAsyncDisposable
 {
     private readonly List<AnalysisUpdateDto> _updates = [];
-    private readonly List<string> _errors = [];
 
     public AnalysisClient(HubConnection connection)
     {
         Connection = connection;
         connection.On<AnalysisUpdateDto>("lines", u => { lock (_updates) _updates.Add(u); });
-        connection.On<string>("engineError", e => { lock (_errors) _errors.Add(e); });
     }
 
     public HubConnection Connection { get; }
 
     public IReadOnlyList<AnalysisUpdateDto> Updates { get { lock (_updates) return [.. _updates]; } }
-
-    public IReadOnlyList<string> Errors { get { lock (_errors) return [.. _errors]; } }
 
     public Task AnalyseAsync(int requestId, params string[] moves) => Connection.InvokeAsync("Analyse", requestId, moves);
 

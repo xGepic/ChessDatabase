@@ -3,25 +3,21 @@
     <div class="board-column">
       <div class="board-with-bar">
         <app-eval-bar [evaluation]="barEvaluation()" [source]="engine.on() ? 'engine' : 'analysis'" [orientation]="orientation()" />
-        <app-board [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" [arrow]="engineArrow()" [badge]="badge()"
-                   (move)="onBoardMove($event)" />
+        <app-board [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" [arrow]="board.engineArrow()" [badge]="badge()"
+                   (move)="board.boardMove($event)" />
       </div>
       <app-material-balance [fen]="fen()" />
 
       <div class="board-tools" role="toolbar" aria-label="Board">
         <div class="tool-group">
-          <button type="button" class="icon-button" (click)="goTo(null)" title="Start (Home)" aria-label="Start"><app-icon name="first" /></button>
-          <button type="button" class="icon-button" (click)="goTo(current()?.parentId ?? null)" title="Back (←)" aria-label="Back"><app-icon name="back" /></button>
-          <button type="button" class="icon-button" (click)="forward()" title="Forward (→)" aria-label="Forward"><app-icon name="forward" /></button>
-          <button type="button" class="icon-button" (click)="toEnd()" title="End (End)" aria-label="End"><app-icon name="last" /></button>
+          <button type="button" class="icon-button" (click)="board.goTo(null)" title="Start (Home)" aria-label="Start"><app-icon name="first" /></button>
+          <button type="button" class="icon-button" (click)="board.goTo(current()?.parentId ?? null)" title="Back (←)" aria-label="Back"><app-icon name="back" /></button>
+          <button type="button" class="icon-button" (click)="board.forward()" title="Forward (→)" aria-label="Forward"><app-icon name="forward" /></button>
+          <button type="button" class="icon-button" (click)="board.toEnd()" title="End (End)" aria-label="End"><app-icon name="last" /></button>
         </div>
-        <button type="button" class="icon-button" (click)="flipped.set(!flipped())" data-testid="flip" title="Flip board (F)" aria-label="Flip board"><app-icon name="flip" /></button>
+        <button type="button" class="icon-button" (click)="board.flipped.set(!board.flipped())" data-testid="flip" title="Flip board (F)" aria-label="Flip board"><app-icon name="flip" /></button>
         <span class="tool-divider" aria-hidden="true"></span>
-        <button type="button" class="quiet" data-testid="add-to-repertoire" (click)="addToRepertoire()" aria-label="Add to Repertoire"
-                title="Add the moves up to here to your Repertoire for the colour you had"><app-icon name="book" />Add to Repertoire</button>
-        <a class="button quiet" routerLink="/search" [queryParams]="{ fen: fen() }" data-testid="search-this-position" aria-label="Search position"
-           title="Find every Game that reached this position"><app-icon name="search" />Search position</a>
-        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!play.playing() || play.gameOverOnBoard()"
+        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!play.playing() || board.gameOver()"
                 title="Play the position out against Stockfish"><app-icon name="play" />Play from here</button>
         <span class="spacer"></span>
         <details class="menu" #exportMenu>
@@ -31,18 +27,17 @@
           </div>
         </details>
       </div>
-      @if (error() || repertoireMessage()) {
+      @if (error()) {
         <div class="board-messages">
           @if (error()) { <span class="board-error" role="alert" data-testid="move-error">{{ error() }}</span> }
-          @if (repertoireMessage()) { <span class="board-note" role="status" data-testid="repertoire-message">{{ repertoireMessage() }}</span> }
         </div>
       }
       <app-play-controls [game]="play" [explored]="explore().length > 0" />
       @if (explore().length) {
         <div class="explore-bar" role="status" data-testid="explore-bar">
-          <span class="explore-line">Exploring <span class="mono" data-testid="explore-line">{{ exploreLine() }}</span>, not saved.</span>
-          <button type="button" data-testid="explore-add" (click)="addExploration()">Add to Game</button>
-          <button type="button" data-testid="explore-back" (click)="stopExploring()">Back to the Game</button>
+          <span class="explore-line">Exploring <span class="mono" data-testid="explore-line">{{ board.exploreLine() }}</span>, not saved.</span>
+          <button type="button" data-testid="explore-add" (click)="board.addExploration()">Add to Game</button>
+          <button type="button" data-testid="explore-back" (click)="board.stopExploring()">Back to the Game</button>
         </div>
       }
     </div>
@@ -52,7 +47,7 @@
         <div class="plates">
           <div class="plate" [class.owner]="g.ownerColour === 'white'">
             <span class="colour-dot"></span>
-            @if (g.ownerColour === 'black' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }
+            <app-player-title [title]="titleOn(g, 'white')" />
             @if (g.ownerColour === 'black') {
               <a class="name" data-testid="white-name" [routerLink]="['/players', g.opponent.id]" title="Open the Dossier">{{ g.white }}</a>
             } @else { <span class="name" data-testid="white-name">{{ g.white }}</span> }
@@ -60,7 +55,7 @@
           </div>
           <div class="plate" [class.owner]="g.ownerColour === 'black'">
             <span class="colour-dot black"></span>
-            @if (g.ownerColour === 'white' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }
+            <app-player-title [title]="titleOn(g, 'black')" />
             @if (g.ownerColour === 'white') {
               <a class="name" data-testid="black-name" [routerLink]="['/players', g.opponent.id]" title="Open the Dossier">{{ g.black }}</a>
             } @else { <span class="name" data-testid="black-name">{{ g.black }}</span> }
@@ -77,22 +72,15 @@
         @if (g.eco) {
           <div class="sheet-opening" data-testid="opening"><span class="mono">{{ g.eco }}</span> {{ g.openingName }}</div>
         }
-        @if (deviationText(); as text) {
-          <div class="sheet-deviation" data-testid="deviation" [attr.data-by]="deviation()?.by">
-            @if (deviation()?.nodeId; as nodeId) {
-              <button type="button" class="link-button" (click)="goTo(nodeId)" title="Show the move">{{ text }}</button>
-            } @else { {{ text }} }
-          </div>
-        }
       </header>
-      <app-scoresheet [game]="g" [currentId]="currentId()" [marks]="marks()" [deviationId]="deviation()?.nodeId ?? null" (select)="goTo($event)" (action)="onTreeAction($event)" />
-      @if (!g.nodes.length) { <app-load-pgn [gameId]="g.id" (loaded)="onPgnLoaded($event)" /> }
-      <app-annotation-card [game]="g" [node]="current()" (saved)="onDetailsSaved($event)" />
+      <app-scoresheet [game]="g" [currentId]="currentId()" [marks]="marks()" (select)="board.goTo($event)" (action)="onTreeAction($event)" />
+      @if (!g.nodes.length) { <app-load-pgn [store]="store" [gameId]="g.id" /> }
+      <app-annotation-card [store]="store" [game]="g" [node]="current()" />
     </section>
 
     <div class="side-column">
       <app-engine-panel [on]="engine.on()" [update]="engine.update()" [error]="engine.error()" [fen]="fen()"
-                        [name]="engine.engineName()" (toggle)="toggleEngine()" (play)="onPlayLine($event)" />
+                        [name]="engine.engineName()" (toggle)="board.toggleEngine()" (play)="onPlayLine($event)" />
       <app-tablebase-panel [fen]="fen()" (play)="onTreeMove($event)" />
 
       <section class="panel tabbed">
@@ -104,18 +92,14 @@
           }
         </div>
         <div class="tab-body" role="tabpanel" id="side-panel-analysis" aria-labelledby="side-tab-analysis" [hidden]="sideTab() !== 'analysis'">
-          <app-assessment-card [gameId]="g.id" [assessment]="assessment()" [queue]="queue.status()" [error]="analysisError()"
-                               [ownerColour]="g.ownerColour" [whiteName]="g.white" [blackName]="g.black" [currentId]="currentId()"
-                               [side]="mistakeSide()" (sideChange)="mistakeSide.set($event)"
-                               [copyMessage]="copyMessage()" (copy)="onCopy($event)"
-                               (analyse)="onAnalyse($event)" (goToPly)="onGoToPly($event)" />
+          <app-assessment-card [analysis]="analysis" [queue]="queue.status()" [whiteName]="g.white" [blackName]="g.black"
+                               [currentId]="currentId()" (goToPly)="onGoToPly($event)" />
         </div>
         <div class="tab-body" role="tabpanel" id="side-panel-tree" aria-labelledby="side-tab-tree" [hidden]="sideTab() !== 'tree'">
-          <app-opening-tree [fen]="fen()" [game]="g" (play)="onTreeMove($event)" (openGame)="onOpenAtPosition($event)"
-                            (addToRepertoire)="addToRepertoire()" />
+          <app-opening-tree [fen]="fen()" [game]="g" (play)="onTreeMove($event)" (openGame)="onOpenAtPosition($event)" />
         </div>
         <div class="tab-body" role="tabpanel" id="side-panel-details" aria-labelledby="side-tab-details" [hidden]="sideTab() !== 'details'">
-          <app-game-details [game]="g" (saved)="onDetailsSaved($event)" (deleted)="onDelete()" />
+          <app-game-details [store]="store" [game]="g" (deleted)="onDelete()" />
         </div>
       </section>
     </div>

@@ -5,7 +5,7 @@ using static ChessDatabase.Api.ApiResults;
 
 namespace ChessDatabase.Api.Analysis;
 
-/// <param name="Copied">How many moves gained something: a symbol, a Variation or both.</param>
+/// <param name="Copied">1 when the move gained something (a symbol, a Variation or both), 0 when it was already in the Game.</param>
 public sealed record CopyResultDto(int Copied, GameDto Game);
 
 /// <summary>
@@ -21,37 +21,32 @@ public static class CopyAssessmentEndpoints
     {
         app.MapPost("/api/games/{id:int}/assessment/moves/{ply:int}/copy", async (int id, int ply, CollectionDbContext db, GameMoves gameMoves) =>
         {
-            if (await AssessmentQueries.LoadAsync(db, id) is not { } assessment) return Results.NotFound();
-            if (assessment.Moves.FirstOrDefault(m => m.Ply == ply) is not { } move) return Results.NotFound();
-            if (move.Classification is null) return Invalid("ply", "The Engine had nothing against that move.");
-            if (move.NodeId is null) return Invalid("ply", "That move has changed since the analysis. Analyse the Game again.");
+            if (await EngineAssessment.LoadAsync(db, id) is not { } assessment) return Results.NotFound();
+            if (assessment.Move(ply) is not { } move) return Results.NotFound();
+            if (move.Classification is not { } classification) return Invalid("ply", "The Engine had nothing against that move.");
+            if (move.NodeId is not { } nodeId) return Invalid("ply", "That move has changed since the analysis. Analyse the Game again.");
 
-            var copied = await CopyAsync(gameMoves, id, [move]);
-            return Results.Ok(new CopyResultDto(copied, (await GameQueries.LoadGameDtoAsync(db, id))!));
+            var copied = await CopyAsync(gameMoves, id, nodeId, classification, move.BestLineUci);
+            return Results.Ok(new CopyResultDto(copied ? 1 : 0, (await GameQueries.LoadGameDtoAsync(db, id))!));
         });
     }
 
-    /// <summary>Copies the moves and returns how many of them changed anything.</summary>
-    private static async Task<int> CopyAsync(GameMoves gameMoves, int gameId, List<AssessedMoveDto> moves)
+    /// <summary>Copies the move's symbol and, unless it was great, the Engine's line; whether anything changed.</summary>
+    private static async Task<bool> CopyAsync(
+        GameMoves gameMoves, int gameId, int nodeId, MoveClassification classification, IReadOnlyList<string> bestLineUci)
     {
-        if (moves.Count == 0) return 0;
         await using var edit = (await gameMoves.OpenAsync(gameId))!;
-        var copied = 0;
-        foreach (var move in moves)
+        if (edit.Node(nodeId) is not { } node) return false; // changed meanwhile
+        var changed = false;
+        if (!node.Nags.Any(Nags.IsMoveSymbol))
         {
-            if (edit.Node(move.NodeId!.Value) is not { } node) continue; // changed meanwhile
-            var changed = false;
-            if (!node.Nags.Any(Nags.IsMoveSymbol))
-            {
-                node.Nags = [SymbolFor(move.Classification!.Value), .. node.Nags];
-                changed = true;
-            }
-            if (!IsGood(move.Classification!.Value) && move.BestLineUci.Count > 0 && move.BestLineUci[0] != node.Uci)
-                changed |= (await edit.AddLineAsync(node.ParentId, [.. move.BestLineUci])).Changed;
-            if (changed) copied++;
+            node.Nags = [SymbolFor(classification), .. node.Nags];
+            changed = true;
         }
+        if (!IsGood(classification) && bestLineUci.Count > 0 && bestLineUci[0] != node.Uci)
+            changed |= (await edit.AddLineAsync(node.ParentId, [.. bestLineUci])).Changed;
         await edit.SaveAsync();
-        return copied;
+        return changed;
     }
 
     private static int SymbolFor(MoveClassification classification) => classification switch

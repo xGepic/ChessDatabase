@@ -3,42 +3,26 @@ using ChessDatabase.Rules;
 
 namespace ChessDatabase.Api.Games;
 
-/// <summary>A stored move in a move tree: a Game's or a Repertoire's.</summary>
-public interface ITreeNode
-{
-    int Id { get; }
-
-    /// <summary>Null for a move from the starting position.</summary>
-    int? ParentId { get; }
-
-    /// <summary>Among siblings, 0 is the main continuation; later ones are Variations.</summary>
-    int Order { get; set; }
-
-    string Uci { get; }
-
-    string San { get; }
-}
-
 /// <summary>
-/// A move tree loaded from its stored nodes (a Game's, a Repertoire's). Positions are replayed
-/// through Chess Rules, so every node's position comes from the rules, never from stored text.
-/// Variations behave the same in every tree: the first child is the main continuation.
+/// A Game's move tree, loaded from its stored nodes. Positions are replayed through Chess Rules,
+/// so every node's position comes from the rules, never from stored text. The first child of a
+/// node is the main continuation; later ones are Variations.
 /// </summary>
-public class MoveTree<TNode> where TNode : class, ITreeNode
+public sealed class MoveTree
 {
-    private readonly Dictionary<int, TNode> _nodes;
-    private readonly Dictionary<int, List<TNode>> _children = [];
-    private readonly List<TNode> _firstMoves;
+    private readonly Dictionary<int, MoveNodeRecord> _nodes;
+    private readonly Dictionary<int, List<MoveNodeRecord>> _children = [];
+    private readonly List<MoveNodeRecord> _firstMoves;
     private readonly Dictionary<int, (Position Position, int Ply)> _positionAfter = [];
 
-    public MoveTree(IEnumerable<TNode> nodes)
+    public MoveTree(IEnumerable<MoveNodeRecord> nodes)
     {
         _nodes = nodes.ToDictionary(n => n.Id);
         foreach (var group in _nodes.Values.Where(n => n.ParentId is not null).GroupBy(n => n.ParentId!.Value))
             _children[group.Key] = [.. group.OrderBy(n => n.Order)];
         _firstMoves = [.. _nodes.Values.Where(n => n.ParentId is null).OrderBy(n => n.Order)];
 
-        var queue = new Queue<(TNode Node, Position Before, int Ply)>(_firstMoves.Select(n => (n, StartPosition, 1)));
+        var queue = new Queue<(MoveNodeRecord Node, Position Before, int Ply)>(_firstMoves.Select(n => (n, StartPosition, 1)));
         while (queue.TryDequeue(out var item))
         {
             var after = item.Before.Play(Move.ParseUci(item.Node.Uci));
@@ -51,10 +35,10 @@ public class MoveTree<TNode> where TNode : class, ITreeNode
 
     public bool Contains(int nodeId) => _nodes.ContainsKey(nodeId);
 
-    public TNode Node(int nodeId) => _nodes[nodeId];
+    public MoveNodeRecord Node(int nodeId) => _nodes[nodeId];
 
     /// <summary>The ordered continuations of a node; null means the starting position.</summary>
-    public IReadOnlyList<TNode> ChildrenOf(int? nodeId) =>
+    public IReadOnlyList<MoveNodeRecord> ChildrenOf(int? nodeId) =>
         nodeId is null ? _firstMoves : _children.TryGetValue(nodeId.Value, out var list) ? list : [];
 
     /// <summary>The position after a node; null means the starting position.</summary>
@@ -108,11 +92,11 @@ public class MoveTree<TNode> where TNode : class, ITreeNode
     /// <paramref name="create"/> makes each new node and adds it wherever the caller keeps nodes;
     /// nothing is saved here. Returns the line's last node and whether anything is new.
     /// </summary>
-    public (TNode Last, bool Added) AddLine(int? parentId, Line line, Func<NewMove<TNode>, TNode> create)
+    public (MoveNodeRecord Last, bool Added) AddLine(int? parentId, Line line, Func<NewMove, MoveNodeRecord> create)
     {
         if (line.Count == 0) throw new ArgumentException("A line has at least one move.", nameof(line));
         int? at = parentId;
-        TNode? last = null, firstNew = null;
+        MoveNodeRecord? last = null, firstNew = null;
         foreach (var (uci, san) in line.Uci.Zip(line.San))
         {
             if (firstNew is null && ChildrenOf(at).FirstOrDefault(n => n.Uci == uci) is { } existing)
@@ -124,42 +108,13 @@ public class MoveTree<TNode> where TNode : class, ITreeNode
             if (firstNew is null)
             {
                 var siblings = ChildrenOf(at);
-                last = firstNew = create(new NewMove<TNode>(at, null, siblings.Count == 0 ? 0 : siblings.Max(n => n.Order) + 1, uci, san));
+                last = firstNew = create(new NewMove(at, null, siblings.Count == 0 ? 0 : siblings.Max(n => n.Order) + 1, uci, san));
             }
-            else last = create(new NewMove<TNode>(null, last, 0, uci, san));
+            else last = create(new NewMove(null, last, 0, uci, san));
         }
         return (last!, firstNew is not null);
     }
 
-    /// <summary>The tree as the API shows it: every node in reading order, with its position and annotations.</summary>
-    protected (IReadOnlyList<int> FirstMoves, IReadOnlyList<MoveNodeDto> Nodes) ToDtos(
-        Func<TNode, (string? Before, string? After, IReadOnlyList<int> Nags)> annotations)
-    {
-        var dtos = new List<MoveNodeDto>(_nodes.Count);
-        var stack = new Stack<TNode>(_firstMoves.AsEnumerable().Reverse());
-        while (stack.TryPop(out var node))
-        {
-            var children = ChildrenOf(node.Id);
-            var (after, ply) = _positionAfter[node.Id];
-            var (before, afterComment, nags) = annotations(node);
-            dtos.Add(new MoveNodeDto(
-                node.Id, node.ParentId, [.. children.Select(c => c.Id)], ply, node.San, node.Uci, after.ToFen(), before, afterComment, [.. nags]));
-            for (var i = children.Count - 1; i >= 0; i--) stack.Push(children[i]);
-        }
-        return ([.. _firstMoves.Select(n => n.Id)], dtos);
-    }
-}
-
-/// <summary>
-/// A node <see cref="MoveTree{TNode}.AddLine"/> asks the caller to create: under a stored parent
-/// (<paramref name="ParentId"/>, null for the start) or, further along a new line, under a node
-/// created just before (<paramref name="Parent"/>).
-/// </summary>
-public sealed record NewMove<TNode>(int? ParentId, TNode? Parent, int Order, string Uci, string San) where TNode : class;
-
-/// <summary>A Game's move tree.</summary>
-public sealed class MoveTree(IEnumerable<MoveNodeRecord> nodes) : MoveTree<MoveNodeRecord>(nodes)
-{
     /// <summary>The first continuations from the start: the moves actually played.</summary>
     public IReadOnlyList<MoveNodeRecord> MainLine()
     {
@@ -169,6 +124,26 @@ public sealed class MoveTree(IEnumerable<MoveNodeRecord> nodes) : MoveTree<MoveN
         return line;
     }
 
-    public (IReadOnlyList<int> FirstMoves, IReadOnlyList<MoveNodeDto> Nodes) ToDtos() =>
-        ToDtos(n => (n.CommentBefore, n.CommentAfter, n.Nags));
+    /// <summary>The tree as the API shows it: every node in reading order, with its position and annotations.</summary>
+    public (IReadOnlyList<int> FirstMoves, IReadOnlyList<MoveNodeDto> Nodes) ToDtos()
+    {
+        var dtos = new List<MoveNodeDto>(_nodes.Count);
+        var stack = new Stack<MoveNodeRecord>(_firstMoves.AsEnumerable().Reverse());
+        while (stack.TryPop(out var node))
+        {
+            var children = ChildrenOf(node.Id);
+            var (after, ply) = _positionAfter[node.Id];
+            dtos.Add(new MoveNodeDto(
+                node.Id, node.ParentId, [.. children.Select(c => c.Id)], ply, node.San, node.Uci, after.ToFen(), node.CommentBefore, node.CommentAfter, [.. node.Nags]));
+            for (var i = children.Count - 1; i >= 0; i--) stack.Push(children[i]);
+        }
+        return ([.. _firstMoves.Select(n => n.Id)], dtos);
+    }
 }
+
+/// <summary>
+/// A node <see cref="MoveTree.AddLine"/> asks the caller to create: under a stored parent
+/// (<paramref name="ParentId"/>, null for the start) or, further along a new line, under a node
+/// created just before (<paramref name="Parent"/>).
+/// </summary>
+public sealed record NewMove(int? ParentId, MoveNodeRecord? Parent, int Order, string Uci, string San);

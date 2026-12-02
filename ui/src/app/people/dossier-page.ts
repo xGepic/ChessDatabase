@@ -6,6 +6,7 @@ import { Api, Dossier, GameSummary, problemMessage, resultLabel } from '../api/a
 import { TimeChart, ratingPoints } from '../shared/time-chart';
 import { ScoreBar } from './score-bar';
 import { dateLabel } from '../shared/dates';
+import { PlayerTitle, titleOn } from '../shared/player-title';
 
 /**
  * A Player's Dossier: the Owner's head-to-head score, the Player's rating history (from the
@@ -13,13 +14,13 @@ import { dateLabel } from '../shared/dates';
  */
 @Component({
   selector: 'app-dossier-page',
-  imports: [RouterLink, TimeChart, ScoreBar],
+  imports: [PlayerTitle, RouterLink, TimeChart, ScoreBar],
   template: `
     @if (dossier(); as d) {
       <div class="dossier">
         <section class="card dossier-head">
           <header class="card-head">
-            <h1 data-testid="dossier-name">@if (titleOf(d.games); as title) { <span class="player-title" data-testid="player-title">{{ title }}</span> }{{ d.player.name }}</h1>
+            <h1 data-testid="dossier-name"><app-player-title [title]="titleOf(d.games)" />{{ d.player.name }}</h1>
             <span class="spacer"></span>
             <a routerLink="/players">All Players</a>
           </header>
@@ -71,8 +72,8 @@ import { dateLabel } from '../shared/dates';
               @for (g of d.games; track g.id) {
                 <tr tabindex="0" data-testid="dossier-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td [class.owner]="g.ownerColour === 'white'">@if (g.ownerColour === 'black' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.white }}{{ g.whiteElo ? ' (' + g.whiteElo + ')' : '' }}</td>
-                  <td [class.owner]="g.ownerColour === 'black'">@if (g.ownerColour === 'white' && g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.black }}{{ g.blackElo ? ' (' + g.blackElo + ')' : '' }}</td>
+                  <td [class.owner]="g.ownerColour === 'white'"><app-player-title [title]="titleOn(g, 'white')" />{{ g.white }}{{ g.whiteElo ? ' (' + g.whiteElo + ')' : '' }}</td>
+                  <td [class.owner]="g.ownerColour === 'black'"><app-player-title [title]="titleOn(g, 'black')" />{{ g.black }}{{ g.blackElo ? ' (' + g.blackElo + ')' : '' }}</td>
                   <td class="mono">{{ resultLabel(g.result) }}</td>
                   <td>{{ g.event?.name ?? '' }}</td>
                   <td class="mono">{{ g.eco ?? '' }}</td>
@@ -90,6 +91,7 @@ import { dateLabel } from '../shared/dates';
   `,
 })
 export class DossierPage {
+  protected readonly titleOn = titleOn;
   protected readonly dateLabel = dateLabel;
 
   /** Titles are recorded per Game: the one from the newest Game that gives one (the Games come newest first). */

@@ -81,6 +81,8 @@ public class GameAnalysisTests
         Assert.Equal((2, 64, 2.0), (assessment.Threads, assessment.HashMb, assessment.SecondsPerMove));
         Assert.False(assessment.Stale);
         Assert.Equal((88.0, 20.0), (assessment.WhiteAccuracy, assessment.BlackAccuracy));
+        // The rules behind the marks come along for the Owner to read: percentage points, and the sides a Game Rating needs.
+        Assert.Equal(new AssessmentRulesDto(5, 10, 15, 20), assessment.Rules);
 
         Assert.Equal([30, 30, 30, -40, -40, -30, null, null], assessment.Positions.Select(p => p.Cp));
         Assert.Equal([null, null, null, null, null, null, 1, 0], assessment.Positions.Select(p => p.Mate));
@@ -246,7 +248,10 @@ public sealed record AssessedMoveDto(
 
 public sealed record AssessmentDto(
     int GameId, string EngineName, int Threads, int HashMb, double SecondsPerMove, DateTimeOffset AnalysedAt, bool Stale,
-    double? WhiteAccuracy, double? BlackAccuracy, List<AssessedPositionDto> Positions, List<AssessedMoveDto> Moves);
+    double? WhiteAccuracy, double? BlackAccuracy, List<AssessedPositionDto> Positions, List<AssessedMoveDto> Moves,
+    AssessmentRulesDto? Rules = null);
+
+public sealed record AssessmentRulesDto(double InaccuracyFrom, double MistakeFrom, double BlunderFrom, int GameRatingMinSides);
 
 public static class AssessmentJson
 {

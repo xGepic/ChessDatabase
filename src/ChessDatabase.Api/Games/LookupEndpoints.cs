@@ -33,11 +33,5 @@ public static class LookupEndpoints
         app.MapGet("/api/tags", async (string? search, CollectionDbContext db) =>
             EventsAndTags.Search(await db.Tags.AsNoTracking().ToListAsync(), t => t.Name, search)
                 .Select(t => new TagDto(t.Id, t.Name)));
-
-        app.MapGet("/api/sites", async (string? search, CollectionDbContext db) =>
-        {
-            var sites = await db.Games.Where(g => g.Site != null).Select(g => g.Site!).Distinct().ToListAsync();
-            return EventsAndTags.Search(sites.DistinctBy(s => s.ToLowerInvariant()), s => s, search);
-        });
     }
 }

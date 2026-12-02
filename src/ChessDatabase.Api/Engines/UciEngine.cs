@@ -9,12 +9,40 @@ namespace ChessDatabase.Api.Engines;
 public sealed class EngineException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>
+/// How far a search goes: to a depth, for a time, both (whichever comes first) or, with neither,
+/// until it is stopped. <paramref name="SearchMoves"/> restricts it to those moves (UCI); null searches all.
+/// </summary>
+public sealed record SearchLimits(int? Depth = null, int? MoveTimeMs = null, IReadOnlyList<string>? SearchMoves = null)
+{
+    public static readonly SearchLimits UntilStopped = new();
+
+    internal string GoCommand()
+    {
+        var go = "go";
+        if (Depth is { } depth) go += $" depth {depth}";
+        if (MoveTimeMs is { } ms) go += $" movetime {ms}";
+        if (Depth is null && MoveTimeMs is null) go += " infinite";
+        if (SearchMoves is { Count: > 0 } moves) go += " searchmoves " + string.Join(' ', moves);
+        return go;
+    }
+}
+
+/// <summary>The Engine's answer: its best move and its last report on its main line (MultiPV 1), if it sent one.</summary>
+public sealed record SearchResult(string BestMove, UciInfo? Best);
+
+/// <summary>
 /// One running UCI engine process. Commands go to its standard input; its output lines are read
 /// in order by one consumer at a time. Disposing sends "quit" and kills the process if it lingers.
 /// </summary>
 public sealed class UciEngine : IAsyncDisposable
 {
     private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>How much longer than its time limit a search may take before the Engine counts as hung.</summary>
+    private static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a stopped search may take to answer before the Engine counts as hung.</summary>
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
     private readonly Process _process;
     private readonly Channel<string> _output = Channel.CreateUnbounded<string>(new() { SingleWriter = true });
     private readonly Lock _inputLock = new();
@@ -32,8 +60,6 @@ public sealed class UciEngine : IAsyncDisposable
     public int ProcessId => _process.Id;
 
     /// <summary>The options the Engine announced in its handshake ("option name ..."). Others are never sent.</summary>
-    public IReadOnlySet<string> AnnouncedOptions => _announcedOptions;
-
     private readonly HashSet<string> _announcedOptions = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Raised once when the engine is disposed.</summary>
@@ -95,7 +121,10 @@ public sealed class UciEngine : IAsyncDisposable
         return (end < 0 ? line[prefix.Length..] : line[prefix.Length..end]).Trim();
     }
 
-    public void Send(string command)
+    /// <summary>Tells the Engine the next search is from another game ("ucinewgame").</summary>
+    public void NewGame() => Send("ucinewgame");
+
+    private void Send(string command)
     {
         lock (_inputLock)
         {
@@ -105,7 +134,7 @@ public sealed class UciEngine : IAsyncDisposable
     }
 
     /// <summary>Sets up the position after these moves (UCI) from the starting position, or from <paramref name="start"/> when given.</summary>
-    public void SetPosition(IReadOnlyList<string> moves, Position? start = null)
+    private void SetPosition(IReadOnlyList<string> moves, Position? start = null)
     {
         var from = start is null || start.ToFen() == Position.InitialFen ? "startpos" : $"fen {start.ToFen()}";
         Send(moves.Count == 0 ? $"position {from}" : $"position {from} moves {string.Join(' ', moves)}");
@@ -137,12 +166,58 @@ public sealed class UciEngine : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Searches the position after <paramref name="moves"/> (from the starting position, or from
+    /// <paramref name="start"/>) and returns the Engine's best move. Each report ("info" with a score)
+    /// goes to <paramref name="onInfo"/> as it arrives. Cancelling stops the search: the Engine still
+    /// answers with its best move so far, which is returned, not thrown. One search at a time: the
+    /// Engine's output has one reader.
+    /// </summary>
+    /// <exception cref="EngineException">
+    /// The Engine quit, or did not answer in time: 30 s past the search's time limit, or 10 s after being stopped.
+    /// </exception>
+    public async Task<SearchResult> SearchAsync(
+        IReadOnlyList<string> moves, Position? start, SearchLimits limits,
+        Func<UciInfo, Task>? onInfo = null, CancellationToken cancellationToken = default)
+    {
+        using var deadline = new CancellationTokenSource();
+        if (limits.MoveTimeMs is { } ms) deadline.CancelAfter(TimeSpan.FromMilliseconds(ms) + AnswerGrace);
+        UciInfo? best = null;
+        try
+        {
+            SetPosition(moves, start);
+            Send(limits.GoCommand());
+            using var stop = cancellationToken.Register(() =>
+            {
+                try { Send("stop"); } catch (Exception e) when (e is IOException or InvalidOperationException) { }
+                deadline.CancelAfter(StopTimeout);
+            });
+            while (true)
+            {
+                var line = await ReadLineAsync(deadline.Token);
+                if (line.StartsWith("bestmove", StringComparison.Ordinal))
+                    return new SearchResult(line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) ?? "", best);
+                if (!UciInfo.TryParse(line, out var info)) continue;
+                if (info.MultiPv == 1) best = info;
+                if (onInfo is not null) await onInfo(info);
+            }
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            throw new EngineException("The Engine stopped answering.");
+        }
+        catch (Exception e) when (e is ChannelClosedException or IOException or InvalidOperationException)
+        {
+            throw new EngineException("The Engine stopped unexpectedly.", e);
+        }
+    }
+
     /// <summary>The next output line. Throws ChannelClosedException once the process has ended.</summary>
-    public ValueTask<string> ReadLineAsync(CancellationToken cancellationToken = default) =>
+    private ValueTask<string> ReadLineAsync(CancellationToken cancellationToken = default) =>
         _output.Reader.ReadAsync(cancellationToken);
 
     /// <summary>Reads (and drops) lines up to and including the first that matches.</summary>
-    public async Task ReadUntilAsync(Func<string, bool> match, CancellationToken cancellationToken = default)
+    private async Task ReadUntilAsync(Func<string, bool> match, CancellationToken cancellationToken = default)
     {
         while (!match(await ReadLineAsync(cancellationToken))) { }
     }

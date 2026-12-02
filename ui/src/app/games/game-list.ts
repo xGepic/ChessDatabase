@@ -6,6 +6,7 @@ import { Api, GameSummary, eloLabel, problemMessage, resultLabel } from '../api/
 import { AnalysisQueueService } from '../engine/analysis-queue';
 import { SuggestInput } from '../shared/suggest-input';
 import { dateFromLabel, dateLabel } from '../shared/dates';
+import { PlayerTitle, titleOn } from '../shared/player-title';
 
 /** The filter fields, as they appear in the URL and in the API's query parameters. */
 const FILTER_KEYS = ['opponentId', 'eventId', 'from', 'to', 'result', 'ownerColour'];
@@ -25,10 +26,11 @@ interface Column {
  */
 @Component({
   selector: 'app-game-list',
-  imports: [RouterLink, SuggestInput],
+  imports: [PlayerTitle, RouterLink, SuggestInput],
   templateUrl: './game-list.html',
 })
 export class GameList {
+  protected readonly titleOn = titleOn;
   constructor() {
     this.queue.watch();
   }

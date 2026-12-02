@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { Api, BoardMove, Game, MasterGameRef, Masters, OpeningTree, PositionGame, problemMessage, resultLabel } from '../api/api';
 import { dateLabel } from '../shared/dates';
+import { PlayerTitle, titleOn } from '../shared/player-title';
 
 /**
  * The Opening Tree for the board position, from the Owner's Games: every move played from here
@@ -11,6 +12,7 @@ import { dateLabel } from '../shared/dates';
  */
 @Component({
   selector: 'app-opening-tree',
+  imports: [PlayerTitle],
   template: `
     <section class="card tree-card" aria-label="Opening Tree" data-testid="opening-tree">
       <header class="card-head">
@@ -22,10 +24,6 @@ import { dateLabel } from '../shared/dates';
                   [class.on]="source() === 'masters'" (click)="source.set('masters')">Masters</button>
         </div>
         <span class="spacer"></span>
-        @if (repertoireLink()) {
-          <button type="button" class="link-button" data-testid="tree-add-to-repertoire" (click)="addToRepertoire.emit()"
-                  title="Add the line up to this position to your Repertoire">+ Repertoire</button>
-        }
         @if (source() === 'mine') {
           @if (tree(); as t) { <span class="hint" data-testid="tree-count">{{ t.gameCount }} {{ t.gameCount === 1 ? 'Game' : 'Games' }}</span> }
         } @else if (masters()?.available) {
@@ -123,7 +121,7 @@ import { dateLabel } from '../shared/dates';
                 <button type="button" class="position-game" data-testid="tree-game" (click)="openGame.emit(p)"
                         [class.current]="p.game.id === game()?.id">
                   <span class="mono">{{ dateLabel(p.game.date) }}</span>
-                  <span>@if (p.game.ownerColour === 'black' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.white }} – @if (p.game.ownerColour === 'white' && p.game.opponentTitle) { <span class="player-title" data-testid="player-title">{{ p.game.opponentTitle }}</span> }{{ p.game.black }}</span>
+                  <span><app-player-title [title]="titleOn(p.game, 'white')" />{{ p.game.white }} – <app-player-title [title]="titleOn(p.game, 'black')" />{{ p.game.black }}</span>
                   <span class="mono">{{ resultLabel(p.game.result) }}</span>
                   <span class="hint">move {{ p.moveNumber }}</span>
                 </button>
@@ -143,6 +141,7 @@ import { dateLabel } from '../shared/dates';
   `,
 })
 export class OpeningTreePanel {
+  protected readonly titleOn = titleOn;
   protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
 
@@ -153,10 +152,6 @@ export class OpeningTreePanel {
   /** A move from the tree (either source): the Game view steps into it, or shows it without saving. */
   readonly play = output<BoardMove>();
   readonly openGame = output<PositionGame>();
-  /** Whether "+ Repertoire" is offered (the Analysis Board has its own button). */
-  readonly repertoireLink = input(true);
-  /** Add the line up to the board position to the Repertoire. */
-  readonly addToRepertoire = output<void>();
 
   private readonly router = inject(Router);
 

@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, startWith, switchMap } from 'rxjs';
 import { Api, PlayerRow } from '../api/api';
 import { dateLabel } from '../shared/dates';
+import { PlayerTitle } from '../shared/player-title';
 
 /** Every Player the Owner has played, with the Owner's score against them; each opens its Dossier. */
 @Component({
   selector: 'app-players-page',
-  imports: [RouterLink],
+  imports: [PlayerTitle, RouterLink],
   template: `
     <section class="card list-card">
       <header class="card-head">
@@ -27,7 +28,7 @@ import { dateLabel } from '../shared/dates';
             <tbody>
               @for (p of list; track p.id) {
                 <tr tabindex="0" data-testid="player-row" (click)="open(p)" (keydown.enter)="open(p)">
-                  <td>@if (p.title) { <span class="player-title" data-testid="player-title">{{ p.title }}</span> }<a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
+                  <td><app-player-title [title]="p.title" /><a [routerLink]="['/players', p.id]" (click)="$event.stopPropagation()">{{ p.name }}</a></td>
                   <td class="num">{{ p.score.games }}</td>
                   <td class="num mono">{{ p.score.games ? p.score.percent + '%' : '' }}</td>
                   <td class="mono">{{ dateLabel(p.lastDate) }}</td>

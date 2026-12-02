@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using ChessDatabase.Api.Collection;
 using ChessDatabase.Rules;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +27,6 @@ public static class EngineOpponent
     public const int MsPerMove = 1000;
 
     private const int Threads = 4, HashMb = 64;
-    private static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(10);
 
     /// <summary>Maps POST /api/engine/move: the Engine's move in a position.</summary>
     public static void MapEngineOpponentEndpoints(this IEndpointRouteBuilder app)
@@ -60,35 +58,12 @@ public static class EngineOpponent
     private static async Task<string> MoveAsync(
         EngineHost host, EngineRecord stockfish, IReadOnlyList<string> moves, Position start, int? elo, CancellationToken cancellationToken)
     {
-        var settings = new EngineRecord
-        {
-            Id = stockfish.Id, Name = stockfish.Name, Path = stockfish.Path, Arguments = stockfish.Arguments,
-            Threads = Math.Clamp(stockfish.Threads, 1, Threads), HashMb = Math.Min(stockfish.HashMb, HashMb),
-        };
+        var settings = stockfish.WithResources(threads: Math.Clamp(stockfish.Threads, 1, Threads), hashMb: Math.Min(stockfish.HashMb, HashMb));
         await using var engine = await host.StartAsync(settings, multiPv: 1, cancellationToken);
         await engine.ConfigureAsync(elo is { } strength ? [("UCI_LimitStrength", "true"), ("UCI_Elo", strength)] : [("UCI_LimitStrength", "false")], cancellationToken);
-        engine.Send("ucinewgame");
-        engine.SetPosition(moves, start);
-        engine.Send($"go movetime {MsPerMove}");
-
-        using var answer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        answer.CancelAfter(TimeSpan.FromMilliseconds(MsPerMove) + AnswerGrace);
-        try
-        {
-            while (true)
-            {
-                var line = await engine.ReadLineAsync(answer.Token);
-                if (line.StartsWith("bestmove", StringComparison.Ordinal))
-                    return line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) ?? "";
-            }
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new EngineException("The Engine stopped answering.");
-        }
-        catch (ChannelClosedException e)
-        {
-            throw new EngineException("The Engine stopped unexpectedly.", e);
-        }
+        engine.NewGame();
+        var result = await engine.SearchAsync(moves, start, new SearchLimits(MoveTimeMs: MsPerMove), cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return result.BestMove;
     }
 }

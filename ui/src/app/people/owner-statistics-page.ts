@@ -5,6 +5,7 @@ import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, OwnerColour, outc
 import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
 import { ScoreBar } from './score-bar';
+import { PlayerTitle } from '../shared/player-title';
 
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, average opponent rating,
@@ -12,7 +13,7 @@ import { ScoreBar } from './score-bar';
  */
 @Component({
   selector: 'app-owner-statistics-page',
-  imports: [ScoreBar, NgTemplateOutlet, Icon],
+  imports: [PlayerTitle, ScoreBar, NgTemplateOutlet, Icon],
   template: `
     <div class="stats">
       <h1 class="sr-only">My statistics</h1>
@@ -41,7 +42,7 @@ import { ScoreBar } from './score-bar';
               <dt>Best win</dt>
               <dd>
                 @if (s.highlights.bestWin; as g) {
-                  <strong class="highlight-figure mono" data-testid="best-win-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <strong class="highlight-figure mono" data-testid="best-win-elo" title="The Opponent's Elo">{{ g.opponentElo }}</strong>
                   <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-win', hideElo: true }" />
                 } @else { <span class="hint">No win against a rated Opponent.</span> }
               </dd>
@@ -50,7 +51,7 @@ import { ScoreBar } from './score-bar';
               <dt>Best draw</dt>
               <dd>
                 @if (s.highlights.bestDraw; as g) {
-                  <strong class="highlight-figure mono" data-testid="best-draw-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <strong class="highlight-figure mono" data-testid="best-draw-elo" title="The Opponent's Elo">{{ g.opponentElo }}</strong>
                   <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'best-draw', hideElo: true }" />
                 } @else { <span class="hint">No draw against a rated Opponent.</span> }
               </dd>
@@ -59,7 +60,7 @@ import { ScoreBar } from './score-bar';
               <dt>Worst loss</dt>
               <dd>
                 @if (s.highlights.worstLoss; as g) {
-                  <strong class="highlight-figure mono" data-testid="worst-loss-elo" title="The Opponent's Elo">{{ opponentElo(g) }}</strong>
+                  <strong class="highlight-figure mono" data-testid="worst-loss-elo" title="The Opponent's Elo">{{ g.opponentElo }}</strong>
                   <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'worst-loss', hideElo: true }" />
                 } @else { <span class="hint">No loss against a rated Opponent.</span> }
               </dd>
@@ -130,8 +131,8 @@ import { ScoreBar } from './score-bar';
               @for (g of o.games; track g.id) {
                 <tr tabindex="0" data-testid="opening-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td>@if (g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }{{ g.opponent.name }}</td>
-                  <td class="num mono">{{ opponentElo(g) ?? '' }}</td>
+                  <td><app-player-title [title]="g.opponentTitle" />{{ g.opponent.name }}</td>
+                  <td class="num mono">{{ g.opponentElo ?? '' }}</td>
                   <td><span class="mono">{{ resultLabel(g.result) }}</span> <span class="hint">{{ outcomeText(g) }}</span></td>
                   <td>{{ g.event?.name ?? '' }}</td>
                 </tr>
@@ -145,9 +146,9 @@ import { ScoreBar } from './score-bar';
     <!-- A highlighted Game: the Opponent (with title, and Elo unless the figure beside it is the Elo) and the date; opens the Game. -->
     <ng-template #gameLink let-g let-testid="testid" let-hideElo="hideElo">
       <button type="button" class="highlight-game" [attr.data-testid]="testid" (click)="openGame(g.id)" title="Open the Game">
-        @if (g.opponentTitle) { <span class="player-title">{{ g.opponentTitle }}</span> }
+        <app-player-title [title]="g.opponentTitle" />
         <span class="highlight-name">{{ g.opponent.name }}</span>
-        @if (!hideElo && opponentElo(g); as elo) { <span class="mono highlight-elo">{{ elo }}</span> }
+        @if (!hideElo && g.opponentElo; as elo) { <span class="mono highlight-elo">{{ elo }}</span> }
         @if (g.date) { <span class="hint mono">{{ dateLabel(g.date) }}</span> }
       </button>
     </ng-template>
@@ -204,11 +205,6 @@ export class OwnerStatisticsPage {
   protected outcomeText(g: GameSummary): string {
     const outcome = outcomeOf(g.result, g.ownerColour);
     return outcome === 'draw' ? 'drawn' : (outcome ?? '');
-  }
-
-  /** The Opponent's Elo in a Game, from the Owner's colour. */
-  protected opponentElo(g: GameSummary): number | null {
-    return g.ownerColour === 'white' ? g.blackElo : g.whiteElo;
   }
 
   protected openGame(id: number) {

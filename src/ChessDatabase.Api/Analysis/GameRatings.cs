@@ -44,7 +44,7 @@ public sealed class GameRatings
             .Select(a => a.Id).ToList();
         foreach (var record in await db.EngineAssessments.AsNoTracking().Where(a => missing.Contains(a.Id)).ToListAsync())
         {
-            var assessment = AssessmentQueries.Assess(record);
+            var assessment = EngineAssessment.Assess(record);
             _accuracy[record.Id] = (record.AnalysedAt, assessment.WhiteAccuracy, assessment.BlackAccuracy);
         }
 

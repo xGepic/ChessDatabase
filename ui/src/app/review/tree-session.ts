@@ -16,7 +16,7 @@ export interface ExploreStep {
 /** What the Owner can do to a move from its context menu. */
 export type TreeAction = 'promote' | 'delete-variation' | 'delete-from-here';
 
-/** The calls that change a move tree on the server (a Game's or a Repertoire's). Each answers with the whole tree. */
+/** The calls that change a move tree (a Game's on the server, the Analysis Board's in the browser). Each answers with the whole tree. */
 export interface TreePort<T extends MoveTreeView> {
   /** Plays moves from the parent (null: the start); answers with the line's last move. */
   addLine(parentId: number | null, moves: string[]): Observable<{ nodeId: number; tree: T }>;
@@ -26,8 +26,6 @@ export interface TreePort<T extends MoveTreeView> {
 }
 
 export interface TreeSessionHooks {
-  /** Before the board leaves the shown move or the tree changes, e.g. to save a comment being typed. */
-  beforeChange?(): void;
   /** A move played on the board was refused: the view puts the board back. */
   rejectedMove?(): void;
 }
@@ -36,7 +34,7 @@ export interface TreeSessionHooks {
 export type TreeStart = 'start' | 'end' | number;
 
 /**
- * Working on a move tree in a view (the Game view, the Repertoire page): which move the board
+ * Working on a move tree in a view (the Game view, the Analysis Board): which move the board
  * shows, moving around it, exploring moves without saving them, and changing the tree through a
  * {@link TreePort}. Server answers replace the tree; when the shown move is gone, the board steps
  * back to the nearest move that is left. An answer for a tree that is no longer shown is dropped.
@@ -102,7 +100,6 @@ export class TreeSession<T extends MoveTreeView> {
 
   /** Shows a move (null: the start); any exploration is dropped. */
   goTo(id: number | null) {
-    this.hooks.beforeChange?.();
     this.exploreSignal.set([]);
     this.currentIdSignal.set(id);
   }
@@ -236,7 +233,6 @@ export class TreeSession<T extends MoveTreeView> {
       failed?.();
       return;
     }
-    this.hooks.beforeChange?.();
     this.errorSignal.set('');
     const generation = this.generation;
     const from = this.currentId();

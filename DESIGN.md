@@ -275,17 +275,17 @@ The Owner's three-colour palette, warmed into a grey-brown room, with every othe
 ### Primary
 - **Deep Green** (select): fill only, always with cream ink (select-ink). Current scoresheet move, the chosen segment of a segmented control, annotation symbol "on", picker and context-menu highlight, position-editor palette "on", and the Opponent's title pill (GM, IM). Each carries a 1px Select Edge (select-edge, accent at 38%) as a border or inset ring, so the dark fill holds its shape on the panel.
 - **Primary Green** (primary): the one main action in a view, one step lighter than Deep Green so a button reads as pressable, with cream ink, a Select Edge border and a faint inner highlight. Hover goes to primary-hover and the border to Light Green. Also the text-selection highlight.
-- **Light Green** (accent): the same hue lifted for lines and text: the focus outline and input focus ring, the active panel tab's underline, link underline on hover, link-button, tree-move and classified-move hover text, checkbox and progress accents, the current marker on the eval graph, the caret and the "Missed Win" label. At low alpha it tints picked rows (10%), the explore bar (10% fill, 40% border) and the current classified row (14%).
+- **Light Green** (accent): the same hue lifted for lines and text: the focus outline and input focus ring, the active panel tab's underline, link underline on hover, link-button, tree-move and classified-move hover text, checkbox and progress accents, the current marker on the eval graph and the caret. At low alpha it tints picked rows (10%), the explore bar (10% fill, 40% border) and the current classified row (14%).
 
 ### Secondary
-- **Mint** (engine): everything the engine contributes in the interface. The big eval figure, engine line scores, engine moves in variations and best lines, the engine switch when on, chart lines and points, and the dashed outline on a Repertoire deviation.
+- **Mint** (engine): everything the engine contributes in the interface. The big eval figure, engine line scores, engine moves in variations and best lines, the engine switch when on, and chart lines and points.
 - **Forest Green** (engine-arrow): the engine's best-move arrow on the board (opacity 0.85), dark enough to hold on the wooden squares.
 
 ### Tertiary
 - **Classification Marks** (mark-great, mark-best, mark-inaccuracy, mark-mistake, mark-blunder): sage for a great move, a quiet cream for the Engine's own move, then a warm yellow, an orange and a hot red for how bad. Applied as the move's text colour with a 2px underline in the scoresheet, as round badges on the corner of the square the move went to, as dots in the classified list and eval graph, and as counts in the Game summary.
 - **Blunder Ink** (mark-blunder-ink): the blunder red lightened so red text keeps 4.5:1 on the lifted panels. The fill red (mark-blunder) stays for dots, badges, bars and the check glow.
-- **Sage** (good): success and positive verdicts: saved status, board notes, won share in score bars, tablebase wins, won outcomes, right answers in Training (12% fill behind).
-- **Danger Red** (danger): red as text only: errors, destructive buttons' text, tablebase losses, lost outcomes, wrong answers in Training, the weakest phase. Same value as Blunder Ink. Red fills (the lost share in score bars, blunder dots and badges, the tag remove hover) and tinted backgrounds at 9-12% use the fill red (mark-blunder).
+- **Sage** (good): success and positive verdicts: saved status, board notes, won share in score bars, tablebase wins, won outcomes.
+- **Danger Red** (danger): red as text only: errors, destructive buttons' text, tablebase losses, lost outcomes, the weakest phase. Same value as Blunder Ink. Red fills (the lost share in score bars, blunder dots and badges, the tag remove hover) and tinted backgrounds at 9-12% use the fill red (mark-blunder).
 
 ### Neutral
 - **Shell** (shell): the darkest brown-grey: the black share of the eval bar, black colour dots, the Black accuracy box, ink on the cream section pill and on mark badges.
@@ -338,7 +338,7 @@ The app is a sticky 60px top bar (brand mark and name, then the pill rail of sec
 
 The review screen is a three-column grid with 20px gaps: the board column, a 320px scoresheet panel, and a side column (min 320px). The board is a square computed from the viewport (`max(360px, min(100vh - 262px, 100vw - 840px, 860px))`), so it is always the largest element; when the Game Analysis strip shows, its 44px is taken from the board height. Under the board, 12px apart, sit the material strip and one row of tool buttons; when the column is narrower than 740px the tools drop their names and keep their icons. The scoresheet is sticky (top 84px) and scrolls internally. The side column stacks the Engine panel, the tablebase and a tabbed panel (Game Analysis, Opening Tree, Details) with 16px between.
 
-Below 1180px the side column drops under the board and becomes an auto-fit grid of 320px columns; below 760px everything is one column and the scoresheet stops being sticky. Training uses the same viewport-sized board beside a 320-460px panel.
+Below 1180px the side column drops under the board and becomes an auto-fit grid of 320px columns; below 760px everything is one column and the scoresheet stops being sticky.
 
 List screens cap at 1100px (1280px wide variant), centred; forms at 600px. Statistics and Dossiers lay out separate lifted tiles with 16px gaps: Statistics two across (four from 1760px, Highlights two wide), Dossiers a 320-420px column beside a wide one, collapsing to one column below 1100px.
 
@@ -376,7 +376,7 @@ Soft, modern corners on a four-step scale. Panels, the board's frame and promoti
 - Transitions run 160ms on background, border and colour, 120ms on the press, with `cubic-bezier(.16, 1, .3, 1)`.
 
 ### Segmented Control
-A sunken track (8px, 3px padding, 1px Edge) holding transparent 6px segments in Cream 2. The chosen segment fills Deep Green with cream ink at 700 and a Select Edge border. Used for Opening Tree sources, Game Analysis and Training options, the position editor and similar choices of a few.
+A sunken track (8px, 3px padding, 1px Edge) holding transparent 6px segments in Cream 2. The chosen segment fills Deep Green with cream ink at 700 and a Select Edge border. Used for Opening Tree sources, Game Analysis options, the position editor and similar choices of a few.
 
 ### Chips (Tags and Titles)
 - **Tag:** an 8% cream pill with an Edge, 12.5px at 600, and a small remove button whose hover fills the blunder red with shell ink.
@@ -405,7 +405,7 @@ Pickers, context menus and the export menu are Raised, 8px, with a Strong Rule b
 - **Panel tabs:** transparent, Cream 3 at 650; hover washes 5%; active goes Cream at 750 with a 2px rounded Light Green underline inset 10px.
 
 ### Scoresheet
-Numbered rows on a 40px / 1fr / 1fr grid. The current move is a 6px Deep Green chip with cream ink at 800 and a Select Edge ring. Classified moves take their mark colour (Blunder Ink for blunders) with a 2px underline offset 4px. Variations indent 48px in 13px, their moves in Mint with Cream 3 parentheses; comments indent the same in Cream 2. Above, the player plates (title pill, name, Elo in Cream 3, the Owner's Elo in Cream), then event, round, date and the 800-weight result, the opening and any deviation. Below, the annotation card for the current move.
+Numbered rows on a 40px / 1fr / 1fr grid. The current move is a 6px Deep Green chip with cream ink at 800 and a Select Edge ring. Classified moves take their mark colour (Blunder Ink for blunders) with a 2px underline offset 4px. Variations indent 48px in 13px, their moves in Mint with Cream 3 parentheses; comments indent the same in Cream 2. Above, the player plates (title pill, name, Elo in Cream 3, the Owner's Elo in Cream), then event, round, date and the 800-weight result and the opening. Below, the annotation card for the current move.
 
 ### Engine Panel
 A head with the on/off switch (a 40x22 sunken pill that fills Mint when on, its knob sliding over 220ms), the title, depth in Cream 2 and the 28px Mint eval. Lines are ruled rows with a 56px score column in Mint at 800 and ellipsised moves.

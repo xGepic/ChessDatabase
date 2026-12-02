@@ -50,15 +50,13 @@ public static class DossierEndpoints
             var player = await db.Players.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id);
             if (player is null) return Results.NotFound();
             var games = await db.Games.WithDetails().Where(g => g.OpponentId == id).ToListAsync();
-            var ownerName = await GameQueries.OwnerNameAsync(db);
-            var ids = games.Select(g => g.Id).ToList();
-            var analysed = (await db.EngineAssessments.Where(a => ids.Contains(a.GameId)).Select(a => a.GameId).ToListAsync()).ToHashSet();
+            var summaries = await GameSummaries.LoadAsync(db, games.Select(g => g.Id));
             return Results.Ok(new DossierDto(
                 PlayerDetailsDto.Of(player),
                 ScoreDto.Of(games),
                 Figures.RatingHistory(games, g => g.OpponentElo()),
                 Figures.ByOpening(games, g => g.Eco, (eco, name, score) => new OpeningScoreDto(eco, name, score)),
-                [.. Figures.NewestFirst(games).Select(g => GameQueries.ToSummary(g, ownerName, analysed.Contains(g.Id)))]));
+                [.. Figures.NewestFirst(games).Select(summaries.Of)]));
         });
     }
 }

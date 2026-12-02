@@ -1,18 +1,23 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { ANALYSIS_SECONDS, AnalysisQueue, Api, Classification, EngineAssessment, MistakeSide, OwnerColour, isGoodMove, playedBy } from '../api/api';
+import { ANALYSIS_SECONDS, AnalysisQueue, Api, AssessmentRules, Classification } from '../api/api';
+import { GameAnalysis, isGoodMove } from './game-analysis';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
-/** The kinds of move the summary counts, with what each means (the thresholds are Assessor's, in percentage points). */
-const KINDS: { kind: Classification | 'best'; label: string; symbol: string; meaning: string }[] = [
-  { kind: 'great', label: 'Great', symbol: '!',
-    meaning: "The only good move: the Engine's, where every other move would have been at least a mistake. Recaptures, checkmates and forced moves don't count." },
-  { kind: 'best', label: 'Best', symbol: '★', meaning: "The Engine's own move." },
-  { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', meaning: 'Gave away 5 to 10 percentage points of winning chance.' },
-  { kind: 'mistake', label: 'Mistake', symbol: '?', meaning: 'Gave away 10 to 15 percentage points of winning chance.' },
-  { kind: 'blunder', label: 'Blunder', symbol: '??', meaning: 'Gave away 15 percentage points of winning chance or more.' },
-];
+type Kind = { kind: Classification | 'best'; label: string; symbol: string; meaning: string };
+
+/** The kinds of move the summary counts, with what each means (the thresholds come from the backend, in percentage points). */
+function kindsFor(rules: AssessmentRules): Kind[] {
+  return [
+    { kind: 'great', label: 'Great', symbol: '!',
+      meaning: "The only good move: the Engine's, where every other move would have been at least a mistake. Recaptures, checkmates and forced moves don't count." },
+    { kind: 'best', label: 'Best', symbol: '★', meaning: "The Engine's own move." },
+    { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', meaning: `Gave away ${rules.inaccuracyFrom} to ${rules.mistakeFrom} percentage points of winning chance.` },
+    { kind: 'mistake', label: 'Mistake', symbol: '?', meaning: `Gave away ${rules.mistakeFrom} to ${rules.blunderFrom} percentage points of winning chance.` },
+    { kind: 'blunder', label: 'Blunder', symbol: '??', meaning: `Gave away ${rules.blunderFrom} percentage points of winning chance or more.` },
+  ];
+}
 
 /**
  * The Engine Assessment of the Game (ADR 0003: separate from the Owner's Annotations): Accuracy,
@@ -34,17 +39,17 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
       } @else if (waiting()) {
         <p class="assessment-note" data-testid="analysis-waiting">Waiting in the analysis queue.</p>
       }
-      @if (error()) { <p class="assessment-note error" role="alert" data-testid="analysis-error">{{ error() }}</p> }
+      @if (analysis().error()) { <p class="assessment-note error" role="alert" data-testid="analysis-error">{{ analysis().error() }}</p> }
 
-      @if (assessment(); as a) {
+      @if (analysis().assessment(); as a) {
         <table class="game-summary" data-testid="game-summary">
           <thead>
             <tr>
               <th scope="col"><span class="visually-hidden">Players</span></th>
-              <th scope="col" class="summary-player" [class.owner]="ownerColour() === 'white'" data-testid="summary-white">
+              <th scope="col" class="summary-player" [class.owner]="analysis().ownerColour() === 'white'" data-testid="summary-white">
                 <span class="colour-dot"></span><span class="summary-name">{{ whiteName() }}</span></th>
               <th scope="col"><span class="visually-hidden">Symbol</span></th>
-              <th scope="col" class="summary-player" [class.owner]="ownerColour() === 'black'" data-testid="summary-black">
+              <th scope="col" class="summary-player" [class.owner]="analysis().ownerColour() === 'black'" data-testid="summary-black">
                 <span class="colour-dot black"></span><span class="summary-name">{{ blackName() }}</span></th>
             </tr>
           </thead>
@@ -77,7 +82,7 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
         <details class="marks-help" data-testid="marks-help">
           <summary>What the marks mean</summary>
           <dl>
-            @for (k of kinds; track k.kind) {
+            @for (k of kinds(); track k.kind) {
               <div [attr.data-mark]="k.kind">
                 <dt><span class="summary-badge" [attr.data-mark]="k.kind" aria-hidden="true">{{ k.symbol }}</span>{{ k.label }}</dt>
                 <dd>{{ k.meaning }}</dd>
@@ -91,21 +96,21 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
             (Lichess's method).</p>
           <p>"Played like" turns Accuracy into an Elo. There is no reliable general formula for that, so it is calibrated on your
             own Collection: each analysed Game gives two points, each side's Accuracy against its recorded Elo, and a straight
-            line through them gives the estimate. ± is its typical error. It appears once {{ minSides }} rated, analysed sides
+            line through them gives the estimate. ± is its typical error. It appears once {{ a.rules.gameRatingMinSides }} rated, analysed sides
             are there; a single Game's Accuracy varies a lot, so read it as a rough guide.</p>
         </details>
-        <app-eval-graph [positions]="a.positions" [moves]="shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
+        <app-eval-graph [positions]="a.positions" [moves]="analysis().shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
 
         <div class="segmented mistake-side" role="radiogroup" aria-label="Whose moves">
-          <button type="button" role="radio" data-testid="side-mine" [attr.aria-checked]="side() === 'mine'" [class.on]="side() === 'mine'"
-                  (click)="sideChange.emit('mine')">My moves ({{ counts().mine }})</button>
-          <button type="button" role="radio" data-testid="side-opponent" [attr.aria-checked]="side() === 'opponent'" [class.on]="side() === 'opponent'"
-                  (click)="sideChange.emit('opponent')">Opponent's moves ({{ counts().opponent }})</button>
+          <button type="button" role="radio" data-testid="side-mine" [attr.aria-checked]="analysis().side() === 'mine'" [class.on]="analysis().side() === 'mine'"
+                  (click)="analysis().side.set('mine')">My moves ({{ analysis().counts().mine }})</button>
+          <button type="button" role="radio" data-testid="side-opponent" [attr.aria-checked]="analysis().side() === 'opponent'" [class.on]="analysis().side() === 'opponent'"
+                  (click)="analysis().side.set('opponent')">Opponent's moves ({{ analysis().counts().opponent }})</button>
         </div>
 
-        @if (classified().length) {
+        @if (analysis().classified().length) {
           <ul class="classified" data-testid="classified-moves">
-            @for (m of classified(); track m.ply) {
+            @for (m of analysis().classified(); track m.ply) {
               <li class="classified-row">
                 <button type="button" class="classified-move" [class.current]="m.nodeId !== null && m.nodeId === currentId()"
                         [attr.data-mark]="m.classification" data-testid="classified-move" [disabled]="m.nodeId === null"
@@ -118,13 +123,13 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
                 <button type="button" class="copy-move" data-testid="copy-move" [disabled]="m.nodeId === null"
                         [attr.aria-label]="'Copy ' + numberedLine(m.ply, [m.san]) + ' into the Game'"
                         [title]="isGoodMove(m.classification) ? 'Copy into the Game: the symbol' : 'Copy into the Game: the symbol and the Engine line as a Variation'"
-                        (click)="copy.emit(m.ply)">Copy</button>
+                        (click)="analysis().copy(m.ply)">Copy</button>
                 @if (m.explanation) { <p class="classified-why" data-testid="move-explanation">{{ m.explanation }}</p> }
               </li>
             }
           </ul>
         } @else {
-          <p class="assessment-note" data-testid="no-classified">{{ side() === 'mine' ? 'You made' : 'Your Opponent made' }} no inaccuracies, mistakes or blunders.</p>
+          <p class="assessment-note" data-testid="no-classified">{{ analysis().side() === 'mine' ? 'You made' : 'Your Opponent made' }} no inaccuracies, mistakes or blunders.</p>
         }
         @if (selected(); as m) {
           @if (!isGoodMove(m.classification)) {
@@ -133,8 +138,8 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
           </div>
           }
         }
-        @if (copyMessage()) {
-          <p class="assessment-note" role="status" data-testid="copy-status">{{ copyMessage() }}</p>
+        @if (analysis().copyMessage()) {
+          <p class="assessment-note" role="status" data-testid="copy-status">{{ analysis().copyMessage() }}</p>
         }
         @if (a.stale) {
           <p class="assessment-note warn" data-testid="assessment-stale">The moves have changed since this analysis. Analyse again to bring it up to date.</p>
@@ -154,42 +159,32 @@ const KINDS: { kind: Classification | 'best'; label: string; symbol: string; mea
           <label for="analysis-seconds">Time per position</label>
           <input #secondsInput id="analysis-seconds" class="elo" type="number" [min]="seconds.min" [max]="seconds.max" step="0.1"
                  [value]="defaultSeconds()" /> s
-          <button type="submit" class="primary" data-testid="analyse-game">{{ assessment() ? 'Analyse again' : 'Analyse Game' }}</button>
+          <button type="submit" class="primary" data-testid="analyse-game">{{ analysis().assessment() ? 'Analyse again' : 'Analyse Game' }}</button>
         </form>
       }
     </section>
   `,
 })
 export class AssessmentCard {
-  /** Rated, analysed sides needed before "Played like" appears (GameRatings.MinSides on the server). */
-  protected readonly minSides = 20;
   private readonly api = inject(Api);
 
-  readonly gameId = input.required<number>();
-  readonly assessment = input<EngineAssessment | null>(null);
+  readonly analysis = input.required<GameAnalysis>();
   readonly queue = input.required<AnalysisQueue>();
-  readonly error = input('');
-  readonly ownerColour = input<OwnerColour>('white');
   readonly whiteName = input('White');
   readonly blackName = input('Black');
   /** The move on the board. */
   readonly currentId = input<number | null>(null);
-  readonly analyse = output<number | undefined>();
   readonly goToPly = output<number>();
-  /** Copy one classified move (by ply) into the Game. */
-  readonly copy = output<number>();
-  /** The outcome of the last copy. */
-  readonly copyMessage = input('');
-  /** Whose classified moves are listed and marked. */
-  readonly side = input<MistakeSide>('mine');
-  readonly sideChange = output<MistakeSide>();
 
   protected readonly defaultSeconds = signal(2);
   protected readonly seconds = ANALYSIS_SECONDS;
   protected readonly numberedLine = numberedLine;
   protected readonly isGoodMove = isGoodMove;
 
-  protected readonly kinds = KINDS;
+  protected readonly kinds = computed(() => {
+    const rules = this.analysis().assessment()?.rules;
+    return rules ? kindsFor(rules) : [];
+  });
 
   protected kindLabel(c: Classification): string {
     return c === 'great' ? 'great move' : c;
@@ -202,51 +197,36 @@ export class AssessmentCard {
 
   protected readonly running = computed(() => {
     const r = this.queue().running;
-    return r && r.gameId === this.gameId() ? r : null;
+    return r && r.gameId === this.analysis().gameId() ? r : null;
   });
-  protected readonly waiting = computed(() => this.queue().queued.includes(this.gameId()));
-  /** Every move, with the Classification kept only for the side shown (the graph marks those). */
-  protected readonly shownMoves = computed(() =>
-    (this.assessment()?.moves ?? []).map((m) =>
-      m.classification && !playedBy(m.ply, this.side(), this.ownerColour()) ? { ...m, classification: null } : m,
-    ),
-  );
-  protected readonly classified = computed(() => this.shownMoves().filter((m) => m.classification));
-  protected readonly counts = computed(() => {
-    const moves = (this.assessment()?.moves ?? []).filter((m) => m.classification);
-    return {
-      mine: moves.filter((m) => playedBy(m.ply, 'mine', this.ownerColour())).length,
-      opponent: moves.filter((m) => playedBy(m.ply, 'opponent', this.ownerColour())).length,
-    };
+  protected readonly waiting = computed(() => {
+    const id = this.analysis().gameId();
+    return id !== null && this.queue().queued.includes(id);
   });
   /**
    * The Game at a glance, for both sides at once (the switch doesn't apply): how many moves of each
    * kind. "Best" is the Engine's own move, when it wasn't a great one.
    */
   protected readonly summary = computed(() => {
-    const moves = this.assessment()?.moves ?? [];
+    const moves = this.analysis().assessment()?.moves ?? [];
     const kindOf = (m: (typeof moves)[number]) =>
       m.classification ?? (m.bestSan !== null && m.bestSan === m.san ? 'best' : null);
-    return KINDS.map((k) => ({
+    return this.kinds().map((k) => ({
       ...k,
       white: moves.filter((m) => m.ply % 2 === 1 && kindOf(m) === k.kind).length,
       black: moves.filter((m) => m.ply % 2 === 0 && kindOf(m) === k.kind).length,
     }));
   });
 
-  protected readonly currentPly = computed(() => {
-    const id = this.currentId();
-    if (id === null) return 0;
-    return this.assessment()?.moves.find((m) => m.nodeId === id)?.ply ?? null;
-  });
+  protected readonly currentPly = computed(() => this.analysis().plyOf(this.currentId()));
   /** The classified move on the board, if any. */
   protected readonly selected = computed(() => {
     const id = this.currentId();
-    return this.classified().find((m) => m.nodeId !== null && m.nodeId === id) ?? null;
+    return this.analysis().classified().find((m) => m.nodeId !== null && m.nodeId === id) ?? null;
   });
 
   protected start(seconds: string) {
     const value = Number(seconds);
-    this.analyse.emit(value > 0 ? value : undefined);
+    this.analysis().analyse(value > 0 ? value : undefined);
   }
 }

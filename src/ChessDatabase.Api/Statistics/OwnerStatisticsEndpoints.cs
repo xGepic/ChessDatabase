@@ -30,7 +30,7 @@ public static class OwnerStatisticsEndpoints
             var rows = await query.RunAsync(db);
             var games = rows.Select(r => r.Game).ToList();
             var rowById = rows.ToDictionary(r => r.Game.Id, r => r.Row);
-            var plies = (await MainLines.IndexedAsync(db, rowById.Keys)).ToDictionary(l => l.Key, l => l.Value.Uci.Count);
+            var plies = await MainLines.PlyCountsAsync(db, rowById.Keys);
 
             var rowsByOpening = rows.ToLookup(r => (r.Game.Eco, r.Game.OwnerColour));
             var openings = Figures.ByOpening(games, g => (g.Eco, g.OwnerColour),

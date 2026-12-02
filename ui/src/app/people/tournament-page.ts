@@ -7,11 +7,12 @@ import { Api, GameSummary, OwnerColour, Tournament, outcomeOf, problemMessage, r
 import { ScoreBar } from './score-bar';
 import { dateSpan, pointsLabel } from './tournament-labels';
 import { dateLabel } from '../shared/dates';
+import { PlayerTitle } from '../shared/player-title';
 
 /** One tournament: the Owner's score in it and its Games in round order. */
 @Component({
   selector: 'app-tournament-page',
-  imports: [RouterLink, ScoreBar, DecimalPipe],
+  imports: [PlayerTitle, RouterLink, ScoreBar, DecimalPipe],
   template: `
     @if (state(); as s) {
       @if (s.tournament; as t) {
@@ -36,7 +37,7 @@ import { dateLabel } from '../shared/dates';
                 <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ g.round ?? '' }}</td>
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td>@if (g.opponentTitle) { <span class="player-title" data-testid="player-title">{{ g.opponentTitle }}</span> }<a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
+                  <td><app-player-title [title]="g.opponentTitle" /><a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
                   <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>

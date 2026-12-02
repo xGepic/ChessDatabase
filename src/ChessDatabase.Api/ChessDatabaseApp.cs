@@ -9,7 +9,6 @@ using ChessDatabase.Api.Players;
 using ChessDatabase.Api.Research;
 using ChessDatabase.Api.Settings;
 using ChessDatabase.Api.Statistics;
-using ChessDatabase.Api.Training;
 
 namespace ChessDatabase.Api;
 
@@ -53,7 +52,6 @@ public static class ChessDatabaseApp
         });
         builder.Services.AddTransient<ITablebaseSource>(services => services.GetRequiredService<TablebaseClient>());
         builder.Services.AddSingleton<GameAnalyzer>();
-        builder.Services.AddSingleton<Training.AnalysedMistakes>();
         builder.Services.AddSingleton<Analysis.GameRatings>();
         builder.Services.AddSingleton<GameAnalysisQueue>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<GameAnalysisQueue>());
@@ -80,10 +78,6 @@ public static class ChessDatabaseApp
         app.MapDossierEndpoints();
         app.MapTournamentEndpoints();
         app.MapOwnerStatisticsEndpoints();
-        app.MapRepertoireEndpoints();
-        app.MapDeviationEndpoints();
-        app.MapRepertoireTrainingEndpoints();
-        app.MapMistakeTrainingEndpoints();
         app.MapLookupEndpoints();
         app.MapBackupEndpoints();
         app.MapEngineEndpoints();

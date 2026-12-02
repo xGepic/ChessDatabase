@@ -24,6 +24,7 @@ public class GameEntryTests
         Assert.Equal("Max Mustermann", game.Black);
         Assert.Equal(1850, game.WhiteElo);
         Assert.Equal(1720, game.BlackElo);
+        Assert.Equal(1850, game.OpponentElo);
         Assert.Equal("0-1", game.Result);
     }
 

@@ -7,6 +7,7 @@ import { SuggestInput } from '../shared/suggest-input';
 import { parseElo } from '../shared/elo';
 import { sameName } from '../shared/names';
 import { dateFromLabel, dateLabel } from '../shared/dates';
+import { GameStore } from './game-store';
 
 const NOTES_DEBOUNCE_MS = 500;
 
@@ -100,8 +101,9 @@ const NOTES_DEBOUNCE_MS = 500;
 export class GameDetailsCard implements OnDestroy {
   private readonly api = inject(Api);
 
+  /** Where the Game's changes go; it shows the saved Game. */
+  readonly store = input.required<GameStore>();
   readonly game = input.required<Game>();
-  readonly saved = output<Game>();
   readonly deleted = output<void>();
 
   protected readonly outcomes = OUTCOMES;
@@ -128,25 +130,6 @@ export class GameDetailsCard implements OnDestroy {
   private readonly savedNotes = computed(() => this.game().notes);
   private notesTimer: ReturnType<typeof setTimeout> | undefined;
   private notesPending = false;
-
-  private readonly details = computed<GameDetails>(() => {
-    const g = this.game();
-    return {
-      ownerColour: g.ownerColour,
-      opponentId: g.opponent.id,
-      whiteElo: g.whiteElo,
-      blackElo: g.blackElo,
-      result: g.result,
-      date: g.date,
-      event: g.event?.name ?? null,
-      site: g.site,
-      round: g.round,
-      timeControl: g.timeControl,
-      notes: g.notes,
-      tags: g.tags,
-      opponentTitle: g.opponentTitle,
-    };
-  });
 
   constructor() {
     // Only a change of the saved value resets a field, so other saves (e.g. a comment) never
@@ -215,8 +198,7 @@ export class GameDetailsCard implements OnDestroy {
 
   protected save(change: Partial<GameDetails>) {
     this.error.set('');
-    this.api.updateGame(this.game().id, { ...this.details(), ...change }).subscribe({
-      next: (game) => this.saved.emit(game),
+    this.store().updateDetails(change).subscribe({
       error: (e) => this.error.set(problemMessage(e)),
     });
   }

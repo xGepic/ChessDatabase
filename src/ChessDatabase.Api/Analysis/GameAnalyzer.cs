@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using ChessDatabase.Api.Assessment;
 using ChessDatabase.Api.Collection;
 using ChessDatabase.Api.Engines;
@@ -35,9 +34,6 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
 
     /// <summary>Engine lines are stored up to this many moves.</summary>
     private const int StoredLineLength = 12;
-
-    /// <summary>How much longer than the time per position the Engine may take before it counts as hung.</summary>
-    private static readonly TimeSpan AnswerGrace = TimeSpan.FromSeconds(30);
 
     /// <param name="msPerMove">Overrides the Engine's Game Analysis time per position.</param>
     /// <param name="progress">Called with positions done so far and the total.</param>
@@ -132,25 +128,6 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
     }
 
     /// <summary>
-    /// Evaluates one position the way Game Analysis evaluates each position (MultiPV 1):
-    /// <paramref name="position"/>, reached by <paramref name="moves"/> (UCI) from the start.
-    /// </summary>
-    /// <param name="msPerMove">The time to think: pass an Engine Assessment's own, to compare with its evaluations.</param>
-    /// <exception cref="EngineException">The Engine could not be started, crashed or stopped answering.</exception>
-    public async Task<StoredEvaluation> EvaluateOnceAsync(
-        IReadOnlyList<string> moves, Position position, int msPerMove, CancellationToken cancellationToken = default)
-    {
-        EngineRecord definition;
-        using (var scope = scopes.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<CollectionDbContext>();
-            definition = await db.StockfishAsync(cancellationToken);
-        }
-        await using var engine = await StartEngineAsync(definition, cancellationToken);
-        return await EvaluateAsync(engine, moves, position, msPerMove, cancellationToken);
-    }
-
-    /// <summary>
     /// The engines a Game Analysis runs: Stockfish with many threads becomes several engines of
     /// <see cref="ThreadsPerWorker"/> threads, sharing the Threads and Hash set for it, never more
     /// engines than positions.
@@ -159,25 +136,16 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
     {
         var count = Math.Clamp(definition.Threads / ThreadsPerWorker, 1, Math.Max(1, positions));
         if (count == 1) return [definition];
-        return [.. Enumerable.Range(0, count).Select(i => new EngineRecord
-        {
-            Id = definition.Id,
-            Name = definition.Name,
-            Path = definition.Path,
-            Arguments = definition.Arguments,
-            ReportedName = definition.ReportedName,
-            MultiPv = 1,
-            AnalysisMsPerMove = definition.AnalysisMsPerMove,
-            // The threads and hash the Owner set are shared out, so the machine is loaded as before.
-            Threads = definition.Threads / count + (i < definition.Threads % count ? 1 : 0),
-            HashMb = Math.Max(16, definition.HashMb / count),
-        })];
+        // The threads and hash the Owner set are shared out, so the machine is loaded as before.
+        return [.. Enumerable.Range(0, count).Select(i => definition.WithResources(
+            threads: definition.Threads / count + (i < definition.Threads % count ? 1 : 0),
+            hashMb: Math.Max(16, definition.HashMb / count)))];
     }
 
     private async Task<UciEngine> StartEngineAsync(EngineRecord definition, CancellationToken cancellationToken)
     {
         var engine = await host.StartAsync(definition, multiPv: 1, cancellationToken);
-        engine.Send("ucinewgame");
+        engine.NewGame();
         return engine;
     }
 
@@ -190,39 +158,14 @@ public sealed class GameAnalyzer(EngineHost host, IServiceScopeFactory scopes, T
         if (position.LegalMoves().Count == 0)
             return position.IsCheck ? new StoredEvaluation(null, 0, []) : new StoredEvaluation(0, null, []);
 
-        engine.SetPosition(moves);
         // Depth bounds the work in clear positions; the time per position is the cap for hard ones.
-        engine.Send($"go depth {AnalysisDepth} movetime {msPerMove}" + (searchMoves is null ? "" : " searchmoves " + string.Join(' ', searchMoves)));
-
-        UciInfo? best = null;
-        string? bestmove = null;
-        // Cancelling stops the search; the Engine then still answers with "bestmove", which is read.
-        using var stop = cancellationToken.Register(() => { try { engine.Send("stop"); } catch (IOException) { } });
-        using var answer = new CancellationTokenSource(TimeSpan.FromMilliseconds(msPerMove) + AnswerGrace);
-        try
-        {
-            while (bestmove is null)
-            {
-                var line = await engine.ReadLineAsync(answer.Token);
-                if (line.StartsWith("bestmove", StringComparison.Ordinal))
-                    bestmove = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) ?? "";
-                else if (UciInfo.TryParse(line, out var info) && info.MultiPv == 1)
-                    best = info;
-            }
-        }
-        catch (OperationCanceledException) when (answer.IsCancellationRequested)
-        {
-            throw new EngineException("The Engine stopped answering.");
-        }
-        catch (ChannelClosedException e)
-        {
-            throw new EngineException("The Engine stopped unexpectedly.", e);
-        }
+        // Cancelling stops the search; the Engine's answer is still read, then the cancellation is honoured.
+        var result = await engine.SearchAsync(moves, null, new SearchLimits(AnalysisDepth, msPerMove, searchMoves), cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var engineLine = best?.Pv is { Count: > 0 } pv ? pv : [bestmove];
+        var engineLine = result.Best?.Pv is { Count: > 0 } pv ? pv : [result.BestMove];
         var (legal, _) = position.PlayableLine(engineLine);
-        var score = best?.Score ?? new EngineScore(0, null);
+        var score = result.Best?.Score ?? new EngineScore(0, null);
         return new StoredEvaluation(score.Cp, score.Mate, [.. legal.Take(StoredLineLength).Select(m => m.ToUci())]);
     }
 }
