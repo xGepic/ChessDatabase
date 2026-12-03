@@ -386,26 +386,10 @@ export interface PlayerRow extends PlayerDetails {
   title: string | null;
 }
 
-/** A rating at a (possibly partial) date, from one Game. */
-export interface RatingPoint {
-  date: string;
-  elo: number;
-  gameId: number;
-}
-
 export interface OpeningScore {
   eco: string | null;
   name: string | null;
   score: Score;
-}
-
-/** A Player's Dossier. ratingHistory leaves out unrated and undated Games; games are newest first. */
-export interface Dossier {
-  player: PlayerDetails;
-  score: Score;
-  ratingHistory: RatingPoint[];
-  openings: OpeningScore[];
-  games: GameSummary[];
 }
 
 /** An Event (tournament, league, match) with the Owner's figures in it. Dates may be partial. */
@@ -588,12 +572,6 @@ export class Api {
   /** filters: from, to (partial dates), as in the game list. */
   ownerStatistics(filters: Record<string, string> = {}): Observable<OwnerStatistics> {
     return this.http.get<OwnerStatistics>('/api/statistics/owner', { params: filters });
-  }
-  dossier(playerId: number): Observable<Dossier> {
-    return this.http.get<Dossier>(`/api/players/${playerId}/dossier`);
-  }
-  updatePlayer(playerId: number, details: { name: string; fideId: string }): Observable<Player> {
-    return this.http.put<Player>(`/api/players/${playerId}`, details);
   }
 
   // Research

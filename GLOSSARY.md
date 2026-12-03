@@ -12,7 +12,7 @@ The single set of all the Owner's Games. There is exactly one.
 The single person who uses the app. The Owner is always one of the two players in every Game, so each Game has an "Owner's colour".
 
 **Player**
-A person the Owner has played against, kept as one record so that the same opponent across many Games is recognised as the same person. Basis for head-to-head history and player dossiers.
+A person the Owner has played against, kept as one record so that the same opponent across many Games is recognised as the same person. Basis for head-to-head history: the Players list shows each Player's Games against the Owner.
 
 **Opponent**
 The Player on the other side of the board from the Owner in a given Game.
@@ -83,6 +83,6 @@ A board with no Game behind it, for analysing any position: from the starting po
 **Tablebase**
 A solved database of endgames with few pieces, giving the exact result and best move. Looked up online.
 
-**Dossier**
-The summary page for a Player: head-to-head score against the Owner, rating history, the openings they played and the Games against them.
-The Owner is not a Player and has no Dossier: the Owner's own figures are **My statistics**.
+**Dossier** (removed)
+Formerly the summary page for a Player. The Players list now opens a dialog with the Games against them instead.
+The Owner's own figures are **My statistics**.

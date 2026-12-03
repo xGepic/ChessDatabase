@@ -24,26 +24,9 @@ public sealed record ScoreDto(int Games, int Wins, int Draws, int Losses, double
     }
 }
 
-/// <summary>A rating at a point in time, from the Elo recorded in one Game.</summary>
-/// <param name="Date">The Game's date as recorded ("2024-03-05", or partial).</param>
-public sealed record RatingPointDto(string Date, int Elo, int GameId);
-
-/// <summary>The Owner's score with one opening (by ECO); Name is the opening's name from the Owner's Games.</summary>
-public sealed record OpeningScoreDto(string? Eco, string? Name, ScoreDto Score);
-
-/// <summary>Figures shared by the Dossier and the Owner's statistics.</summary>
+/// <summary>Figures shared by the Owner's statistics and the Players list.</summary>
 public static class Figures
 {
-    /// <summary>
-    /// A rating over time from the Elo one side had in each Game. Unrated Games are left out, and
-    /// so are Games without a date: they can't be placed on the time line.
-    /// </summary>
-    public static List<RatingPointDto> RatingHistory(IEnumerable<GameRecord> games, Func<GameRecord, int?> elo) =>
-        [.. games
-            .Where(g => g.Date is not null && elo(g) is not null)
-            .OrderBy(g => g.Date, StringComparer.Ordinal).ThenBy(g => g.CreatedAt)
-            .Select(g => new RatingPointDto(g.Date!, elo(g)!.Value, g.Id))];
-
     /// <summary>
     /// The Owner's score per opening, grouped by <paramref name="key"/> (the ECO, perhaps with
     /// more), most played first, then by ECO; unclassified Games together under no ECO.

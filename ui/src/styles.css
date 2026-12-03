@@ -2301,21 +2301,18 @@ button.move.current:hover {
 }
 
 /* disclosures open with a drawn chevron, like Symbols, not the browser's triangle */
-.marks-help>summary,
-.chart-table>summary {
+.marks-help>summary {
   list-style: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.marks-help>summary::-webkit-details-marker,
-.chart-table>summary::-webkit-details-marker {
+.marks-help>summary::-webkit-details-marker {
   display: none;
 }
 
-.marks-help>summary::before,
-.chart-table>summary::before {
+.marks-help>summary::before {
   content: "";
   width: 14px;
   height: 14px;
@@ -2325,8 +2322,7 @@ button.move.current:hover {
   transition: transform .2s var(--ease-out);
 }
 
-.marks-help[open]>summary::before,
-.chart-table[open]>summary::before {
+.marks-help[open]>summary::before {
   transform: rotate(90deg);
 }
 
@@ -2836,24 +2832,15 @@ button.move.current:hover {
   font-size: 13px;
 }
 
-/* players, Dossiers and statistics: tiles that each lift off the ground, with room between them */
+/* players and statistics: tiles that each lift off the ground, with room between them */
 .player-search {
   width: 240px;
 }
 
-.dossier,
 .stats {
   display: grid;
   gap: 16px;
   align-items: stretch;
-}
-
-.dossier {
-  grid-template-columns: minmax(320px, 420px) 1fr;
-}
-
-.dossier>.card:nth-child(n + 3) {
-  grid-column: 1 / -1;
 }
 
 .stats-wide {
@@ -3223,105 +3210,6 @@ button.move.current:hover {
   }
 }
 
-@media (max-width: 1100px) {
-  .dossier {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* time charts: one series, recessive axes */
-.time-chart {
-  position: relative;
-}
-
-app-time-chart {
-  display: block;
-}
-
-.time-chart svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  cursor: crosshair;
-}
-
-.chart-grid {
-  stroke: var(--rule);
-  stroke-width: 1;
-}
-
-.chart-tick {
-  fill: var(--chalk-3);
-  font-size: 11px;
-  font-family: var(--num-font);
-  font-weight: 600;
-}
-
-.chart-line {
-  fill: none;
-  stroke: var(--engine);
-  stroke-width: 2.25;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.chart-point {
-  fill: var(--engine);
-  stroke: var(--panel);
-  stroke-width: 2;
-}
-
-.chart-point.on {
-  fill: var(--chalk);
-}
-
-.chart-crosshair {
-  stroke: var(--chalk-3);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.chart-tooltip {
-  position: absolute;
-  transform: translate(-50%, calc(-100% - 10px));
-  pointer-events: none;
-  white-space: nowrap;
-  background: var(--raised);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-small);
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--num-font);
-  box-shadow: var(--shadow-pop);
-}
-
-.chart-table {
-  margin-top: 6px;
-  font-size: 12px;
-}
-
-.chart-table summary {
-  cursor: pointer;
-  color: var(--chalk-2);
-}
-
-.chart-table table {
-  border-collapse: collapse;
-  margin-top: 4px;
-}
-
-.chart-table td,
-.chart-table th {
-  padding: 2px 12px 2px 0;
-  text-align: left;
-}
-
-.chart-empty {
-  margin: 0;
-  padding: 8px 0;
-}
-
 /* a Master Game, replayed read-only */
 .master-layout {
   display: grid;
@@ -3476,7 +3364,6 @@ app-time-chart {
     flex-wrap: wrap;
   }
 
-  .dossier,
   .stats,
   .master-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -3490,22 +3377,19 @@ app-time-chart {
   .page>*>.panel,
   .page>.card,
   .review>*,
-  .stats>.card,
-  .dossier>.card {
+  .stats>.card {
     /* backwards, not both: an animation kept in effect after it ends counts as a transform, and
        would make each panel the box that position: fixed menus (the move menu) are placed in */
     animation: settle .42s var(--ease-out) backwards;
   }
 
   .review> :nth-child(2),
-  .stats>.card:nth-child(2),
-  .dossier>.card:nth-child(2) {
+  .stats>.card:nth-child(2) {
     animation-delay: .04s;
   }
 
   .review> :nth-child(3),
-  .stats>.card:nth-child(3),
-  .dossier>.card:nth-child(3) {
+  .stats>.card:nth-child(3) {
     animation-delay: .08s;
   }
 }

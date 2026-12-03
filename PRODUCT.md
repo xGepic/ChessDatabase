@@ -18,18 +18,18 @@ A personal chess database in the spirit of ChessBase, cut down to what one club 
 
 ## Positioning
 
-Every game in the app is one the Owner played, so every view (Opening Tree, Dossiers, My statistics) is about the Owner's own chess, not a reference database. Engine output is kept as a separate Engine Assessment and never mixed into the Owner's own annotations unless they copy it in (docs/adr/0003-engine-assessment-separate-from-annotations.md).
+Every game in the app is one the Owner played, so every view (Opening Tree, Players, My statistics) is about the Owner's own chess, not a reference database. Engine output is kept as a separate Engine Assessment and never mixed into the Owner's own annotations unless they copy it in (docs/adr/0003-engine-assessment-separate-from-annotations.md).
 
 ## Operating Context
 
-- Workflows, in order of frequency: enter or import a game after playing it; replay it with Interactive Analysis; run Game Analysis and review its classifications and Accuracy; look up opponents before a game (Dossier); try out positions on the Analysis Board.
+- Workflows, in order of frequency: enter or import a game after playing it; replay it with Interactive Analysis; run Game Analysis and review its classifications and Accuracy; look up the Games against an opponent before a game (Players); try out positions on the Analysis Board.
 - Uses a powerful desktop machine (64 GB RAM, RTX 4090). Engine defaults are deliberately moderate: 16 threads, 8 GB hash, MultiPV 3.
 - Online lookups: Lichess masters opening explorer and tablebase.
 - PGN is how games come in and go out.
 
 ## Capabilities and Constraints
 
-- Full scope, phases and the 30 tickets are in docs/specs/0001-chess-database.md and docs/tickets/tickets.md. Terms are in GLOSSARY.md and must be used as written there (Game, Variation, Annotation, Engine Assessment, Opening Tree, Dossier, and so on).
+- Full scope, phases and the 30 tickets are in docs/specs/0001-chess-database.md and docs/tickets/tickets.md. Terms are in GLOSSARY.md and must be used as written there (Game, Variation, Annotation, Engine Assessment, Opening Tree, Player, and so on).
 - The interface language is English. Moves are always shown with English piece letters (K Q R B N); German letters (K D T L S) are accepted on import and converted.
 - A Game is always complete: moves through to the result and both players' names. An Elo left empty or entered as 0 means unrated, and unrated is shown as such.
 - Board: chessground. Instant move feedback in the UI comes from chess.js; the C# backend is the authority on chess rules.

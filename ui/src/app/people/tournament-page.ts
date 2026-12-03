@@ -37,7 +37,7 @@ import { PlayerTitle } from '../shared/player-title';
                 <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ g.round ?? '' }}</td>
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td><app-player-title [title]="g.opponentTitle" /><a [routerLink]="['/players', g.opponent.id]" (click)="$event.stopPropagation()" title="Open the Dossier">{{ g.opponent.name }}</a></td>
+                  <td><app-player-title [title]="g.opponentTitle" /><a routerLink="/players" [queryParams]="{ player: g.opponent.id }" (click)="$event.stopPropagation()" title="Show all Games against them">{{ g.opponent.name }}</a></td>
                   <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
                   <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>

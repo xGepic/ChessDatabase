@@ -739,7 +739,7 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Open_a_players_dossier_from_the_list_and_record_a_FIDE_ID()
+    public async Task See_the_Games_against_a_Player_in_a_dialog()
     {
         var first = await _app.CreateGameAsync("e4", "e5");
         var second = await _app.CreateGameAsync("d4", "d5");
@@ -756,16 +756,21 @@ public class SmokeTests : IAsyncLifetime
             }
         }
 
+        // From the game list, the Opponent's name opens their Games over the Players list.
         await Page.GotoAsync(_app.BaseUrl);
         await Page.GetByTestId("game-opponent").First.GetByRole(AriaRole.Link).ClickAsync();
-        await Expect(Page.GetByTestId("dossier-name")).ToHaveTextAsync("Fixture Opponent");
-        await Expect(Page.GetByTestId("dossier-score")).ToHaveTextAsync("100%");
-        await Expect(Page.GetByTestId("dossier-game")).ToHaveCountAsync(2);
-        await Expect(Page.Locator("[data-testid=time-chart] circle")).ToHaveCountAsync(2);
+        await Expect(Page.GetByTestId("player-dialog")).ToBeVisibleAsync();
+        await Expect(Page.GetByTestId("player-dialog-name")).ToHaveTextAsync("Fixture Opponent");
+        await Expect(Page.GetByTestId("player-game")).ToHaveCountAsync(2);
+        await Expect(Page.GetByTestId("player-game").First).ToContainTextAsync("02.05.2024");
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(Page.GetByTestId("player-dialog")).Not.ToBeVisibleAsync();
+        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/players$"));
 
-        await Page.GetByTestId("player-fide").FillAsync("1601234");
-        await Page.GetByTestId("player-fide").PressAsync("Tab");
-        await Expect(Page.GetByTestId("player-status")).ToHaveTextAsync("Saved");
+        // Clicking a Player in the list opens it again, and a Game opens from it.
+        await Page.GetByTestId("player-row").ClickAsync();
+        await Page.GetByTestId("player-game").Last.ClickAsync();
+        await Expect(Page).ToHaveURLAsync($"{_app.BaseUrl}/games/{first}");
 
         await Page.GetByTestId("tab-players").ClickAsync();
         await Expect(Page.GetByTestId("player-row")).ToHaveCountAsync(1);
@@ -852,12 +857,12 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("tournament-game")).ToHaveCountAsync(2);
         await Expect(Page.GetByTestId("tournament-games").GetByTestId("player-title")).ToHaveTextAsync(["IM"]);
 
-        // The Players list and the Dossier show the title too.
+        // The Players list and the Player's dialog show the title too.
         await Page.GetByTestId("tab-players").ClickAsync();
         var titled = Page.GetByTestId("player-row").Filter(new() { Has = Page.GetByTestId("player-title") });
         await Expect(titled.GetByTestId("player-title")).ToHaveTextAsync(["IM"]);
         await titled.ClickAsync();
-        await Expect(Page.GetByTestId("dossier-name").GetByTestId("player-title")).ToHaveTextAsync("IM");
+        await Expect(Page.GetByTestId("player-dialog-name").GetByTestId("player-title")).ToHaveTextAsync("IM");
 
         // New Game suggests the tournament as soon as the Event field is focused.
         await Page.GotoAsync($"{_app.BaseUrl}/games/new");

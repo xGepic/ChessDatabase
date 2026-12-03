@@ -132,7 +132,7 @@ import { PlayerTitle } from '../shared/player-title';
                   <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td><app-player-title [title]="g.opponentTitle" />{{ g.opponent.name }}</td>
                   <td class="num mono">{{ g.opponentElo ?? '' }}</td>
-                  <td><span class="mono">{{ resultLabel(g.result) }}</span> <span class="hint">{{ outcomeText(g) }}</span></td>
+                  <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeText(g) }}</span></td>
                   <td>{{ g.event?.name ?? '' }}</td>
                 </tr>
               }

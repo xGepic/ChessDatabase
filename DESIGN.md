@@ -340,7 +340,7 @@ The review screen is a three-column grid with 20px gaps: the board column, a 320
 
 Below 1180px the side column drops under the board and becomes an auto-fit grid of 320px columns; below 760px everything is one column and the scoresheet stops being sticky.
 
-List screens cap at 1100px (1280px wide variant), centred; forms at 600px. Statistics and Dossiers lay out separate lifted tiles with 16px gaps: Statistics two across (four from 1760px, Highlights two wide), Dossiers a 320-420px column beside a wide one, collapsing to one column below 1100px.
+List screens cap at 1100px (1280px wide variant), centred; forms at 600px. Statistics lays out separate lifted tiles with 16px gaps: two across (four from 1760px, Highlights two wide).
 
 Spacing runs on 4px steps, used mostly as 4, 8, 12, 16, 20, 24 and 28. Panel heads pad 16px 20px 14px; panel bodies 12px 20px 18px; feet 14px 20px; table cells 11px 16px with 20px at the row ends.
 
@@ -442,7 +442,7 @@ One authored moment: when a screen opens, its panels settle in once, rising 6px 
 - **Do** set every word and number in Manrope with tabular figures; use Cascadia Mono only for PGN, FEN and paths.
 - **Do** draw rules, edges and control washes in cream at low alpha (5.5-16%).
 - **Do** use Blunder Ink (#f27c62) for red text on panels and the fill red (#e85a3f) only for dots, badges, bars and glows.
-- **Do** give dense modules (Statistics, Dossiers) their own lifted tiles with 16px gaps.
+- **Do** give dense modules (Statistics) their own lifted tiles with 16px gaps.
 - **Do** draw new icons on the 20x20 grid with a 1.6 round-capped stroke, in currentColor.
 
 ### Don't:

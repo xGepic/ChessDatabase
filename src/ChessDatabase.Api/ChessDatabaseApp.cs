@@ -75,7 +75,7 @@ public static class ChessDatabaseApp
         app.MapGameEndpoints();
         app.MapSettingsEndpoints();
         app.MapPlayerEndpoints();
-        app.MapDossierEndpoints();
+        app.MapPlayerListEndpoints();
         app.MapTournamentEndpoints();
         app.MapOwnerStatisticsEndpoints();
         app.MapLookupEndpoints();

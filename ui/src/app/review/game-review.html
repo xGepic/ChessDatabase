@@ -49,7 +49,7 @@
             <span class="colour-dot"></span>
             <app-player-title [title]="titleOn(g, 'white')" />
             @if (g.ownerColour === 'black') {
-              <a class="name" data-testid="white-name" [routerLink]="['/players', g.opponent.id]" title="Open the Dossier">{{ g.white }}</a>
+              <a class="name" data-testid="white-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" title="Show all Games against them">{{ g.white }}</a>
             } @else { <span class="name" data-testid="white-name">{{ g.white }}</span> }
             <span class="elo" [class.unrated]="!g.whiteElo">{{ eloLabel(g.whiteElo) }}</span>
           </div>
@@ -57,7 +57,7 @@
             <span class="colour-dot black"></span>
             <app-player-title [title]="titleOn(g, 'black')" />
             @if (g.ownerColour === 'white') {
-              <a class="name" data-testid="black-name" [routerLink]="['/players', g.opponent.id]" title="Open the Dossier">{{ g.black }}</a>
+              <a class="name" data-testid="black-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" title="Show all Games against them">{{ g.black }}</a>
             } @else { <span class="name" data-testid="black-name">{{ g.black }}</span> }
             <span class="elo" [class.unrated]="!g.blackElo">{{ eloLabel(g.blackElo) }}</span>
           </div>
