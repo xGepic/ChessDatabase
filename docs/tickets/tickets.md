@@ -14,8 +14,8 @@ Every ticket is only done once README.md reflects it. If the ticket changes how 
 | 04 | [Replay a Game and branch into Variations](#04-replay-a-game-and-branch-into-variations) | 03 | **Done** |
 | 05 | [Annotate moves](#05-annotate-moves) | 04 | **Done** |
 | 06 | [Game details, Tags and ECO](#06-game-details-tags-and-eco) | 03 | **Done** |
-| 07 | [Import PGN](#07-import-pgn) | 05, 06 | **Done** |
-| 08 | [Import review list](#08-import-review-list) | 07 | **Done** |
+| 07 | [Import PGN](#07-import-pgn) | 05, 06 | **Done** (later cut down to loading one Game's moves) |
+| 08 | [Import review list](#08-import-review-list) | 07 | **Done** (later removed) |
 | 09 | [Export to PGN](#09-export-to-pgn) | 05, 06 | **Done** |
 | 10 | [Filter and sort the game list](#10-filter-and-sort-the-game-list) | 06, 09 | **Done** |
 | 11 | [Interactive Analysis with Stockfish](#11-interactive-analysis-with-stockfish) | 04 | **Done** |
@@ -24,19 +24,19 @@ Every ticket is only done once README.md reflects it. If the ticket changes how 
 | 14 | [Copy Engine Assessment into the Game](#14-copy-engine-assessment-into-the-game) | 05, 12 | **Done** |
 | 15 | [Daily backups](#15-daily-backups) | 01 | **Done** |
 | 16 | [Opening Tree from my Games](#16-opening-tree-from-my-games) | 04 | **Done** |
-| 17 | [Position Search](#17-position-search) | 16 | **Done** |
+| 17 | [Position Search](#17-position-search) | 16 | **Done** (later removed) |
 | 18 | [Masters source in the Opening Tree](#18-masters-source-in-the-opening-tree) | 16 | **Done** |
 | 19 | [Tablebase lookup](#19-tablebase-lookup) | 04 | **Done** |
-| 20 | [Opponent Dossier](#20-opponent-dossier) | 06 | **Done** |
+| 20 | [Opponent Dossier](#20-opponent-dossier) | 06 | **Done** (later replaced by a dialog) |
 | 21 | [Merge Players](#21-merge-players) | 20 | **Done** (later removed) |
-| 22 | [Owner Dossier and statistics](#22-owner-dossier-and-statistics) | 12, 20 | **Done** |
-| 23 | [Repertoire builder](#23-repertoire-builder) | 16 | **Done** |
-| 24 | [Deviation check](#24-deviation-check) | 23 | **Done** |
-| 25 | [Repertoire Training](#25-repertoire-training) | 23 | **Done** |
-| 26 | [Mistake Training](#26-mistake-training) | 12, 25 | **Done** |
+| 22 | [Owner Dossier and statistics](#22-owner-dossier-and-statistics) | 12, 20 | **Done** (partly removed later) |
+| 23 | [Repertoire builder](#23-repertoire-builder) | 16 | **Done** (later removed) |
+| 24 | [Deviation check](#24-deviation-check) | 23 | **Done** (later removed) |
+| 25 | [Repertoire Training](#25-repertoire-training) | 23 | **Done** (later removed) |
+| 26 | [Mistake Training](#26-mistake-training) | 12, 25 | **Done** (later removed) |
 | 27 | [Copy diagram as image](#27-copy-diagram-as-image) | 04 | **Done** |
 | 28 | [PDF export of an annotated Game](#28-pdf-export-of-an-annotated-game) | 05, 27 | **Done** |
-| 29 | [Leela Chess Zero and engine selection](#29-leela-chess-zero-and-engine-selection) | 13 | **Done** |
+| 29 | [Leela Chess Zero and engine selection](#29-leela-chess-zero-and-engine-selection) | 13 | **Done** (later removed) |
 
 When a ticket is finished, set its Status here to **Done**, set the **Status:** line in the ticket itself to `done`, and tick its acceptance criteria.
 
@@ -153,7 +153,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 05 (Annotate moves), 06 (Game details, Tags and ECO).
 
-**Status:** done
+**Status:** done (later cut down: the bulk import, its summary and the review list are gone; a new Game's moves load from PGN instead, one Game at a time, the details having been entered on New Game)
 
 - [x] PGN file import and PGN paste both work for multi-game input
 - [x] Nested Variations, comments and NAGs survive import and render in the notation
@@ -172,7 +172,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 07 (Import PGN).
 
-**Status:** done
+**Status:** done (later removed together with the bulk import, see 07)
 
 - [x] Held-back Games appear in a review list; choosing the Owner's side and/or a result moves them into the Collection
 - [x] Close Opponent name matches are suggested with the existing Player shown; confirm links to that Player, reject creates a new Player
@@ -322,7 +322,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 16 (Opening Tree from my Games).
 
-**Status:** done
+**Status:** done (later removed)
 
 - [x] Search from the current board position works from any Game view
 - [x] A position editor lets the Owner set up an arbitrary legal position and search it
@@ -369,12 +369,12 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 06 (Game details, Tags and ECO).
 
-**Status:** done
+**Status:** done (later replaced: clicking a Player opens a dialog with the Games against them and the won/drawn/lost count; the Dossier page, its rating chart, openings table and FIDE ID are gone)
 
 - [x] A Players list with search links to each Dossier
 - [x] Head-to-head score, rating history chart, openings and the Games list are correct for a seeded Collection
 - [x] Unrated Games are left out of the rating history
-- [x] FIDE ID and club can be edited (club later removed)
+- [x] FIDE ID and club can be edited (both later removed)
 - [x] API tests cover the Dossier figures
 
 ---
@@ -399,7 +399,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 12 (Game Analysis of a single Game), 20 (Opponent Dossier).
 
-**Status:** done
+**Status:** done (partly removed later: the rating graph, the Accuracy-over-time chart and the date and time control filters are gone; the rest lives on as My statistics)
 
 - [x] Scores by colour and by opening are correct for a seeded Collection
 - [x] The rating history and average opponent rating leave out unrated values
@@ -415,7 +415,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 16 (Opening Tree from my Games).
 
-**Status:** done
+**Status:** done (later removed)
 
 - [x] Separate White and Black Repertoires can be edited as trees; edits save automatically
 - [x] "Add to Repertoire" from a Game position and from the Opening Tree adds the line, merging it with existing branches
@@ -430,7 +430,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 23 (Repertoire builder).
 
-**Status:** done
+**Status:** done (later removed)
 
 - [x] The Game view marks the Deviation move and says who deviated
 - [x] Games that never left the Repertoire before it ran out are shown as "end of Repertoire" rather than a Deviation
@@ -445,7 +445,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 23 (Repertoire builder).
 
-**Status:** done
+**Status:** done (later removed)
 
 - [x] A session presents due items and checks the Owner's move against the Repertoire
 - [x] A wrong answer shows the correct move and schedules the item sooner; a right answer schedules it later
@@ -460,7 +460,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 12 (Game Analysis of a single Game), 25 (Repertoire Training).
 
-**Status:** done
+**Status:** done (later removed)
 
 - [x] Analysed Games automatically yield items for the Owner's mistakes and blunders only
 - [x] Answers within the margin of the best move count as correct; the Engine's best line is shown afterwards
@@ -505,7 +505,7 @@ When a ticket is finished, set its Status here to **Done**, set the **Status:** 
 
 **Blocked by:** 13 (Game Analysis queue, re-run and analysed indicator).
 
-**Status:** done
+**Status:** done (later removed: Stockfish is the only Engine again, set up under Settings → Engine)
 
 - [x] Multiple engine definitions can be added, edited and removed in Settings, each with its own UCI options
 - [x] The engine for Interactive Analysis and for Game Analysis is chosen separately
