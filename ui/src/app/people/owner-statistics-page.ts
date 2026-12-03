@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, GameSummary, OwnerOpeningScore, OwnerStatistics, OwnerColour, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Api, GameSummary, Score, OwnerOpeningScore, OwnerStatistics, OwnerColour, outcomeOf, problemMessage, resultLabel } from '../api/api';
 import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
 import { ScoreBar } from './score-bar';
@@ -21,10 +21,9 @@ import { PlayerTitle } from '../shared/player-title';
         <section class="card">
           <header class="card-head"><h2>Score</h2><span class="spacer"></span><span class="hint">{{ s.score.games }} Games</span></header>
           <div class="score-rows">
-            @for (row of [{ label: 'Overall', score: s.score }, { label: 'With White', score: s.white }, { label: 'With Black', score: s.black }]; track row.label) {
+            @for (row of [{ key: 'Overall', label: 'Win rate overall', score: s.score }, { key: 'With White', label: 'Win rate with White', score: s.white }, { key: 'With Black', label: 'Win rate with Black', score: s.black }]; track row.key) {
               <span>{{ row.label }}</span>
-              <app-score-bar [score]="row.score" />
-              <span class="mono score-percent" [attr.data-testid]="'stats-' + row.label">{{ row.score.games ? row.score.percent + '%' : '–' }}</span>
+              <span class="mono score-percent" [attr.data-testid]="'stats-' + row.key" title="Games won">{{ winRate(row.score) }}</span>
               <span class="mono score-wld" title="Won / drawn / lost">{{ row.score.wins }}/{{ row.score.draws }}/{{ row.score.losses }}</span>
             }
           </div>
@@ -178,6 +177,11 @@ export class OwnerStatisticsPage {
 
   protected readonly dateLabel = dateLabel;
   protected readonly resultLabel = resultLabel;
+
+  /** The share of Games won, in percent (draws are not wins); a dash without Games. */
+  protected winRate(score: Score): string {
+    return score.games ? `${Math.round((score.wins / score.games) * 100)}%` : '–';
+  }
 
   protected readonly colours: { value: OwnerColour; label: string }[] = [
     { value: 'white', label: 'As White' },

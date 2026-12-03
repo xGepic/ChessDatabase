@@ -2887,7 +2887,7 @@ button.move.current:hover {
 
 .score-rows {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: 1fr auto auto;
   gap: 12px 14px;
   align-items: center;
   padding: 16px 20px 12px;
