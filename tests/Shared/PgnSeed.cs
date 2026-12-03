@@ -34,11 +34,10 @@ public static partial class PgnSeed
             throw new InvalidOperationException($"Neither side is the Owner in:\n{pgn}");
         var opponentName = ownerIsWhite ? Tag("Black") : Tag("White");
 
-        var player = await PostAsync(http, "/api/players", new { name = opponentName });
         var game = await PostAsync(http, "/api/games", new
         {
             ownerColour = ownerIsWhite ? "white" : "black",
-            opponentId = player.GetProperty("id").GetInt32(),
+            opponentName,
             whiteElo = Elo("WhiteElo"),
             blackElo = Elo("BlackElo"),
             result = Tag("Result"),

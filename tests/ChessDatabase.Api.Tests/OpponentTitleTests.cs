@@ -10,10 +10,9 @@ public class OpponentTitleTests
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
-        var opponent = await client.CreatePlayerAsync("Huber, Thomas");
 
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour = "white", opponentId = opponent.Id, result = "1-0", opponentTitle = " FM " });
+            new { ownerColour = "white", opponentName = "Huber, Thomas", result = "1-0", opponentTitle = " FM " });
         response.EnsureSuccessStatusCode();
         var created = (await response.Content.ReadFromJsonAsync<GameDto>())!;
         Assert.Equal("FM", created.OpponentTitle);
@@ -30,10 +29,9 @@ public class OpponentTitleTests
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
-        var opponent = await client.CreatePlayerAsync("Huber, Thomas");
 
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour = "white", opponentId = opponent.Id, result = "1-0", opponentTitle = "Grandmaster!" });
+            new { ownerColour = "white", opponentName = "Huber, Thomas", result = "1-0", opponentTitle = "Grandmaster!" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -44,9 +42,8 @@ public class OpponentTitleTests
         using var source = new CollectionFactory();
         var sourceClient = source.CreateClient();
         await sourceClient.SetOwnerNameAsync("Max Mustermann");
-        var opponent = await sourceClient.CreatePlayerAsync("Huber, Thomas");
         var response = await sourceClient.PostAsJsonAsync("/api/games",
-            new { ownerColour = "black", opponentId = opponent.Id, result = "0-1", opponentTitle = "GM" });
+            new { ownerColour = "black", opponentName = "Huber, Thomas", result = "0-1", opponentTitle = "GM" });
         var game = (await response.Content.ReadFromJsonAsync<GameDto>())!;
 
         var pgn = await sourceClient.GetStringAsync($"/api/games/{game.Id}/pgn");

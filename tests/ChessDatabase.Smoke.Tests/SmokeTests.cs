@@ -891,7 +891,8 @@ public class SmokeTests : IAsyncLifetime
     public async Task A_typed_Opponent_counts_without_picking_from_the_list()
     {
         using var http = new HttpClient { BaseAddress = new Uri(_app.BaseUrl) };
-        (await http.PostAsJsonAsync("/api/players", new { name = "Burstein, Viktoria" })).EnsureSuccessStatusCode();
+        (await http.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentName = "Burstein, Viktoria", result = "1-0" }))
+            .EnsureSuccessStatusCode();
 
         // An existing Player's name, typed in another letter case, picks that Player.
         await Page.GotoAsync($"{_app.BaseUrl}/games/new");

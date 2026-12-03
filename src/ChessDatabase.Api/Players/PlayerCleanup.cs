@@ -5,7 +5,7 @@ namespace ChessDatabase.Api.Players;
 
 /// <summary>
 /// A Player exists only through the Owner's Games against them: once no Game is left with a Player,
-/// the Player goes too (with their FIDE ID).
+/// the Player goes too.
 /// </summary>
 public static class PlayerCleanup
 {

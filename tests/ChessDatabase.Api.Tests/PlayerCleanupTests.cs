@@ -1,4 +1,6 @@
 using System.Net;
+using ChessDatabase.Api.Collection;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 
 namespace ChessDatabase.Api.Tests;
@@ -40,7 +42,7 @@ public class PlayerCleanupTests
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
         var game = await client.CreateGameAsync(opponent: "Huber, Thomas");
-        var berger = await client.CreatePlayerAsync("Berger, Anna");
+        var berger = (await client.CreateGameAsync(opponent: "Berger, Anna")).Opponent;
 
         await client.UpdateDetailsAsync(game, new { opponentId = berger.Id });
 
@@ -118,7 +120,12 @@ public class PlayerCleanupTests
             {
                 var client = factory.CreateClient();
                 await client.CreateGameAsync(opponent: "Huber, Thomas");
-                await client.CreatePlayerAsync("Berger, Anna"); // created in New Game, but the Game was never started
+                using (var scope = factory.Services.CreateScope()) // left over by an older version, without a Game
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<CollectionDbContext>();
+                    db.Players.Add(new PlayerRecord { Name = "Berger, Anna" });
+                    await db.SaveChangesAsync();
+                }
                 Assert.Equal(2, (await PlayersAsync(client)).Count);
             }
 

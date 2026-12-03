@@ -34,8 +34,7 @@ public class OwnerStatisticsTests
     private static async Task<int> GameAsync(
         HttpClient client, string ownerColour, string result, string date, int? whiteElo, int? blackElo, string timeControl, params string[] moves)
     {
-        var opponent = await client.CreatePlayerAsync($"Opponent {Guid.NewGuid():N}");
-        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour, opponentId = opponent.Id, result, date, whiteElo, blackElo });
+        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour, opponentName = $"Opponent {Guid.NewGuid():N}", result, date, whiteElo, blackElo });
         response.EnsureSuccessStatusCode();
         var game = (await response.Content.ReadFromJsonAsync<GameDto>())!;
         await client.UpdateDetailsAsync(game, new { timeControl });

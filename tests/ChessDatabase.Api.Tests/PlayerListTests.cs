@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 
 namespace ChessDatabase.Api.Tests;
@@ -16,27 +15,26 @@ public class PlayerListTests
     {
         var client = factory.CreateClient();
         await client.SetOwnerNameAsync("Max Mustermann");
-        var huber = await client.CreatePlayerAsync("Huber, Thomas");
-        var other = await client.CreatePlayerAsync("Someone, Else");
-        var ids = new List<int>
+        const string huber = "Huber, Thomas";
+        var games = new List<GameDto>
         {
-            await GameAsync(client, huber.Id, "white", "1-0", "2024-01-10", whiteElo: 2000, blackElo: null, "e4", "e5"),
-            await GameAsync(client, huber.Id, "black", "1/2-1/2", "2024-03-05", whiteElo: 1850, blackElo: 2010, "e4", "c5"),
-            await GameAsync(client, huber.Id, "white", "0-1", "2024-06-20", whiteElo: 2020, blackElo: 1900, "e4", "e5", "Nf3"),
-            await GameAsync(client, huber.Id, "black", "0-1", null, whiteElo: 1880, blackElo: 2030, "d4", "d5"),
+            await GameAsync(client, huber, "white", "1-0", "2024-01-10", whiteElo: 2000, blackElo: null, "e4", "e5"),
+            await GameAsync(client, huber, "black", "1/2-1/2", "2024-03-05", whiteElo: 1850, blackElo: 2010, "e4", "c5"),
+            await GameAsync(client, huber, "white", "0-1", "2024-06-20", whiteElo: 2020, blackElo: 1900, "e4", "e5", "Nf3"),
+            await GameAsync(client, huber, "black", "0-1", null, whiteElo: 1880, blackElo: 2030, "d4", "d5"),
         };
-        await GameAsync(client, other.Id, "white", "1-0", "2024-02-01", whiteElo: 2000, blackElo: 2100, "c4");
-        return (client, huber.Id, [.. ids]);
+        await GameAsync(client, "Someone, Else", "white", "1-0", "2024-02-01", whiteElo: 2000, blackElo: 2100, "c4");
+        return (client, games[0].Opponent.Id, [.. games.Select(g => g.Id)]);
     }
 
-    private static async Task<int> GameAsync(
-        HttpClient client, int opponentId, string ownerColour, string result, string? date, int? whiteElo, int? blackElo, params string[] moves)
+    private static async Task<GameDto> GameAsync(
+        HttpClient client, string opponentName, string ownerColour, string result, string? date, int? whiteElo, int? blackElo, params string[] moves)
     {
-        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour, opponentId, result, date, whiteElo, blackElo });
+        var response = await client.PostAsJsonAsync("/api/games", new { ownerColour, opponentName, result, date, whiteElo, blackElo });
         response.EnsureSuccessStatusCode();
         var game = (await response.Content.ReadFromJsonAsync<GameDto>())!;
         await client.PlayMainLineAsync(game.Id, moves);
-        return game.Id;
+        return game;
     }
 
     [Fact]
@@ -61,9 +59,8 @@ public class PlayerListTests
         await client.SetOwnerNameAsync("Max Mustermann");
         foreach (var (name, games) in new[] { ("Aigner, Anna", 1), ("Zeller, Zoe", 3), ("Berger, Ben", 1), ("Moser, Max", 2) })
         {
-            var player = await client.CreatePlayerAsync(name);
             for (var i = 0; i < games; i++)
-                (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentId = player.Id, result = "1-0" })).EnsureSuccessStatusCode();
+                (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentName = name, result = "1-0" })).EnsureSuccessStatusCode();
         }
 
         var all = (await client.GetFromJsonAsync<List<PlayerRowDto>>("/api/players/overview"))!;
@@ -77,50 +74,19 @@ public class PlayerListTests
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
         await client.SetOwnerNameAsync("Max Mustermann");
-        var huber = await client.CreatePlayerAsync("Huber, Thomas");
         foreach (var (date, title) in new[] { ("2024-01-10", "FM"), ("2024-03-05", "IM"), ("2024-06-20", (string?)null) })
-            (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentId = huber.Id, result = "1-0", date, opponentTitle = title }))
+            (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentName = "Huber, Thomas", result = "1-0", date, opponentTitle = title }))
                 .EnsureSuccessStatusCode();
-        await client.CreatePlayerAsync("Someone, Else");
-        var other = await client.CreatePlayerAsync("Untitled, Player");
-        (await client.PostAsJsonAsync("/api/games", new { ownerColour = "white", opponentId = other.Id, result = "1-0" })).EnsureSuccessStatusCode();
+        var huber = (await client.GetFromJsonAsync<List<PlayerRowDto>>("/api/players/overview"))!.Single();
+        var other = (await client.CreateGameAsync(opponent: "Untitled, Player")).Opponent;
 
         var all = (await client.GetFromJsonAsync<List<PlayerRowDto>>("/api/players/overview"))!;
 
         Assert.Equal("IM", all.Single(p => p.Id == huber.Id).Title);
         Assert.Null(all.Single(p => p.Id == other.Id).Title);
     }
-
-    [Fact]
-    public async Task A_FIDE_ID_can_be_recorded()
-    {
-        using var factory = new CollectionFactory();
-        var (client, huber, _) = await SeedAsync(factory);
-
-        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name = "Huber, Thomas", fideId = " 1601234 " });
-
-        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
-        var row = (await client.GetFromJsonAsync<List<PlayerRowDto>>("/api/players/overview"))!.Single(p => p.Id == huber);
-        Assert.Equal("1601234", row.FideId);
-    }
-
-    [Theory]
-    [InlineData("", "1601234", "name")]
-    [InlineData("Huber, Thomas", "16-01", "fideId")]
-    [InlineData("Someone, Else", "", "name")]
-    public async Task Invalid_details_are_refused(string name, string fideId, string field)
-    {
-        using var factory = new CollectionFactory();
-        var (client, huber, _) = await SeedAsync(factory);
-
-        var put = await client.PutAsJsonAsync($"/api/players/{huber}", new { name, fideId });
-
-        Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
-        Assert.Contains($"\"{field}\"", await put.Content.ReadAsStringAsync());
-    }
-
 }
 
 public sealed record ScoreDto(int Games, int Wins, int Draws, int Losses, double Percent);
 
-public sealed record PlayerRowDto(int Id, string Name, string? FideId, ScoreDto Score, string? LastDate, string? Title);
+public sealed record PlayerRowDto(int Id, string Name, ScoreDto Score, string? LastDate, string? Title);

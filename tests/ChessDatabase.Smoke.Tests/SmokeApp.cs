@@ -91,10 +91,8 @@ public sealed class SmokeApp : IAsyncLifetime
     public async Task<int> CreateGameAsync(params string[] moves)
     {
         using var http = new HttpClient { BaseAddress = new Uri(BaseUrl) };
-        var player = await (await http.PostAsJsonAsync("/api/players", new { name = "Fixture Opponent" }))
-            .Content.ReadFromJsonAsync<JsonElement>();
         var game = await (await http.PostAsJsonAsync("/api/games",
-                new { ownerColour = "white", opponentId = player.GetProperty("id").GetInt32(), result = "1-0" }))
+                new { ownerColour = "white", opponentName = "Fixture Opponent", result = "1-0" }))
             .Content.ReadFromJsonAsync<JsonElement>();
         var gameId = game.GetProperty("id").GetInt32();
         int? parentId = null;

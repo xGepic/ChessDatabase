@@ -10,20 +10,12 @@ public static class TestApi
     public static async Task SetOwnerNameAsync(this HttpClient client, string name) =>
         (await client.PutAsJsonAsync("/api/settings", new { ownerName = name })).EnsureSuccessStatusCode();
 
-    public static async Task<PlayerDto> CreatePlayerAsync(this HttpClient client, string name)
-    {
-        var response = await client.PostAsJsonAsync("/api/players", new { name });
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<PlayerDto>())!;
-    }
-
     public static async Task<GameDto> CreateGameAsync(
         this HttpClient client, string ownerColour = "white", string opponent = "Huber, Thomas",
         int? whiteElo = null, int? blackElo = null, string? result = "1-0", string? date = null)
     {
-        var player = await client.CreatePlayerAsync(opponent);
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour, opponentId = player.Id, whiteElo, blackElo, result, date });
+            new { ownerColour, opponentName = opponent, whiteElo, blackElo, result, date });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<GameDto>())!;
     }

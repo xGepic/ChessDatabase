@@ -1,44 +1,9 @@
 using ChessDatabase.Api.Collection;
 using Microsoft.EntityFrameworkCore;
-using static ChessDatabase.Api.ApiResults;
 
 namespace ChessDatabase.Api.Players;
 
 public sealed record PlayerDto(int Id, string Name);
-
-public sealed record CreatePlayerRequest(string? Name);
-
-/// <summary>The details the Owner records for a Player, as entered: trimmed and checked by <see cref="Validate"/>.</summary>
-/// <param name="FideId">Digits only; empty means none.</param>
-public sealed record PlayerDetails(string? Name, string? FideId)
-{
-    /// <summary>A 400 problem for invalid details, or null. The name may only be shared with the Players in <paramref name="self"/>.</summary>
-    public IResult? Validate(IEnumerable<PlayerRecord> all, params int[] self)
-    {
-        var name = Name?.Trim() ?? "";
-        var fideId = FideId?.Trim() ?? "";
-        var errors = new Dictionary<string, string[]>();
-        if (name.Length == 0) errors["name"] = ["A Player needs a name."];
-        else if (all.Any(p => !self.Contains(p.Id) && string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase)))
-            errors["name"] = ["Another Player already has that name."];
-        if (fideId.Length > 0 && (fideId.Length > PlayerRecord.MaxFideIdLength || !fideId.All(char.IsAsciiDigit)))
-            errors["fideId"] = [$"A FIDE ID is up to {PlayerRecord.MaxFideIdLength} digits."];
-        return errors.Count > 0 ? Results.ValidationProblem(errors) : null;
-    }
-
-    /// <summary>Gives the Player these details; call only after <see cref="Validate"/> passed.</summary>
-    public void ApplyTo(PlayerRecord player)
-    {
-        player.Name = Name!.Trim();
-        player.FideId = FideId?.Trim() is { Length: > 0 } f ? f : null;
-    }
-}
-
-/// <param name="FideId">Digits only; empty removes it.</param>
-public sealed record UpdatePlayerRequest(string? Name, string? FideId)
-{
-    public PlayerDetails Details => new(Name, FideId);
-}
 
 public static class PlayerEndpoints
 {
@@ -57,33 +22,6 @@ public static class PlayerEndpoints
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(p => new PlayerDto(p.Id, p.Name))
                 .ToList();
-        });
-
-        players.MapPost("/", async (CreatePlayerRequest body, CollectionDbContext db) =>
-        {
-            var name = body.Name?.Trim() ?? "";
-            if (name.Length == 0)
-                return Invalid("name", "A Player needs a name.");
-
-            var all = await db.Players.ToListAsync();
-            var existing = all.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase));
-            if (existing is not null) return Results.Ok(new PlayerDto(existing.Id, existing.Name));
-
-            var player = new PlayerRecord { Name = name };
-            db.Players.Add(player);
-            await db.SaveChangesAsync();
-            return Results.Created($"/api/players/{player.Id}", new PlayerDto(player.Id, player.Name));
-        });
-
-        players.MapPut("/{id:int}", async (int id, UpdatePlayerRequest body, CollectionDbContext db) =>
-        {
-            var all = await db.Players.ToListAsync();
-            if (all.FirstOrDefault(p => p.Id == id) is not { } player) return Results.NotFound();
-            if (body.Details.Validate(all, id) is { } problem) return problem;
-
-            body.Details.ApplyTo(player);
-            await db.SaveChangesAsync();
-            return Results.Ok(new PlayerDto(player.Id, player.Name));
         });
     }
 }

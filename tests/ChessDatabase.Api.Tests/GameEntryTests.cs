@@ -66,10 +66,9 @@ public class GameEntryTests
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
-        var opponent = await client.CreatePlayerAsync("Huber, Thomas");
 
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour = "white", opponentId = opponent.Id, result });
+            new { ownerColour = "white", opponentName = "Huber, Thomas", result });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(await client.ListGamesAsync());
@@ -95,10 +94,9 @@ public class GameEntryTests
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
         var game = await client.CreateGameAsync(ownerColour: "white", result: "1-0");
-        var other = await client.CreatePlayerAsync("Berger, Anna");
 
         var response = await client.PutAsJsonAsync($"/api/games/{game.Id}",
-            new { ownerColour = "black", opponentId = other.Id, whiteElo = 2010, blackElo = 0, result = "0-1", date = "2026-11" });
+            new { ownerColour = "black", opponentId = (int?)null, opponentName = "Berger, Anna", whiteElo = 2010, blackElo = 0, result = "0-1", date = "2026-11" });
 
         response.EnsureSuccessStatusCode();
         var saved = await client.GetGameAsync(game.Id);
@@ -117,10 +115,9 @@ public class GameEntryTests
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
-        var opponent = await client.CreatePlayerAsync("Huber, Thomas");
 
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour = "white", opponentId = opponent.Id, whiteElo = elo, result = "1-0" });
+            new { ownerColour = "white", opponentName = "Huber, Thomas", whiteElo = elo, result = "1-0" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -132,10 +129,9 @@ public class GameEntryTests
     {
         using var factory = new CollectionFactory();
         var client = factory.CreateClient();
-        var opponent = await client.CreatePlayerAsync("Huber, Thomas");
 
         var response = await client.PostAsJsonAsync("/api/games",
-            new { ownerColour = "white", opponentId = opponent.Id, result = "1-0", date });
+            new { ownerColour = "white", opponentName = "Huber, Thomas", result = "1-0", date });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

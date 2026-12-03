@@ -376,7 +376,6 @@ export interface Score {
 export interface PlayerDetails {
   id: number;
   name: string;
-  fideId: string | null;
 }
 
 /** A row of the Players list. lastDate: the newest dated Game against them. title: from the newest Game that gives one. */
