@@ -362,6 +362,8 @@ details.menu[open] > summary { background: var(--panel-hover); color: var(--chal
   gap: 20px; align-items: start;
 }
 .board-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* the board stays in view beside the scoresheet while the side column scrolls */
+.review .board-column { position: sticky; top: 84px; }
 /* while Game Analysis runs, its strip takes height from the board so the first viewport still fits */
 app-root:has(.analysis-strip) .review { --strip: 44px; }
 
@@ -502,7 +504,9 @@ app-eval-bar .eval-bar { flex: 1; }
 /* ---------- scoresheet panel ---------- */
 .sheet-panel {
   display: flex; flex-direction: column;
-  position: sticky; top: 84px; max-height: calc(100vh - 108px);
+  /* 84px above (top bar and page padding), 36px below (the page's bottom padding): a taller panel
+     would meet the end of the grid and be pushed up when the page is scrolled to the bottom */
+  position: sticky; top: 84px; max-height: calc(100vh - 120px);
 }
 .sheet-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--rule); display: grid; gap: 6px; }
 .plates { display: grid; gap: 4px; }
@@ -950,7 +954,8 @@ app-time-chart { display: block; }
   .brand-text { display: none; }
   .review { --board: calc(100vw - 24px - 78px); grid-template-columns: minmax(0, 1fr); }
   .review .side-column { grid-template-columns: minmax(0, 1fr); }
-  .sheet-panel { position: static; max-height: 70vh; }
+  .sheet-panel, .review .board-column { position: static; }
+  .sheet-panel { max-height: 70vh; }
   .board-tools { flex-wrap: wrap; }
   .dossier, .stats, .master-layout { grid-template-columns: minmax(0, 1fr); }
 }
