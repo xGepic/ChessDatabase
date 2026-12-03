@@ -64,7 +64,7 @@
         </div>
         <div class="sheet-meta">
           <span class="meta-lines" data-testid="sheet-meta">
-            @if (eventLine(); as line) { <span>@for (part of line; track $index; let last = $last) {<span class="meta-part">{{ part }}</span>@if (!last) { · }}</span> }
+            @if (eventLine(); as line) { <span>@for (part of line; track $index; let first = $first, last = $last) {<span class="meta-part" [class.event]="first && !!game()?.event">{{ part }}</span>@if (!last) { · }}</span> }
             @if (dateText(); as date) { <span class="meta-part">{{ date }}</span> }
           </span>
           <span class="sheet-result" data-testid="sheet-result">{{ resultLabel(g.result) }}</span>

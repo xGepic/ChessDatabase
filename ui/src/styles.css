@@ -1548,6 +1548,12 @@ app-eval-bar .eval-bar {
   white-space: nowrap;
 }
 
+/* the Event's name wraps (a long one would run out of the panel); Round and date stay whole */
+.meta-part.event {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .sheet-result {
   font-family: var(--num-font);
   font-weight: 800;
