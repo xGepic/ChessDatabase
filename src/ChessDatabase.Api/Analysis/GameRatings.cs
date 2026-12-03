@@ -39,6 +39,21 @@ public sealed class GameRatings
     /// <summary>The line through every rated, analysed side's (Accuracy, Elo), or null when there is none to trust.</summary>
     public async Task<Fit?> FitAsync(CollectionDbContext db)
     {
+        var accuracies = await AccuraciesAsync(db);
+        var elos = await db.Games.AsNoTracking().Select(g => new { g.Id, g.WhiteElo, g.BlackElo }).ToDictionaryAsync(g => g.Id);
+        var points = new List<(double Accuracy, double Elo)>();
+        foreach (var (gameId, accuracy) in accuracies)
+        {
+            if (!elos.TryGetValue(gameId, out var game)) continue;
+            if (game.WhiteElo is > 0 and var white && accuracy.White is { } w) points.Add((w, white));
+            if (game.BlackElo is > 0 and var black && accuracy.Black is { } b) points.Add((b, black));
+        }
+        return Fit.Of(points);
+    }
+
+    /// <summary>Each analysed Game's Accuracy for White and Black (null for a side without moves), by Game id.</summary>
+    public async Task<IReadOnlyDictionary<int, (double? White, double? Black)>> AccuraciesAsync(CollectionDbContext db)
+    {
         var assessments = await db.EngineAssessments.AsNoTracking().Select(a => new { a.Id, a.GameId, a.AnalysedAt }).ToListAsync();
         var missing = assessments.Where(a => !_accuracy.TryGetValue(a.Id, out var known) || known.AnalysedAt != a.AnalysedAt)
             .Select(a => a.Id).ToList();
@@ -48,15 +63,9 @@ public sealed class GameRatings
             _accuracy[record.Id] = (record.AnalysedAt, assessment.WhiteAccuracy, assessment.BlackAccuracy);
         }
 
-        var elos = await db.Games.AsNoTracking().Select(g => new { g.Id, g.WhiteElo, g.BlackElo }).ToDictionaryAsync(g => g.Id);
-        var points = new List<(double Accuracy, double Elo)>();
-        foreach (var a in assessments)
-        {
-            if (!elos.TryGetValue(a.GameId, out var game) || !_accuracy.TryGetValue(a.Id, out var accuracy)) continue;
-            if (game.WhiteElo is > 0 and var white && accuracy.White is { } w) points.Add((w, white));
-            if (game.BlackElo is > 0 and var black && accuracy.Black is { } b) points.Add((b, black));
-        }
-        return Fit.Of(points);
+        return assessments
+            .Where(a => _accuracy.ContainsKey(a.Id))
+            .ToDictionary(a => a.GameId, a => (_accuracy[a.Id].White, _accuracy[a.Id].Black));
     }
 
     private static int RoundToTen(double value) => (int)Math.Round(value / 10, MidpointRounding.AwayFromZero) * 10;

@@ -32,7 +32,7 @@ public static class TournamentEndpoints
             // By id: read without tracking, each Game carries its own copy of the Event.
             return games
                 .GroupBy(g => g.EventId!.Value)
-                .Select(group => Row(group.First().Event!, [.. group]))
+                .Select(group => Row(group.Key, group.First().Event!.Name, [.. group]))
                 .OrderByDescending(r => r.To ?? "", StringComparer.Ordinal)
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
@@ -44,7 +44,7 @@ public static class TournamentEndpoints
             if (tournament is null) return Results.NotFound();
             var games = await db.Games.WithDetails().Where(g => g.EventId == id).ToListAsync();
             var summaries = await GameSummaries.LoadAsync(db, games.Select(g => g.Id));
-            var row = Row(tournament, games);
+            var row = Row(tournament.Id, tournament.Name, games);
             return Results.Ok(new TournamentDto(
                 row.Id, row.Name, row.From, row.To, row.Score, row.AverageOpponentElo, row.Performance,
                 [.. InRoundOrder(games).Select(summaries.Of)]));
@@ -67,12 +67,13 @@ public static class TournamentEndpoints
         });
     }
 
-    private static TournamentRowDto Row(EventRecord tournament, List<GameRecord> games)
+    /// <summary>A tournament's row: its dates and the Owner's figures in its Games.</summary>
+    public static TournamentRowDto Row(int id, string name, IReadOnlyList<GameRecord> games)
     {
         var dates = games.Select(g => g.Date).OfType<string>().ToList();
         var opponentElos = games.Select(g => g.OpponentElo()).OfType<int>().ToList();
         return new TournamentRowDto(
-            tournament.Id, tournament.Name,
+            id, name,
             dates.Count > 0 ? dates.Min(StringComparer.Ordinal) : null,
             dates.Count > 0 ? dates.Max(StringComparer.Ordinal) : null,
             ScoreDto.Of(games),

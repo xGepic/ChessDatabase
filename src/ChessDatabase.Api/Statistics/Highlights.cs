@@ -15,11 +15,19 @@ public sealed record GameLengthDto(GameSummaryDto Game, int Moves);
 /// <param name="WorstLoss">The lowest-rated Opponent the Owner lost to.</param>
 /// <param name="ShortestGame">The Game with the fewest moves (Games without moves left out).</param>
 /// <param name="LongestGame">The Game with the most moves.</param>
+/// <param name="BestTournament">
+/// The tournament with the Owner's highest performance rating, among those with at least
+/// <see cref="Highlights.MinRatedGamesForTournament"/> Games against rated Opponents; on a tie the latest.
+/// </param>
 public sealed record HighlightsDto(
-    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, GameLengthDto? ShortestGame, GameLengthDto? LongestGame);
+    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, GameLengthDto? ShortestGame, GameLengthDto? LongestGame,
+    TournamentRowDto? BestTournament);
 
 public static class Highlights
 {
+    /// <summary>A tournament needs this many Games against rated Opponents to be the best one: one lucky win is not a tournament.</summary>
+    public const int MinRatedGamesForTournament = 3;
+
     /// <param name="plies">The number of half-moves in each Game's main line, by Game id.</param>
     public static HighlightsDto Of(IReadOnlyList<(GameRecord Game, GameSummaryDto Row)> games, IReadOnlyDictionary<int, int> plies)
     {
@@ -45,6 +53,16 @@ public static class Highlights
             Extreme(OwnerResult.Draw, highest: true),
             Extreme(OwnerResult.Loss, highest: false),
             lengths.MinBy(l => l.Moves),
-            lengths.MaxBy(l => l.Moves));
+            lengths.MaxBy(l => l.Moves),
+            BestTournament(games));
     }
+
+    private static TournamentRowDto? BestTournament(IReadOnlyList<(GameRecord Game, GameSummaryDto Row)> games) => games
+        .Where(g => g.Game.EventId is not null)
+        .GroupBy(g => g.Game.EventId!.Value)
+        .Where(group => group.Count(g => g.Game.OpponentElo() is not null) >= MinRatedGamesForTournament)
+        .Select(group => TournamentEndpoints.Row(group.Key, group.First().Row.Event!.Name, [.. group.Select(g => g.Game)]))
+        .OrderByDescending(t => t.Performance)
+        .ThenByDescending(t => t.To ?? "", StringComparer.Ordinal)
+        .FirstOrDefault();
 }

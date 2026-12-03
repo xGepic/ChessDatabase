@@ -140,6 +140,63 @@ public class OwnerStatisticsTests
     }
 
     [Fact]
+    public async Task The_performance_rating_is_over_every_Game_against_a_rated_Opponent()
+    {
+        using var factory = new CollectionFactory();
+        var (client, _, engine) = await SeedAsync(factory);
+        using var _e = engine;
+
+        var stats = await client.OwnerStatisticsAsync();
+
+        // G1, G2, G4 and G5 (G3's Opponent is unrated): 3½/4 = 88% against 1838 on average, +336.
+        Assert.Equal(2174, stats.Performance);
+    }
+
+    [Fact]
+    public async Task The_average_Accuracy_is_the_Owners_over_the_analysed_Games_by_colour()
+    {
+        using var factory = new CollectionFactory();
+        var (client, _, engine) = await SeedAsync(factory);
+        using var _e = engine;
+
+        var stats = await client.OwnerStatisticsAsync();
+
+        // Only G5 is analysed, with White: the Owner's.
+        Assert.Equal(new AccuracyDto(88.0, 88.0, null, 1, 1, 0), stats.Accuracy);
+    }
+
+    [Fact]
+    public async Task The_best_tournament_is_the_best_performance_with_three_rated_Games_or_more()
+    {
+        using var factory = new CollectionFactory();
+        var (client, ids, engine) = await SeedAsync(factory);
+        using var _e = engine;
+        (await client.PutAsJsonAsync("/api/games/event", new { gameIds = new[] { ids[0], ids[1], ids[3] }, @event = "Spring Open" })).EnsureSuccessStatusCode();
+        // Two wins, but only one of them against a rated Opponent: not enough for a tournament.
+        (await client.PutAsJsonAsync("/api/games/event", new { gameIds = new[] { ids[4], ids[2] }, @event = "Club Blitz" })).EnsureSuccessStatusCode();
+
+        var best = (await client.OwnerStatisticsAsync()).Highlights.BestTournament;
+
+        // 2½/3 = 83% against 1883 on average, +273.
+        Assert.NotNull(best);
+        Assert.Equal(("Spring Open", 2156), (best.Name, best.Performance));
+    }
+
+    [Fact]
+    public async Task Without_events_or_analyses_those_figures_are_empty()
+    {
+        using var factory = new CollectionFactory();
+        var client = factory.CreateClient();
+        await client.SetOwnerNameAsync("Max Mustermann");
+
+        var stats = await client.OwnerStatisticsAsync();
+
+        Assert.Null(stats.Performance);
+        Assert.Equal(new AccuracyDto(null, null, null, 0, 0, 0), stats.Accuracy);
+        Assert.Null(stats.Highlights.BestTournament);
+    }
+
+    [Fact]
     public async Task An_invalid_filter_is_refused()
     {
         using var factory = new CollectionFactory();
@@ -153,12 +210,16 @@ public sealed record OwnerOpeningScoreDto(string? Eco, string? Name, string Owne
 
 public sealed record OwnerStatisticsDto(
     ScoreDto Score, ScoreDto White, ScoreDto Black, List<OwnerOpeningScoreDto> Openings,
-    double? AverageOpponentElo, int RatedOpponentGames, HighlightsDto Highlights);
+    double? AverageOpponentElo, int RatedOpponentGames, int? Performance, AccuracyDto Accuracy, HighlightsDto Highlights);
+
+public sealed record AccuracyDto(double? Overall, double? White, double? Black, int Games, int WhiteGames, int BlackGames);
+
 
 public sealed record GameLengthDto(GameSummaryDto Game, int Moves);
 
 public sealed record HighlightsDto(
-    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, GameLengthDto? ShortestGame, GameLengthDto? LongestGame);
+    GameSummaryDto? BestWin, GameSummaryDto? BestDraw, GameSummaryDto? WorstLoss, GameLengthDto? ShortestGame, GameLengthDto? LongestGame,
+    TournamentRowDto? BestTournament);
 
 public static class OwnerStatisticsTestExtensions
 {

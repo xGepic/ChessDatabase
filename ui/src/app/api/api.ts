@@ -422,7 +422,20 @@ export interface OwnerStatistics {
   /** Over rated Opponents only; null when there are none. */
   averageOpponentElo: number | null;
   ratedOpponentGames: number;
+  /** The Owner's performance rating over all Games against rated Opponents (FIDE's method); null without any. */
+  performance: number | null;
+  accuracy: AccuracyFigures;
   highlights: Highlights;
+}
+
+/** The Owner's average Accuracy over the analysed Games, overall and by colour (null without any), and how many Games each is over. */
+export interface AccuracyFigures {
+  overall: number | null;
+  white: number | null;
+  black: number | null;
+  games: number;
+  whiteGames: number;
+  blackGames: number;
 }
 
 /** A Game and the number of moves in its main line (1.e4 e5 is one move). */
@@ -446,6 +459,8 @@ export interface Highlights {
   shortestGame: GameLength | null;
   /** The Game with the most moves. */
   longestGame: GameLength | null;
+  /** The tournament with the highest performance rating, among those with at least 3 Games against rated Opponents. */
+  bestTournament: TournamentRow | null;
 }
 
 /** A result as the Owner sees it. Stored Games keep the board result (1-0, 0-1, ½-½). */

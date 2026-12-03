@@ -6,6 +6,7 @@ import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
 import { ScoreBar } from './score-bar';
 import { PlayerTitle } from '../shared/player-title';
+import { pointsLabel } from './tournament-labels';
 
 /**
  * My statistics, the Owner's own figures: score overall, by colour and by opening, average opponent rating,
@@ -27,10 +28,26 @@ import { PlayerTitle } from '../shared/player-title';
               <span class="mono score-wld" title="Won / drawn / lost">{{ row.score.wins }}/{{ row.score.draws }}/{{ row.score.losses }}</span>
             }
           </div>
-          <div class="stat-tile">
-            <span class="hint">Average opponent rating</span>
-            <strong class="mono" data-testid="stats-opponent-elo">{{ s.averageOpponentElo ?? '–' }}</strong>
-            <span class="hint">over {{ s.ratedOpponentGames }} rated {{ s.ratedOpponentGames === 1 ? 'Opponent' : 'Opponents' }}; unrated ones left out</span>
+          <div class="score-rows accuracy-rows" data-testid="stats-accuracy">
+            @for (row of [{ key: 'overall', label: 'Average Accuracy overall', value: s.accuracy.overall, games: s.accuracy.games },
+                          { key: 'white', label: 'Average Accuracy with White', value: s.accuracy.white, games: s.accuracy.whiteGames },
+                          { key: 'black', label: 'Average Accuracy with Black', value: s.accuracy.black, games: s.accuracy.blackGames }]; track row.key) {
+              <span>{{ row.label }}</span>
+              <span class="mono score-percent" [attr.data-testid]="'accuracy-' + row.key">{{ row.value === null ? '–' : row.value + '%' }}</span>
+              <span class="hint score-wld">{{ row.games }} analysed</span>
+            }
+          </div>
+          <div class="stat-tiles">
+            <div class="stat-tile">
+              <span class="hint">Average opponent rating</span>
+              <strong class="mono" data-testid="stats-opponent-elo">{{ s.averageOpponentElo ?? '–' }}</strong>
+              <span class="hint">over {{ s.ratedOpponentGames }} rated {{ s.ratedOpponentGames === 1 ? 'Opponent' : 'Opponents' }}; unrated ones left out</span>
+            </div>
+            <div class="stat-tile">
+              <span class="hint">Performance rating</span>
+              <strong class="mono" data-testid="stats-performance">{{ s.performance ?? '–' }}</strong>
+              <span class="hint">FIDE's method, over the same Games</span>
+            </div>
           </div>
         </section>
 
@@ -62,6 +79,19 @@ import { PlayerTitle } from '../shared/player-title';
                   <strong class="highlight-figure mono" data-testid="worst-loss-elo" title="The Opponent's Elo">{{ g.opponentElo }}</strong>
                   <ng-container *ngTemplateOutlet="gameLink; context: { $implicit: g, testid: 'worst-loss', hideElo: true }" />
                 } @else { <span class="hint">No loss against a rated Opponent.</span> }
+              </dd>
+            </div>
+            <div>
+              <dt>Best tournament</dt>
+              <dd>
+                @if (s.highlights.bestTournament; as t) {
+                  <strong class="highlight-figure mono" data-testid="best-tournament-performance" title="Performance rating">{{ t.performance }}</strong>
+                  <button type="button" class="highlight-game" data-testid="best-tournament" (click)="openTournament(t.id)" title="Open the tournament">
+                    <span class="highlight-name">{{ t.name }}</span>
+                    <span class="mono highlight-elo">{{ pointsLabel(t.score) }}</span>
+                    @if (t.to) { <span class="hint mono">{{ dateLabel(t.to) }}</span> }
+                  </button>
+                } @else { <span class="hint">No tournament with 3 Games against rated Opponents.</span> }
               </dd>
             </div>
             <div>
@@ -177,6 +207,7 @@ export class OwnerStatisticsPage {
 
   protected readonly dateLabel = dateLabel;
   protected readonly resultLabel = resultLabel;
+  protected readonly pointsLabel = pointsLabel;
 
   /** The share of Games won, in percent (draws are not wins); a dash without Games. */
   protected winRate(score: Score): string {
@@ -213,5 +244,9 @@ export class OwnerStatisticsPage {
 
   protected openGame(id: number) {
     this.router.navigate(['/games', id]);
+  }
+
+  protected openTournament(id: number) {
+    this.router.navigate(['/tournaments', id]);
   }
 }

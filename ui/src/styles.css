@@ -2895,6 +2895,18 @@ button.move.current:hover {
   color: var(--chalk-2);
 }
 
+/* the Accuracy rows sit under the win rates, set apart by a rule */
+.accuracy-rows {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+
+/* figures side by side under the rows: average opponent rating, performance rating */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
 .stat-tile {
   display: grid;
   gap: 2px;

@@ -801,6 +801,9 @@ public class SmokeTests : IAsyncLifetime
         await Page.GetByTestId("tab-statistics").ClickAsync();
         await Expect(Page.GetByTestId("stats-Overall")).ToHaveTextAsync("50%");
         await Expect(Page.GetByTestId("stats-opponent-elo")).ToHaveTextAsync("1880");
+        // 1/2 against 1880 on average: a performance of 1880. Nothing is analysed yet, so no Accuracy.
+        await Expect(Page.GetByTestId("stats-performance")).ToHaveTextAsync("1880");
+        await Expect(Page.GetByTestId("accuracy-overall")).ToHaveTextAsync("–");
         // Highlights: the win was against 1910, the loss against 1850; a highlighted Game opens.
         await Expect(Page.GetByTestId("best-win-elo")).ToHaveTextAsync("1910");
         await Expect(Page.GetByTestId("worst-loss-elo")).ToHaveTextAsync("1850");
