@@ -525,8 +525,11 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.Locator("[data-testid=move][data-mark=blunder]")).ToHaveTextAsync("Nf6");
         // Only one kind of move: the list and the marks follow, and the counts say how many of each.
         await Expect(Page.GetByTestId("kind-blunder")).ToHaveTextAsync("Blunders1");
+        var allHeight = (await Page.GetByTestId("classified-area").BoundingBoxAsync())!.Height;
         await Page.GetByTestId("kind-mistake").ClickAsync();
         await Expect(Page.GetByTestId("classified-move")).ToHaveCountAsync(0);
+        // The list keeps the height it has with All, so the page doesn't shrink and scroll up.
+        Assert.Equal(allHeight, (await Page.GetByTestId("classified-area").BoundingBoxAsync())!.Height, 1.0);
         await Expect(Page.GetByTestId("no-classified")).ToHaveTextAsync("Your Opponent made no mistakes.");
         await Expect(Page.Locator("[data-testid=move][data-mark]")).ToHaveCountAsync(0);
         await Expect(Page.GetByTestId("side-opponent")).ToHaveTextAsync("Opponent's moves (0)");

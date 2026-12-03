@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { ANALYSIS_SECONDS, AnalysisQueue, Api, AssessmentRules, Classification } from '../api/api';
-import { GameAnalysis, KindFilter, isGoodMove } from './game-analysis';
+import { GameAnalysis, KindFilter, MistakeSide, isGoodMove } from './game-analysis';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
@@ -114,6 +114,7 @@ function kindsFor(rules: AssessmentRules): Kind[] {
           }
         </div>
 
+        <div class="classified-area" #listArea data-testid="classified-area" [style.min-height.px]="reservedHeight()">
         @if (analysis().classified().length) {
           <ul class="classified" data-testid="classified-moves">
             @for (m of analysis().classified(); track m.ply) {
@@ -137,6 +138,7 @@ function kindsFor(rules: AssessmentRules): Kind[] {
         } @else {
           <p class="assessment-note" data-testid="no-classified">{{ analysis().side() === 'mine' ? 'You made' : 'Your Opponent made' }} {{ noneOf(analysis().kind()) }}.</p>
         }
+        </div>
         @if (selected(); as m) {
           @if (!isGoodMove(m.classification)) {
           <div class="best-line" data-testid="best-line">
@@ -173,6 +175,7 @@ function kindsFor(rules: AssessmentRules): Kind[] {
 })
 export class AssessmentCard {
   private readonly api = inject(Api);
+  private readonly injector = inject(Injector);
 
   readonly analysis = input.required<GameAnalysis>();
   readonly queue = input.required<AnalysisQueue>();
@@ -206,11 +209,46 @@ export class AssessmentCard {
     return kind === 'all' ? 'no inaccuracies, mistakes or blunders' : kind === 'great' ? 'no great moves' : `no ${kind === 'inaccuracy' ? 'inaccuracies' : kind + 's'}`;
   }
 
+  /**
+   * The list keeps the height it has with All while one kind is shown, so switching kinds never
+   * shortens the page (which would scroll it up). Measured per side, afresh for each assessment.
+   */
+  private readonly listArea = viewChild<ElementRef<HTMLElement>>('listArea');
+  private readonly allHeights = signal<Partial<Record<MistakeSide, number>>>({});
+  protected readonly reservedHeight = computed(() =>
+    this.analysis().kind() === 'all' ? null : (this.allHeights()[this.analysis().side()] ?? null),
+  );
+
+  private measureAll() {
+    const area = this.listArea()?.nativeElement;
+    const analysis = this.analysis();
+    if (!area || analysis.kind() !== 'all') return;
+    const side = analysis.side();
+    const height = area.offsetHeight;
+    if (this.allHeights()[side] !== height) this.allHeights.update((heights) => ({ ...heights, [side]: height }));
+  }
+
   protected kindLabel(c: Classification): string {
     return c === 'great' ? 'great move' : c;
   }
 
   constructor() {
+    effect(() => {
+      this.analysis().assessment();
+      untracked(() => this.allHeights.set({}));
+    });
+    // Measured after each switch, and whenever the list changes size (an explanation wrapping anew).
+    effect(() => {
+      this.analysis().kind();
+      this.analysis().side();
+      afterNextRender(() => this.measureAll(), { injector: this.injector });
+    });
+    effect((onCleanup) => {
+      if (!this.listArea() || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measureAll());
+      observer.observe(this.listArea()!.nativeElement);
+      onCleanup(() => observer.disconnect());
+    });
     // The default time is the one set for Game Analysis in Settings.
     this.api.getEngine().subscribe((engine) => this.defaultSeconds.set(engine.analysisSecondsPerMove));
   }
