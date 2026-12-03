@@ -108,7 +108,14 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("variation")).ToHaveTextAsync("2.Bc4 Nf6");
 
         // Right-click → Promote to main line
-        await Page.GetByTestId("move").Filter(new() { HasText = "Nf6" }).ClickAsync(new() { Button = MouseButton.Right });
+        var nf6 = Page.GetByTestId("move").Filter(new() { HasText = "Nf6" });
+        await nf6.ClickAsync(new() { Button = MouseButton.Right });
+        // The menu opens where the click was, inside the window (a panel's settle animation once moved it off screen)
+        var moveBox = (await nf6.BoundingBoxAsync())!;
+        var menuBox = (await Page.GetByTestId("move-menu").BoundingBoxAsync())!;
+        Assert.InRange(menuBox.X, moveBox.X, moveBox.X + moveBox.Width);
+        Assert.InRange(menuBox.Y, moveBox.Y, moveBox.Y + moveBox.Height);
+        Assert.True(menuBox.X + menuBox.Width <= Page.ViewportSize!.Width, "The move menu runs off the window.");
         await Page.GetByTestId("menu-promote").ClickAsync();
         await Expect(Page.GetByTestId("variation")).ToHaveTextAsync("2.Nf3 Nc6");
 

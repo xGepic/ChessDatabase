@@ -3473,7 +3473,9 @@ app-time-chart {
   .review>*,
   .stats>.card,
   .dossier>.card {
-    animation: settle .42s var(--ease-out) both;
+    /* backwards, not both: an animation kept in effect after it ends counts as a transform, and
+       would make each panel the box that position: fixed menus (the move menu) are placed in */
+    animation: settle .42s var(--ease-out) backwards;
   }
 
   .review> :nth-child(2),
