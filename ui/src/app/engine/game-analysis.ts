@@ -5,6 +5,9 @@ import { AnalysisFinished, AnalysisQueue, AssessedMove, AssessedPosition, Classi
 /** Whose inaccuracies, mistakes and blunders are listed and marked: the Owner's own, or the Opponent's. */
 export type MistakeSide = 'mine' | 'opponent';
 
+/** Which kind of classified move is listed and marked: all of them, or only one kind. */
+export type KindFilter = Classification | 'all';
+
 /** Whether the move at this ply (1 = White's first move) was played by the given side. */
 export function playedBy(ply: number, side: MistakeSide, ownerColour: OwnerColour): boolean {
   const white = ply % 2 === 1;
@@ -41,6 +44,8 @@ export class GameAnalysis {
   readonly copyMessage = signal('');
   /** Whose classified moves are listed and marked: the Owner's own unless switched. */
   readonly side = signal<MistakeSide>('mine');
+  /** Which kind of classified move is listed and marked: every kind unless narrowed. */
+  readonly kind = signal<KindFilter>('all');
 
   constructor(
     private readonly port: GameAnalysisPort,
@@ -54,26 +59,40 @@ export class GameAnalysis {
   /** The Owner's colour in the Game. */
   readonly ownerColour = computed(() => this.game()?.ownerColour ?? 'white');
 
-  /** Every analysed move, with the Classification kept only for the side shown. */
+  /** Every analysed move, with the Classification kept only for the side and kind shown. */
   readonly shownMoves = computed<AssessedMove[]>(() =>
-    (this.assessment()?.moves ?? []).map((m) =>
-      m.classification && !playedBy(m.ply, this.side(), this.ownerColour()) ? { ...m, classification: null } : m,
-    ),
+    (this.assessment()?.moves ?? []).map((m) => (m.classification && !this.isShown(m, this.side(), this.kind()) ? { ...m, classification: null } : m)),
   );
-  /** The classified moves of the side shown. */
+  /** The classified moves of the side and kind shown. */
   readonly classified = computed(() => this.shownMoves().filter((m) => m.classification));
-  /** How many classified moves each side has, for the switch. */
-  readonly counts = computed(() => {
-    const moves = (this.assessment()?.moves ?? []).filter((m) => m.classification);
+  /** How many classified moves each side has, of the kind shown, for the side switch. */
+  readonly counts = computed(() => ({
+    mine: this.countOf('mine', this.kind()),
+    opponent: this.countOf('opponent', this.kind()),
+  }));
+  /** How many classified moves of each kind the side shown has, for the kind switch. */
+  readonly kindCounts = computed<Record<KindFilter, number>>(() => {
+    const side = this.side();
     return {
-      mine: moves.filter((m) => playedBy(m.ply, 'mine', this.ownerColour())).length,
-      opponent: moves.filter((m) => playedBy(m.ply, 'opponent', this.ownerColour())).length,
+      all: this.countOf(side, 'all'),
+      great: this.countOf(side, 'great'),
+      inaccuracy: this.countOf(side, 'inaccuracy'),
+      mistake: this.countOf(side, 'mistake'),
+      blunder: this.countOf(side, 'blunder'),
     };
   });
   /** Move Classifications by node id, for the scoresheet and the board: only those of the side shown. */
   readonly marks = computed(
     () => new Map(this.classified().filter((m) => m.nodeId !== null).map((m) => [m.nodeId!, m.classification as Classification])),
   );
+
+  private isShown(m: AssessedMove, side: MistakeSide, kind: KindFilter): boolean {
+    return playedBy(m.ply, side, this.ownerColour()) && (kind === 'all' || m.classification === kind);
+  }
+
+  private countOf(side: MistakeSide, kind: KindFilter): number {
+    return (this.assessment()?.moves ?? []).filter((m) => m.classification && this.isShown(m, side, kind)).length;
+  }
 
   /** The ply of a move of the Game (0 for the starting position), or null when it is not on the analysed main line. */
   plyOf(nodeId: number | null): number | null {

@@ -49,6 +49,25 @@ describe('Game Analysis', () => {
     expect(analysis.classified().map((m) => m.ply)).toEqual([4]);
   });
 
+  it('narrows the list, the marks and the counts to one kind of move', () => {
+    const { analysis } = setUp('white');
+    expect(analysis.kindCounts()).toEqual({ all: 2, great: 0, inaccuracy: 1, mistake: 1, blunder: 0 });
+
+    analysis.kind.set('inaccuracy');
+    expect(analysis.classified().map((m) => m.ply)).toEqual([5]);
+    expect(analysis.marks().size).toBe(0); // move 5 is no longer in the Game
+    expect(analysis.shownMoves().filter((m) => m.classification).map((m) => m.ply)).toEqual([5]);
+    expect(analysis.counts()).toEqual({ mine: 1, opponent: 0 });
+
+    analysis.kind.set('blunder');
+    expect(analysis.classified()).toEqual([]);
+    expect(analysis.counts()).toEqual({ mine: 0, opponent: 1 });
+
+    analysis.side.set('opponent');
+    expect([...analysis.marks().entries()]).toEqual([[14, 'blunder']]);
+    expect(analysis.kindCounts()).toEqual({ all: 1, great: 0, inaccuracy: 0, mistake: 0, blunder: 1 });
+  });
+
   it('lists a move the Game no longer has but does not mark it', () => {
     const { analysis } = setUp('white');
     expect(analysis.classified().map((m) => m.ply)).toEqual([3, 5]);

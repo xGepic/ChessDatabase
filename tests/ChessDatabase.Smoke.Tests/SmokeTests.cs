@@ -523,6 +523,16 @@ public class SmokeTests : IAsyncLifetime
         await Expect(Page.GetByTestId("best-move")).ToHaveTextAsync("3...g6");
         await Expect(Page.GetByTestId("move-explanation")).ToHaveTextAsync("Allows 4.Qxf7#.");
         await Expect(Page.Locator("[data-testid=move][data-mark=blunder]")).ToHaveTextAsync("Nf6");
+        // Only one kind of move: the list and the marks follow, and the counts say how many of each.
+        await Expect(Page.GetByTestId("kind-blunder")).ToHaveTextAsync("Blunders1");
+        await Page.GetByTestId("kind-mistake").ClickAsync();
+        await Expect(Page.GetByTestId("classified-move")).ToHaveCountAsync(0);
+        await Expect(Page.GetByTestId("no-classified")).ToHaveTextAsync("Your Opponent made no mistakes.");
+        await Expect(Page.Locator("[data-testid=move][data-mark]")).ToHaveCountAsync(0);
+        await Expect(Page.GetByTestId("side-opponent")).ToHaveTextAsync("Opponent's moves (0)");
+        await Page.GetByTestId("kind-blunder").ClickAsync();
+        await Expect(Page.GetByTestId("classified-move")).ToHaveCountAsync(1);
+        await Page.GetByTestId("kind-all").ClickAsync();
 
         await Page.GetByTestId("classified-move").ClickAsync();
         await Expect(Page.Locator("button.move.current")).ToHaveTextAsync("Nf6");

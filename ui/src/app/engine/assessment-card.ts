@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { ANALYSIS_SECONDS, AnalysisQueue, Api, AssessmentRules, Classification } from '../api/api';
-import { GameAnalysis, isGoodMove } from './game-analysis';
+import { GameAnalysis, KindFilter, isGoodMove } from './game-analysis';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
 
@@ -107,6 +107,12 @@ function kindsFor(rules: AssessmentRules): Kind[] {
           <button type="button" role="radio" data-testid="side-opponent" [attr.aria-checked]="analysis().side() === 'opponent'" [class.on]="analysis().side() === 'opponent'"
                   (click)="analysis().side.set('opponent')">Opponent's moves ({{ analysis().counts().opponent }})</button>
         </div>
+        <div class="segmented mistake-kind" role="radiogroup" aria-label="Which moves">
+          @for (k of kindFilters; track k.kind) {
+            <button type="button" role="radio" [attr.data-testid]="'kind-' + k.kind" [attr.aria-checked]="analysis().kind() === k.kind" [class.on]="analysis().kind() === k.kind"
+                    (click)="analysis().kind.set(k.kind)">{{ k.label }}<span class="segment-count">{{ analysis().kindCounts()[k.kind] }}</span></button>
+          }
+        </div>
 
         @if (analysis().classified().length) {
           <ul class="classified" data-testid="classified-moves">
@@ -129,7 +135,7 @@ function kindsFor(rules: AssessmentRules): Kind[] {
             }
           </ul>
         } @else {
-          <p class="assessment-note" data-testid="no-classified">{{ analysis().side() === 'mine' ? 'You made' : 'Your Opponent made' }} no inaccuracies, mistakes or blunders.</p>
+          <p class="assessment-note" data-testid="no-classified">{{ analysis().side() === 'mine' ? 'You made' : 'Your Opponent made' }} {{ noneOf(analysis().kind()) }}.</p>
         }
         @if (selected(); as m) {
           @if (!isGoodMove(m.classification)) {
@@ -185,6 +191,20 @@ export class AssessmentCard {
     const rules = this.analysis().assessment()?.rules;
     return rules ? kindsFor(rules) : [];
   });
+
+  /** The kind switch: every classified move, or one kind. */
+  protected readonly kindFilters: { kind: KindFilter; label: string }[] = [
+    { kind: 'all', label: 'All' },
+    { kind: 'great', label: 'Great' },
+    { kind: 'inaccuracy', label: 'Inaccuracies' },
+    { kind: 'mistake', label: 'Mistakes' },
+    { kind: 'blunder', label: 'Blunders' },
+  ];
+
+  /** What the side shown made none of, for the empty list. */
+  protected noneOf(kind: KindFilter): string {
+    return kind === 'all' ? 'no inaccuracies, mistakes or blunders' : kind === 'great' ? 'no great moves' : `no ${kind === 'inaccuracy' ? 'inaccuracies' : kind + 's'}`;
+  }
 
   protected kindLabel(c: Classification): string {
     return c === 'great' ? 'great move' : c;

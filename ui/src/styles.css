@@ -1669,6 +1669,19 @@ button.move.current:hover {
   margin: 4px 16px 8px;
 }
 
+/* which kind of classified move is listed: under whose moves, wrapping in a narrow column */
+.mistake-kind {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  margin: 0 16px 8px;
+}
+
+.mistake-kind button {
+  min-width: 0;
+  padding: 4px 10px;
+}
+
 .sheet-empty {
   color: var(--chalk-2);
   font-family: var(--ui-font);
