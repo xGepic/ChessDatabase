@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { t } from '../shared/i18n';
 
 export type OwnerColour = 'white' | 'black';
 export type GameResult = '1-0' | '0-1' | '1/2-1/2';
@@ -466,9 +467,9 @@ export interface Highlights {
 export type Outcome = 'won' | 'lost' | 'draw';
 
 export const OUTCOMES: { value: Outcome; label: string }[] = [
-  { value: 'won', label: 'I won' },
-  { value: 'lost', label: 'I lost' },
-  { value: 'draw', label: 'Remis' },
+  { value: 'won', label: t('I won') },
+  { value: 'lost', label: t('I lost') },
+  { value: 'draw', label: t('Remis') },
 ];
 
 export function resultFor(outcome: Outcome, ownerColour: OwnerColour): GameResult {
@@ -487,7 +488,7 @@ export function resultLabel(result: GameResult): string {
 }
 
 export function eloLabel(elo: number | null): string {
-  return elo ? String(elo) : 'unrated';
+  return elo ? String(elo) : t('unrated');
 }
 
 /** The first validation message of a ProblemDetails response, or a generic one. */
@@ -496,9 +497,9 @@ export function problemMessage(error: unknown): string {
     const errors = error.error?.errors as Record<string, string[]> | undefined;
     const first = errors && Object.values(errors)[0]?.[0];
     if (first) return first;
-    if (error.status === 0) return 'The app backend is not reachable.';
+    if (error.status === 0) return t('The app backend is not reachable.');
   }
-  return 'Something went wrong.';
+  return t('Something went wrong.');
 }
 
 @Injectable({ providedIn: 'root' })

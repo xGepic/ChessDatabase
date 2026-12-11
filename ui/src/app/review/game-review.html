@@ -8,20 +8,20 @@
       </div>
       <app-material-balance [fen]="fen()" />
 
-      <div class="board-tools" role="toolbar" aria-label="Board">
+      <div class="board-tools" role="toolbar" [attr.aria-label]="'Board' | t">
         <div class="tool-group">
-          <button type="button" class="icon-button" (click)="board.goTo(null)" title="Start (Home)" aria-label="Start"><app-icon name="first" /></button>
-          <button type="button" class="icon-button" (click)="board.goTo(current()?.parentId ?? null)" title="Back (←)" aria-label="Back"><app-icon name="back" /></button>
-          <button type="button" class="icon-button" (click)="board.forward()" title="Forward (→)" aria-label="Forward"><app-icon name="forward" /></button>
-          <button type="button" class="icon-button" (click)="board.toEnd()" title="End (End)" aria-label="End"><app-icon name="last" /></button>
+          <button type="button" class="icon-button" (click)="board.goTo(null)" [title]="'Start (Home)' | t" [attr.aria-label]="'Start' | t"><app-icon name="first" /></button>
+          <button type="button" class="icon-button" (click)="board.goTo(current()?.parentId ?? null)" [title]="'Back (←)' | t" [attr.aria-label]="'Back' | t"><app-icon name="back" /></button>
+          <button type="button" class="icon-button" (click)="board.forward()" [title]="'Forward (→)' | t" [attr.aria-label]="'Forward' | t"><app-icon name="forward" /></button>
+          <button type="button" class="icon-button" (click)="board.toEnd()" [title]="'End (End)' | t" [attr.aria-label]="'End' | t"><app-icon name="last" /></button>
         </div>
-        <button type="button" class="icon-button" (click)="board.flipped.set(!board.flipped())" data-testid="flip" title="Flip board (F)" aria-label="Flip board"><app-icon name="flip" /></button>
+        <button type="button" class="icon-button" (click)="board.flipped.set(!board.flipped())" data-testid="flip" [title]="'Flip board (F)' | t" [attr.aria-label]="'Flip board' | t"><app-icon name="flip" /></button>
         <span class="tool-divider" aria-hidden="true"></span>
-        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" aria-label="Play from here" [disabled]="!!play.playing() || board.gameOver()"
-                title="Play the position out against Stockfish"><app-icon name="play" />Play from here</button>
+        <button type="button" class="quiet" data-testid="play-from-here" (click)="openPlaySetup()" [attr.aria-label]="'Play from here' | t" [disabled]="!!play.playing() || board.gameOver()"
+                [title]="'Play the position out against Stockfish' | t"><app-icon name="play" />{{ 'Play from here' | t }}</button>
         <span class="spacer"></span>
         <details class="menu" #exportMenu>
-          <summary class="button quiet" data-testid="export-menu" aria-label="Export" title="Export: PGN, diagram, PDF"><app-icon name="export" />Export</summary>
+          <summary class="button quiet" data-testid="export-menu" [attr.aria-label]="'Export' | t" [title]="'Export: PGN, diagram, PDF' | t"><app-icon name="export" />{{ 'Export' | t }}</summary>
           <div class="menu-body">
             <app-export-tools [gameId]="g.id" [fen]="fen()" [orientation]="orientation()" [lastMove]="lastMove()" />
           </div>
@@ -35,21 +35,21 @@
       <app-play-controls [game]="play" [explored]="explore().length > 0" />
       @if (explore().length) {
         <div class="explore-bar" role="status" data-testid="explore-bar">
-          <span class="explore-line">Exploring <span class="mono" data-testid="explore-line">{{ board.exploreLine() }}</span>, not saved.</span>
-          <button type="button" data-testid="explore-add" (click)="board.addExploration()">Add to Game</button>
-          <button type="button" data-testid="explore-back" (click)="board.stopExploring()">Back to the Game</button>
+          <span class="explore-line">{{ 'Exploring' | t }} <span class="mono" data-testid="explore-line">{{ board.exploreLine() }}</span>{{ ', not saved.' | t }}</span>
+          <button type="button" data-testid="explore-add" (click)="board.addExploration()">{{ 'Add to Game' | t }}</button>
+          <button type="button" data-testid="explore-back" (click)="board.stopExploring()">{{ 'Back to the Game' | t }}</button>
         </div>
       }
     </div>
 
-    <section class="panel sheet-panel" aria-label="Scoresheet">
+    <section class="panel sheet-panel" [attr.aria-label]="'Scoresheet' | t">
       <header class="sheet-head">
         <div class="plates">
           <div class="plate" [class.owner]="g.ownerColour === 'white'">
             <span class="colour-dot"></span>
             <app-player-title [title]="titleOn(g, 'white')" />
             @if (g.ownerColour === 'black') {
-              <a class="name" data-testid="white-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" title="Show all Games against them">{{ g.white }}</a>
+              <a class="name" data-testid="white-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" [title]="'Show all Games against them' | t">{{ g.white }}</a>
             } @else { <span class="name" data-testid="white-name">{{ g.white }}</span> }
             <span class="elo" [class.unrated]="!g.whiteElo">{{ eloLabel(g.whiteElo) }}</span>
           </div>
@@ -57,7 +57,7 @@
             <span class="colour-dot black"></span>
             <app-player-title [title]="titleOn(g, 'black')" />
             @if (g.ownerColour === 'white') {
-              <a class="name" data-testid="black-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" title="Show all Games against them">{{ g.black }}</a>
+              <a class="name" data-testid="black-name" routerLink="/players" [queryParams]="{ player: g.opponent.id }" [title]="'Show all Games against them' | t">{{ g.black }}</a>
             } @else { <span class="name" data-testid="black-name">{{ g.black }}</span> }
             <span class="elo" [class.unrated]="!g.blackElo">{{ eloLabel(g.blackElo) }}</span>
           </div>
@@ -84,7 +84,7 @@
       <app-tablebase-panel [fen]="fen()" (play)="onTreeMove($event)" />
 
       <section class="panel tabbed">
-        <div class="tabs-bar" role="tablist" aria-label="Game tools">
+        <div class="tabs-bar" role="tablist" [attr.aria-label]="'Game tools' | t">
           @for (t of sideTabs; track t.id) {
             <button type="button" role="tab" class="tab" [id]="'side-tab-' + t.id" [attr.aria-controls]="'side-panel-' + t.id"
                     [attr.aria-selected]="sideTab() === t.id" [class.on]="sideTab() === t.id"
@@ -105,5 +105,5 @@
     </div>
   </div>
 } @else {
-  <p class="empty">Loading…</p>
+  <p class="empty">{{ 'Loading…' | t }}</p>
 }

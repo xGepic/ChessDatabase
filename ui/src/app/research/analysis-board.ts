@@ -17,6 +17,7 @@ import { OpeningTreePanel } from './opening-tree';
 import { TablebasePanel } from './tablebase-panel';
 import { PositionEditor } from './position-editor';
 import { EMPTY_TREE, allLines, localPort } from './local-tree';
+import { TPipe, t } from '../shared/i18n';
 
 /** What the Analysis Board keeps between visits (in the browser's local storage). */
 interface SavedBoard {
@@ -29,12 +30,12 @@ interface SavedBoard {
 /** Why the board can't start from a position, or null when it can (the backend checks again before the Engine sees it). */
 function positionProblem(fen: string): string | null {
   const check = validateFen(fen);
-  if (!check.ok) return check.error ?? 'That is not a position.';
+  if (!check.ok) return check.error ?? t('That is not a position.');
   try {
     new Chess(fen);
     return null;
   } catch (e) {
-    return e instanceof Error ? e.message : 'That is not a position.';
+    return e instanceof Error ? e.message : t('That is not a position.');
   }
 }
 
@@ -57,7 +58,7 @@ function loadSaved(): SavedBoard | null {
  */
 @Component({
   selector: 'app-analysis-board',
-  imports: [Board, Scoresheet, MaterialBalance, EnginePanel, EvalBar, PlayControls, OpeningTreePanel, TablebasePanel, PositionEditor, Icon],
+  imports: [TPipe, Board, Scoresheet, MaterialBalance, EnginePanel, EvalBar, PlayControls, OpeningTreePanel, TablebasePanel, PositionEditor, Icon],
   providers: [EngineSession],
   templateUrl: './analysis-board.html',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -165,7 +166,7 @@ export class AnalysisBoard {
     if (!fen) return;
     const check = validateFen(fen);
     if (check.ok) this.setupStart.set(fen);
-    else this.setupError.set(`Not a FEN: ${check.error}`);
+    else this.setupError.set(t('Not a FEN: {0}', check.error ?? ''));
   }
 
   /** Starts the board afresh from the set-up position. */
@@ -191,7 +192,7 @@ export class AnalysisBoard {
       await navigator.clipboard.writeText(this.boardFen());
       this.copied.set(true);
     } catch {
-      this.message.set('The FEN could not be copied.');
+      this.message.set(t('The FEN could not be copied.'));
     }
   }
 

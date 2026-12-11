@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { AnalysisUpdate, Api } from '../api/api';
+import { t } from '../shared/i18n';
 
 /**
  * Interactive Analysis for one Game view. Talks to the backend's analysis hub: each analyse()
@@ -91,5 +92,5 @@ function hubMessage(error: unknown): string {
   const marker = 'HubException: ';
   const at = text.indexOf(marker);
   if (at >= 0) return text.slice(at + marker.length);
-  return 'The Engine could not be reached.';
+  return t('The Engine could not be reached.');
 }

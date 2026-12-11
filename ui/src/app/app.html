@@ -7,15 +7,15 @@
       <rect x="13" y="5" width="8" height="8" rx="1.5" fill="#efe6d8" fill-opacity=".18" />
       <rect x="5" y="13" width="8" height="8" rx="1.5" fill="#efe6d8" fill-opacity=".18" />
     </svg>
-    <span class="brand-text">Chess Database</span>
+    <span class="brand-text">{{ 'Chess Database' | t }}</span>
   </span>
-  <nav class="tabs" aria-label="Main">
-    <a routerLink="/games" routerLinkActive="active" data-testid="tab-games">Games</a>
-    <a routerLink="/tournaments" routerLinkActive="active" data-testid="tab-tournaments">Tournaments</a>
-    <a routerLink="/players" routerLinkActive="active" data-testid="tab-players">Players</a>
-    <a routerLink="/statistics" routerLinkActive="active" data-testid="tab-statistics">My statistics</a>
-    <a routerLink="/board" routerLinkActive="active" data-testid="tab-board">Analysis Board</a>
-    <a routerLink="/settings" routerLinkActive="active" data-testid="tab-settings">Settings</a>
+  <nav class="tabs" [attr.aria-label]="'Main' | t">
+    <a routerLink="/games" routerLinkActive="active" data-testid="tab-games">{{ 'Games' | t }}</a>
+    <a routerLink="/tournaments" routerLinkActive="active" data-testid="tab-tournaments">{{ 'Tournaments' | t }}</a>
+    <a routerLink="/players" routerLinkActive="active" data-testid="tab-players">{{ 'Players' | t }}</a>
+    <a routerLink="/statistics" routerLinkActive="active" data-testid="tab-statistics">{{ 'My statistics' | t }}</a>
+    <a routerLink="/board" routerLinkActive="active" data-testid="tab-board">{{ 'Analysis Board' | t }}</a>
+    <a routerLink="/settings" routerLinkActive="active" data-testid="tab-settings">{{ 'Settings' | t }}</a>
   </nav>
 </header>
 <app-analysis-strip />

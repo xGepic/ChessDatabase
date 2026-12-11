@@ -1,15 +1,20 @@
 <section class="card narrow-card">
-  <header class="card-head"><h1>Settings</h1></header>
+  <header class="card-head"><h1>{{ 'Settings' | t }}</h1></header>
   <div class="form-grid">
-    <label for="owner-name">Your name</label>
+    <label for="owner-name">{{ 'Your name' | t }}</label>
     <div>
       <input id="owner-name" data-testid="owner-name" autocomplete="name" [value]="ownerName()"
-             (input)="onNameInput($any($event.target).value)" (blur)="save()" placeholder="e.g. Max Mustermann" />
-      <p class="hint">Shown as your side of every Game. On import, "Mustermann, Max", "Mustermann M." and "Max Mustermann"
-        all count as you.
+             (input)="onNameInput($any($event.target).value)" (blur)="save()" [placeholder]="'e.g. Max Mustermann' | t" />
+      <p class="hint">{{ 'Shown as your side of every Game. On import, "Mustermann, Max", "Mustermann M." and "Max Mustermann" all count as you.' | t }}
         @if (status()) { <span class="status" data-testid="settings-status">{{ status() }}</span> }
       </p>
     </div>
+
+    <label for="language">{{ 'Language' | t }}</label>
+    <select id="language" data-testid="language" (change)="setLanguage($any($event.target).value)">
+      <option value="en" [selected]="language === 'en'">English</option>
+      <option value="de" [selected]="language === 'de'">Deutsch</option>
+    </select>
   </div>
 </section>
 
@@ -18,38 +23,35 @@
 <section class="card narrow-card">
   <header class="card-head"><h2>Lichess</h2></header>
   <div class="form-grid">
-    <label for="lichess-token">API token</label>
+    <label for="lichess-token">{{ 'API token' | t }}</label>
     <div>
       <div class="backup-row">
         <input #token id="lichess-token" data-testid="lichess-token" type="password" autocomplete="off"
-               [placeholder]="hasLichessToken() ? 'A token is saved' : 'Optional'" (keydown.enter)="saveLichessToken(token)" />
-        <button type="button" data-testid="lichess-token-save" (click)="saveLichessToken(token)">Save</button>
-        @if (hasLichessToken()) { <button type="button" class="link-button" (click)="saveLichessToken(token, true)">Remove</button> }
+               [placeholder]="(hasLichessToken() ? 'A token is saved' : 'Optional') | t" (keydown.enter)="saveLichessToken(token)" />
+        <button type="button" data-testid="lichess-token-save" (click)="saveLichessToken(token)">{{ 'Save' | t }}</button>
+        @if (hasLichessToken()) { <button type="button" class="link-button" (click)="saveLichessToken(token, true)">{{ 'Remove' | t }}</button> }
       </div>
-      <p class="hint">The Masters source in the Opening Tree asks the Lichess masters explorer. It works without a token today;
-        if Lichess asks for one, create a personal token at lichess.org/account/oauth/token (no permissions needed) and paste it here.
-        It is stored encrypted for your Windows account, outside your Collection, so backups don't carry it.
+      <p class="hint">{{ 'The Masters source in the Opening Tree asks the Lichess masters explorer. It works without a token today; if Lichess asks for one, create a personal token at lichess.org/account/oauth/token (no permissions needed) and paste it here. It is stored encrypted for your Windows account, outside your Collection, so backups don\'t carry it.' | t }}
         @if (lichessMessage()) { <span class="status" data-testid="lichess-status">{{ lichessMessage() }}</span> }</p>
     </div>
   </div>
 </section>
 
 <section class="card narrow-card">
-  <header class="card-head"><h2>Backups</h2></header>
+  <header class="card-head"><h2>{{ 'Backups' | t }}</h2></header>
   @if (backup(); as b) {
     <div class="form-grid">
-      <label for="backup-folder">Folder</label>
+      <label for="backup-folder">{{ 'Folder' | t }}</label>
       <div>
-        <input id="backup-folder" data-testid="backup-folder" [value]="b.isDefault ? '' : b.folder" [placeholder]="b.isDefault ? b.folder : 'Default folder'"
+        <input id="backup-folder" data-testid="backup-folder" [value]="b.isDefault ? '' : b.folder" [placeholder]="b.isDefault ? b.folder : ('Default folder' | t)"
                (keydown.enter)="setBackupFolder($any($event.target).value)" (blur)="setBackupFolder($any($event.target).value)" />
-        <p class="hint">The Collection is copied here once a day, and the 10 newest copies are kept. Leave empty for the default
-          beside the Collection. Another drive is safer.</p>
+        <p class="hint">{{ 'The Collection is copied here once a day, and the 10 newest copies are kept. Leave empty for the default beside the Collection. Another drive is safer.' | t }}</p>
       </div>
 
-      <span class="label">Last backup</span>
+      <span class="label">{{ 'Last backup' | t }}</span>
       <div class="backup-row">
         <span data-testid="last-backup">{{ lastBackup(b) }}</span>
-        <button type="button" data-testid="back-up-now" [disabled]="backingUp()" (click)="backUpNow()">Back up now</button>
+        <button type="button" data-testid="back-up-now" [disabled]="backingUp()" (click)="backUpNow()">{{ 'Back up now' | t }}</button>
         @if (backupMessage()) { <span class="status" data-testid="backup-status">{{ backupMessage() }}</span> }
       </div>
     </div>

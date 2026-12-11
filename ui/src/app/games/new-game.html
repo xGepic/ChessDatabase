@@ -1,20 +1,20 @@
 <section class="card narrow-card">
-  <header class="card-head"><h1>New Game</h1></header>
+  <header class="card-head"><h1>{{ 'New Game' | t }}</h1></header>
   @if (lines.length) {
-    <p class="new-game-moves" data-testid="new-game-moves">With the {{ moveCount }} {{ moveCount === 1 ? 'move' : 'moves' }} from the Analysis Board{{ lines.length > 1 ? ', Variations included' : '' }}. They are added when you start the Game.</p>
+    <p class="new-game-moves" data-testid="new-game-moves">{{ (moveCount === 1 ? 'With the {0} move from the Analysis Board' : 'With the {0} moves from the Analysis Board') | t: moveCount }}{{ lines.length > 1 ? (', Variations included' | t) : '' }}. {{ 'They are added when you start the Game.' | t }}</p>
   }
   <form class="form-grid" (submit)="$event.preventDefault(); start()">
-    <span class="label">I played</span>
-    <div class="segmented" role="radiogroup" aria-label="Your colour">
+    <span class="label">{{ 'I played' | t }}</span>
+    <div class="segmented" role="radiogroup" [attr.aria-label]="'Your colour' | t">
       <button type="button" role="radio" data-testid="colour-white" [attr.aria-checked]="ownerColour() === 'white'"
-              [class.on]="ownerColour() === 'white'" (click)="ownerColour.set('white')">White</button>
+              [class.on]="ownerColour() === 'white'" (click)="ownerColour.set('white')">{{ 'White' | t }}</button>
       <button type="button" role="radio" data-testid="colour-black" [attr.aria-checked]="ownerColour() === 'black'"
-              [class.on]="ownerColour() === 'black'" (click)="ownerColour.set('black')">Black</button>
+              [class.on]="ownerColour() === 'black'" (click)="ownerColour.set('black')">{{ 'Black' | t }}</button>
     </div>
 
-    <label for="opponent">Opponent</label>
+    <label for="opponent">{{ 'Opponent' | t }}</label>
     <div class="title-and-name">
-      <select class="title" data-testid="opponent-title" aria-label="Opponent's title"
+      <select class="title" data-testid="opponent-title" [attr.aria-label]="'Opponent\'s title' | t"
               (change)="opponentTitle.set($any($event.target).value)">
         <option value="" [selected]="!opponentTitle()">–</option>
         @for (t of titles; track t) { <option [value]="t" [selected]="opponentTitle() === t">{{ t }}</option> }
@@ -22,38 +22,38 @@
       <app-player-picker inputId="opponent" [player]="opponent()" (playerChange)="opponent.set($event)" />
     </div>
 
-    <label for="owner-elo">My Elo</label>
-    <input id="owner-elo" data-testid="owner-elo" class="elo" inputmode="numeric" placeholder="unrated"
+    <label for="owner-elo">{{ 'My Elo' | t }}</label>
+    <input id="owner-elo" data-testid="owner-elo" class="elo" inputmode="numeric" [placeholder]="'unrated' | t"
            [value]="ownerElo()" (input)="ownerElo.set($any($event.target).value)" />
 
-    <label for="opponent-elo">Opponent's Elo</label>
-    <input id="opponent-elo" data-testid="opponent-elo" class="elo" inputmode="numeric" placeholder="unrated"
+    <label for="opponent-elo">{{ 'Opponent\'s Elo' | t }}</label>
+    <input id="opponent-elo" data-testid="opponent-elo" class="elo" inputmode="numeric" [placeholder]="'unrated' | t"
            [value]="opponentElo()" (input)="opponentElo.set($any($event.target).value)" />
 
-    <span class="label">Result</span>
-    <div class="segmented" role="radiogroup" aria-label="Result">
+    <span class="label">{{ 'Result' | t }}</span>
+    <div class="segmented" role="radiogroup" [attr.aria-label]="'Result' | t">
       @for (o of outcomes; track o.value) {
         <button type="button" role="radio" [attr.data-testid]="'result-' + o.value" [attr.aria-checked]="outcome() === o.value"
                 [class.on]="outcome() === o.value" (click)="outcome.set(o.value)">{{ o.label }}</button>
       }
     </div>
 
-    <label for="date">Date</label>
-    <input id="date" data-testid="new-game-date" [value]="date()" placeholder="DD.MM.YYYY, MM.YYYY or YYYY"
+    <label for="date">{{ 'Date' | t }}</label>
+    <input id="date" data-testid="new-game-date" [value]="date()" [placeholder]="'DD.MM.YYYY, MM.YYYY or YYYY' | t"
            (input)="date.set($any($event.target).value)" />
 
-    <label for="new-event">Event</label>
-    <app-suggest-input inputId="new-event" testId="new-event" placeholder="Tournament or league (optional)"
+    <label for="new-event">{{ 'Event' | t }}</label>
+    <app-suggest-input inputId="new-event" testId="new-event" [placeholder]="'Tournament or league (optional)' | t"
                        [value]="event()" [search]="searchEvents" [suggestOnFocus]="true" (commit)="event.set($event)" />
 
-    <label for="new-round">Round</label>
-    <input id="new-round" class="short" data-testid="new-round" placeholder="optional" [value]="round()"
+    <label for="new-round">{{ 'Round' | t }}</label>
+    <input id="new-round" class="short" data-testid="new-round" [placeholder]="'optional' | t" [value]="round()"
            (input)="round.set($any($event.target).value)" />
 
     <span></span>
     <div class="form-actions">
-      <button type="submit" class="primary" data-testid="start-game" [disabled]="!ready()">Start entering moves</button>
-      @if (!outcome()) { <span class="hint">A Game needs a result.</span> }
+      <button type="submit" class="primary" data-testid="start-game" [disabled]="!ready()">{{ 'Start entering moves' | t }}</button>
+      @if (!outcome()) { <span class="hint">{{ 'A Game needs a result.' | t }}</span> }
       @if (error()) { <span class="field-error">{{ error() }}</span> }
     </div>
   </form>

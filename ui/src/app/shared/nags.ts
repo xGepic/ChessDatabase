@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** Numeric Annotation Glyphs as the Owner sees them. One move symbol and one position symbol per move. */
 export interface NagSymbol {
   nag: number;
@@ -6,23 +8,23 @@ export interface NagSymbol {
 }
 
 export const MOVE_SYMBOLS: NagSymbol[] = [
-  { nag: 1, glyph: '!', name: 'good move' },
-  { nag: 2, glyph: '?', name: 'mistake' },
-  { nag: 3, glyph: '!!', name: 'brilliant move' },
-  { nag: 4, glyph: '??', name: 'blunder' },
-  { nag: 5, glyph: '!?', name: 'interesting move' },
-  { nag: 6, glyph: '?!', name: 'dubious move' },
+  { nag: 1, glyph: '!', name: t('good move') },
+  { nag: 2, glyph: '?', name: t('mistake') },
+  { nag: 3, glyph: '!!', name: t('brilliant move') },
+  { nag: 4, glyph: '??', name: t('blunder') },
+  { nag: 5, glyph: '!?', name: t('interesting move') },
+  { nag: 6, glyph: '?!', name: t('dubious move') },
 ];
 
 export const POSITION_SYMBOLS: NagSymbol[] = [
-  { nag: 10, glyph: '=', name: 'equal position' },
-  { nag: 13, glyph: '∞', name: 'unclear position' },
-  { nag: 14, glyph: '⩲', name: 'White is slightly better' },
-  { nag: 15, glyph: '⩱', name: 'Black is slightly better' },
-  { nag: 16, glyph: '±', name: 'White is better' },
-  { nag: 17, glyph: '∓', name: 'Black is better' },
-  { nag: 18, glyph: '+-', name: 'White is winning' },
-  { nag: 19, glyph: '-+', name: 'Black is winning' },
+  { nag: 10, glyph: '=', name: t('equal position') },
+  { nag: 13, glyph: '∞', name: t('unclear position') },
+  { nag: 14, glyph: '⩲', name: t('White is slightly better') },
+  { nag: 15, glyph: '⩱', name: t('Black is slightly better') },
+  { nag: 16, glyph: '±', name: t('White is better') },
+  { nag: 17, glyph: '∓', name: t('Black is better') },
+  { nag: 18, glyph: '+-', name: t('White is winning') },
+  { nag: 19, glyph: '-+', name: t('Black is winning') },
 ];
 
 /** Marks a move for a board diagram in PDF export (NAG 220, as ChessBase writes it). */

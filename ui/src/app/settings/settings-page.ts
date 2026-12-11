@@ -1,14 +1,17 @@
 import { Component, inject, signal } from '@angular/core';
 import { Api, BackupStatus, problemMessage } from '../api/api';
 import { EngineSettings } from './engine-settings';
+import { TPipe, language, setLanguage, t } from '../shared/i18n';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [EngineSettings],
+  imports: [EngineSettings, TPipe],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage {
   private readonly api = inject(Api);
+  protected readonly language = language;
+  protected readonly setLanguage = setLanguage;
   protected readonly ownerName = signal('');
   protected readonly hasLichessToken = signal(false);
   protected readonly lichessMessage = signal('');
@@ -33,7 +36,7 @@ export class SettingsPage {
     this.api.setBackupFolder(folder).subscribe({
       next: (b) => {
         this.backup.set(b);
-        this.backupMessage.set('Saved');
+        this.backupMessage.set(t('Saved'));
       },
       error: (e) => this.backupMessage.set(problemMessage(e)),
     });
@@ -46,7 +49,7 @@ export class SettingsPage {
       next: (b) => {
         this.backup.set(b);
         this.backingUp.set(false);
-        this.backupMessage.set('Backed up');
+        this.backupMessage.set(t('Backed up'));
       },
       error: (e) => {
         this.backingUp.set(false);
@@ -56,7 +59,7 @@ export class SettingsPage {
   }
 
   protected lastBackup(b: BackupStatus): string {
-    return b.lastBackupAt ? new Date(b.lastBackupAt).toLocaleString() : 'none yet';
+    return b.lastBackupAt ? new Date(b.lastBackupAt).toLocaleString(language) : t('none yet');
   }
 
   protected onNameInput(value: string) {
@@ -74,7 +77,7 @@ export class SettingsPage {
       next: (s) => {
         input.value = '';
         this.hasLichessToken.set(s.hasLichessToken);
-        this.lichessMessage.set(s.hasLichessToken ? 'Token saved' : 'Token removed');
+        this.lichessMessage.set(t(s.hasLichessToken ? 'Token saved' : 'Token removed'));
       },
       error: (e) => this.lichessMessage.set(problemMessage(e)),
     });
@@ -83,7 +86,7 @@ export class SettingsPage {
   protected save() {
     clearTimeout(this.saveTimer);
     this.api.saveSettings({ ownerName: this.ownerName() }).subscribe({
-      next: () => this.status.set('Saved'),
+      next: () => this.status.set(t('Saved')),
       error: (e) => this.status.set(problemMessage(e)),
     });
   }

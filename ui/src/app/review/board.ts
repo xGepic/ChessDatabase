@@ -16,6 +16,7 @@ import type { Api as BoardApi } from '@lichess-org/chessground/api';
 import type { Key } from '@lichess-org/chessground/types';
 import { Chess, type Square } from 'chess.js';
 import { CLASSIFICATION_SYMBOLS, type Classification } from '../api/api';
+import { TPipe } from '../shared/i18n';
 
 type Promotion = 'q' | 'r' | 'b' | 'n';
 
@@ -32,6 +33,7 @@ export interface BoardBadge {
  */
 @Component({
   selector: 'app-board',
+  imports: [TPipe],
   schemas: [NO_ERRORS_SCHEMA],
   template: `
     <div class="board-frame">
@@ -43,14 +45,14 @@ export interface BoardBadge {
         }
       </div>
       @if (pendingPromotion(); as p) {
-        <div class="promotion cg-wrap" role="dialog" aria-label="Promote to">
+        <div class="promotion cg-wrap" role="dialog" [attr.aria-label]="'Promote to' | t">
           @for (piece of promotionPieces; track piece.role) {
             <button type="button" [attr.data-testid]="'promote-' + piece.role" (click)="promote(piece.role)"
                     [attr.aria-label]="piece.name">
               <piece [class]="[piece.name, p.color]"></piece>
             </button>
           }
-          <button type="button" class="promo-cancel" (click)="cancelPromotion()">Cancel</button>
+          <button type="button" class="promo-cancel" (click)="cancelPromotion()">{{ 'Cancel' | t }}</button>
         </div>
       }
     </div>

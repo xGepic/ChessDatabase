@@ -6,6 +6,7 @@ import { Api, GameSummary, PlayerRow, outcomeOf, resultLabel } from '../api/api'
 import { dateLabel } from '../shared/dates';
 import { Icon } from '../shared/icon';
 import { PlayerTitle } from '../shared/player-title';
+import { TPipe, t } from '../shared/i18n';
 
 /**
  * Every Player the Owner has played, most Games first, with the Owner's score against them.
@@ -14,22 +15,22 @@ import { PlayerTitle } from '../shared/player-title';
  */
 @Component({
   selector: 'app-players-page',
-  imports: [PlayerTitle, RouterLink, Icon],
+  imports: [TPipe, PlayerTitle, RouterLink, Icon],
   template: `
     <section class="card list-card">
       <header class="card-head">
-        <h1>Players</h1>
-        @if (players(); as list) { <span class="hint" data-testid="player-count">{{ list.length }} shown</span> }
+        <h1>{{ 'Players' | t }}</h1>
+        @if (players(); as list) { <span class="hint" data-testid="player-count">{{ '{0} shown' | t: list.length }}</span> }
         <span class="spacer"></span>
-        <input class="player-search" type="search" placeholder="Search by name" aria-label="Search Players" data-testid="player-search"
+        <input class="player-search" type="search" [placeholder]="'Search by name' | t" [attr.aria-label]="'Search Players' | t" data-testid="player-search"
                (input)="search.next($any($event.target).value)" />
       </header>
       @if (players(); as list) {
         @if (list.length === 0) {
-          <p class="empty">No Players found.</p>
+          <p class="empty">{{ 'No Players found.' | t }}</p>
         } @else {
           <table class="game-table">
-            <thead><tr><th>Name</th><th class="num">Games</th><th class="num">My score</th><th>Last Game</th></tr></thead>
+            <thead><tr><th>{{ 'Name' | t }}</th><th class="num">{{ 'Games' | t }}</th><th class="num">{{ 'My score' | t }}</th><th>{{ 'Last Game' | t }}</th></tr></thead>
             <tbody>
               @for (p of list; track p.id) {
                 <tr tabindex="0" data-testid="player-row" (click)="open(p.id)" (keydown.enter)="open(p.id)">
@@ -43,7 +44,7 @@ import { PlayerTitle } from '../shared/player-title';
           </table>
         }
       } @else {
-        <p class="empty">Loading…</p>
+        <p class="empty">{{ 'Loading…' | t }}</p>
       }
     </section>
 
@@ -53,18 +54,18 @@ import { PlayerTitle } from '../shared/player-title';
       @if (shown(); as s) {
         <header class="card-head">
           <h2 id="player-dialog-title" data-testid="player-dialog-name"><app-player-title [title]="s.title" />{{ s.name }}</h2>
-          <span class="hint">{{ s.games.length }} {{ s.games.length === 1 ? 'Game' : 'Games' }} · {{ wonDrawnLost(s.games) }}</span>
+          <span class="hint">{{ s.games.length }} {{ (s.games.length === 1 ? 'Game' : 'Games') | t }} · {{ wonDrawnLost(s.games) }}</span>
           <span class="spacer"></span>
-          <button type="button" class="icon-button" (click)="playerDialog.close()" title="Close (Esc)" aria-label="Close"><app-icon name="close" /></button>
+          <button type="button" class="icon-button" (click)="playerDialog.close()" [title]="'Close (Esc)' | t" [attr.aria-label]="'Close' | t"><app-icon name="close" /></button>
         </header>
         <div class="opening-dialog-body">
           <table class="game-table">
-            <thead><tr><th>Date</th><th>I played</th><th class="num">Elo</th><th>Result</th><th>Event</th><th>ECO</th></tr></thead>
+            <thead><tr><th>{{ 'Date' | t }}</th><th>{{ 'I played' | t }}</th><th class="num">{{ 'Elo' | t }}</th><th>{{ 'Result' | t }}</th><th>{{ 'Event' | t }}</th><th>ECO</th></tr></thead>
             <tbody>
               @for (g of s.games; track g.id) {
                 <tr tabindex="0" data-testid="player-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
+                  <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ (g.ownerColour === 'white' ? 'White' : 'Black') | t }}</td>
                   <td class="num mono">{{ g.opponentElo ?? '' }}</td>
                   <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeText(g) }}</span></td>
                   <td>{{ g.event?.name ?? '' }}</td>
@@ -133,13 +134,13 @@ export class PlayersPage {
   /** "3 won · 1 drawn · 0 lost", from the Owner's side. */
   protected wonDrawnLost(games: GameSummary[]): string {
     const count = (o: string) => games.filter((g) => outcomeOf(g.result, g.ownerColour) === o).length;
-    return `${count('won')} won · ${count('draw')} drawn · ${count('lost')} lost`;
+    return t('{0} won · {1} drawn · {2} lost', count('won'), count('draw'), count('lost'));
   }
 
   /** "won", "drawn" or "lost", from the Owner's side. */
   protected outcomeText(g: GameSummary): string {
     const outcome = outcomeOf(g.result, g.ownerColour);
-    return outcome === 'draw' ? 'drawn' : (outcome ?? '');
+    return outcome ? t(outcome === 'draw' ? 'drawn' : outcome) : '';
   }
 
   protected openGame(id: number) {

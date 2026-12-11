@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { AssessedMove, AssessedPosition } from '../api/api';
+import { TPipe } from '../shared/i18n';
 
 const WIDTH = 600;
 const HEIGHT = 120;
@@ -10,9 +11,10 @@ const HEIGHT = 120;
  */
 @Component({
   selector: 'app-eval-graph',
+  imports: [TPipe],
   template: `
     <svg class="eval-graph" [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none" role="img"
-         aria-label="Evaluation graph: click to go to a position" data-testid="eval-graph" (click)="onClick($event)">
+         [attr.aria-label]="'Evaluation graph: click to go to a position' | t" data-testid="eval-graph" (click)="onClick($event)">
       <rect class="graph-black" x="0" y="0" [attr.width]="width" [attr.height]="height" />
       <path class="graph-white" [attr.d]="area()" />
       <line class="graph-mid" x1="0" [attr.x2]="width" [attr.y1]="height / 2" [attr.y2]="height / 2"

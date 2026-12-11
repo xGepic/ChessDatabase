@@ -1,4 +1,5 @@
 import { Component, NO_ERRORS_SCHEMA, computed, input } from '@angular/core';
+import { TPipe, t } from '../shared/i18n';
 
 type Colour = 'white' | 'black';
 type Role = 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
@@ -43,6 +44,7 @@ export function materialBalance(fen: string): MaterialSide[] {
  */
 @Component({
   selector: 'app-material-balance',
+  imports: [TPipe],
   schemas: [NO_ERRORS_SCHEMA], // <piece> is Chessground's element, styled by its piece set
   template: `
     <div class="material" data-testid="material" [attr.aria-label]="summary()">
@@ -55,7 +57,7 @@ export function materialBalance(fen: string): MaterialSide[] {
           @if (side.points) { <span class="material-points mono">+{{ side.points }}</span> }
         </div>
       }
-      @if (even()) { <span class="material-even hint" data-testid="material-even">Material even</span> }
+      @if (even()) { <span class="material-even hint" data-testid="material-even">{{ 'Material even' | t }}</span> }
     </div>
   `,
 })
@@ -65,8 +67,8 @@ export class MaterialBalance {
   protected readonly sides = computed(() => materialBalance(this.fen()));
   protected readonly even = computed(() => this.sides().every((s) => !s.extra.length));
   protected readonly summary = computed(() => {
-    if (this.even()) return 'Material even';
+    if (this.even()) return t('Material even');
     const ahead = this.sides().find((s) => s.points);
-    return ahead ? `${ahead.colour === 'white' ? 'White' : 'Black'} is ${ahead.points} up` : 'Material level in points, pieces differ';
+    return ahead ? t(ahead.colour === 'white' ? 'White is {0} up' : 'Black is {0} up', ahead.points) : t('Material level in points, pieces differ');
   });
 }

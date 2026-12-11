@@ -7,6 +7,7 @@ import { Board } from '../review/board';
 import { Icon } from '../shared/icon';
 import { INITIAL_FEN } from '../shared/chess';
 import { dateLabel } from '../shared/dates';
+import { TPipe } from '../shared/i18n';
 
 /**
  * A Master Game from Lichess, replayed read-only. It is not a Game: it is never stored in the
@@ -14,7 +15,7 @@ import { dateLabel } from '../shared/dates';
  */
 @Component({
   selector: 'app-master-game',
-  imports: [Board, Icon],
+  imports: [TPipe, Board, Icon],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     @if (game(); as g) {
@@ -22,11 +23,11 @@ import { dateLabel } from '../shared/dates';
         <div class="board-column">
           <app-board [fen]="boardFen()" [lastMove]="lastMove()" [orientation]="flipped() ? 'black' : 'white'" [viewOnly]="true" />
           <div class="board-tools">
-            <button type="button" class="icon-button" (click)="ply.set(0)" title="Start (Home)" aria-label="Start"><app-icon name="first" /></button>
-            <button type="button" class="icon-button" (click)="step(-1)" title="Back (←)" aria-label="Back"><app-icon name="back" /></button>
-            <button type="button" class="icon-button" (click)="step(1)" title="Forward (→)" aria-label="Forward"><app-icon name="forward" /></button>
-            <button type="button" class="icon-button" (click)="ply.set(g.moves.length)" title="End (End)" aria-label="End"><app-icon name="last" /></button>
-            <button type="button" (click)="flipped.set(!flipped())">Flip board</button>
+            <button type="button" class="icon-button" (click)="ply.set(0)" [title]="'Start (Home)' | t" [attr.aria-label]="'Start' | t"><app-icon name="first" /></button>
+            <button type="button" class="icon-button" (click)="step(-1)" [title]="'Back (←)' | t" [attr.aria-label]="'Back' | t"><app-icon name="back" /></button>
+            <button type="button" class="icon-button" (click)="step(1)" [title]="'Forward (→)' | t" [attr.aria-label]="'Forward' | t"><app-icon name="forward" /></button>
+            <button type="button" class="icon-button" (click)="ply.set(g.moves.length)" [title]="'End (End)' | t" [attr.aria-label]="'End' | t"><app-icon name="last" /></button>
+            <button type="button" (click)="flipped.set(!flipped())">{{ 'Flip board' | t }}</button>
           </div>
         </div>
         <section class="card scoresheet-card" data-testid="master-game-view">
@@ -36,7 +37,7 @@ import { dateLabel } from '../shared/dates';
             <div class="sheet-player"><span class="colour-dot black"></span><span class="name">{{ g.black.name }}</span>
               <span class="elo">{{ g.black.elo ?? '' }}</span></div>
             <div class="sheet-meta"><span>{{ meta() }}</span><span class="sheet-result">{{ g.result }}</span></div>
-            <p class="hint master-note">Master Game from Lichess, shown read-only. It is not part of your Collection.</p>
+            <p class="hint master-note">{{ 'Master Game from Lichess, shown read-only. It is not part of your Collection.' | t }}</p>
           </header>
           <div class="sheet master-moves">
             @for (m of g.moves; track $index; let i = $index) {
@@ -44,13 +45,13 @@ import { dateLabel } from '../shared/dates';
               <button type="button" class="move" data-testid="master-move" [class.current]="ply() === i + 1" (click)="ply.set(i + 1)">{{ m.san }}</button>
             }
           </div>
-          <footer class="form-actions master-actions"><button type="button" (click)="back()">Back</button></footer>
+          <footer class="form-actions master-actions"><button type="button" (click)="back()">{{ 'Back' | t }}</button></footer>
         </section>
       </div>
     } @else if (error()) {
       <p class="empty" role="alert" data-testid="master-error">{{ error() }}</p>
     } @else {
-      <p class="empty">Loading…</p>
+      <p class="empty">{{ 'Loading…' | t }}</p>
     }
   `,
 })

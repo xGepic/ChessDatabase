@@ -26,13 +26,14 @@ import { BoardWorkspace } from './board-workspace';
 import { LoadPgn } from './load-pgn';
 import { dateLabel } from '../shared/dates';
 import { PlayerTitle, titleOn } from '../shared/player-title';
+import { TPipe, t } from '../shared/i18n';
 
 type SideTab = 'analysis' | 'tree' | 'details';
 
 /** The Game view: board, scoresheet and details. */
 @Component({
   selector: 'app-game-review',
-  imports: [PlayerTitle, Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink, LoadPgn, PlayControls],
+  imports: [TPipe, PlayerTitle, Board, Scoresheet, AnnotationCard, GameDetailsCard, EnginePanel, EvalBar, AssessmentCard, OpeningTreePanel, TablebasePanel, ExportTools, MaterialBalance, Icon, RouterLink, LoadPgn, PlayControls],
   providers: [EngineSession],
   templateUrl: './game-review.html',
   host: { '(document:keydown)': 'onKey($event)', '(document:click)': 'closeExportMenu($event)' },
@@ -60,9 +61,9 @@ export class GameReview {
   protected readonly error = this.session.error;
   /** The tools beside the scoresheet, one at a time. */
   protected readonly sideTabs: { id: SideTab; label: string }[] = [
-    { id: 'analysis', label: 'Game Analysis' },
-    { id: 'tree', label: 'Opening Tree' },
-    { id: 'details', label: 'Details' },
+    { id: 'analysis', label: t('Game Analysis') },
+    { id: 'tree', label: t('Opening Tree') },
+    { id: 'details', label: t('Details') },
   ];
   protected readonly sideTab = signal<SideTab>('analysis');
   protected readonly eloLabel = eloLabel;

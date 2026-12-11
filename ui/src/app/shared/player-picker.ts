@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { Api, OpponentChoice, Player, problemMessage } from '../api/api';
 import { sameName } from './names';
+import { TPipe } from './i18n';
 
 /**
  * Opponent autocomplete: suggests existing Players as you type and offers a new Player when the
@@ -9,6 +10,7 @@ import { sameName } from './names';
  */
 @Component({
   selector: 'app-player-picker',
+  imports: [TPipe],
   template: `
     <div class="picker" (focusout)="onFocusOut($event)">
       <input
@@ -21,7 +23,7 @@ import { sameName } from './names';
         (input)="onInput($any($event.target).value)"
         (focus)="open.set(true)"
         (keydown)="onKey($event)"
-        placeholder="Type a name"
+        [placeholder]="'Type a name' | t"
       />
       @if (open() && options().length > 0) {
         <ul class="picker-list" role="listbox">
@@ -36,7 +38,7 @@ import { sameName } from './names';
               @if (option.player) {
                 {{ option.player.name }}
               } @else {
-                Create new Player <strong>{{ option.label }}</strong>
+                {{ 'Create new Player' | t }} <strong>{{ option.label }}</strong>
               }
             </li>
           }

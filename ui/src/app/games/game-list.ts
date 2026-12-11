@@ -7,6 +7,7 @@ import { AnalysisQueueService } from '../engine/analysis-queue';
 import { SuggestInput } from '../shared/suggest-input';
 import { dateFromLabel, dateLabel } from '../shared/dates';
 import { PlayerTitle, titleOn } from '../shared/player-title';
+import { TPipe, t } from '../shared/i18n';
 
 /** The filter fields, as they appear in the URL and in the API's query parameters. */
 const FILTER_KEYS = ['opponentId', 'eventId', 'from', 'to', 'result', 'ownerColour'];
@@ -26,7 +27,7 @@ interface Column {
  */
 @Component({
   selector: 'app-game-list',
-  imports: [PlayerTitle, RouterLink, SuggestInput],
+  imports: [PlayerTitle, RouterLink, SuggestInput, TPipe],
   templateUrl: './game-list.html',
 })
 export class GameList {
@@ -46,7 +47,7 @@ export class GameList {
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly queueError = signal('');
   /** "1 Game", "3 Games": the ticked Games, for the buttons. */
-  protected readonly selectedLabel = computed(() => `${this.selected().size} ${this.selected().size === 1 ? 'Game' : 'Games'}`);
+  protected readonly selectedLabel = computed(() => `${this.selected().size} ${t(this.selected().size === 1 ? 'Game' : 'Games')}`);
   /** Deleting asks once more before anything is removed. */
   protected readonly confirmingDelete = signal(false);
 
@@ -55,16 +56,16 @@ export class GameList {
   protected readonly dateFromLabel = dateFromLabel;
   protected readonly resultLabel = resultLabel;
   protected readonly columns: Column[] = [
-    { key: 'date', label: 'Date' },
-    { key: 'white', label: 'White' },
-    { key: 'whiteElo', label: 'Elo', numeric: true },
-    { key: 'black', label: 'Black' },
-    { key: 'blackElo', label: 'Elo', numeric: true },
-    { key: 'result', label: 'Result' },
-    { key: 'opponent', label: 'Opponent' },
-    { key: 'ownerColour', label: 'Colour' },
-    { key: 'event', label: 'Event' },
-    { key: 'eco', label: 'ECO' },
+    { key: 'date', label: t('Date') },
+    { key: 'white', label: t('White') },
+    { key: 'whiteElo', label: t('Elo'), numeric: true },
+    { key: 'black', label: t('Black') },
+    { key: 'blackElo', label: t('Elo'), numeric: true },
+    { key: 'result', label: t('Result') },
+    { key: 'opponent', label: t('Opponent') },
+    { key: 'ownerColour', label: t('Colour') },
+    { key: 'event', label: t('Event') },
+    { key: 'eco', label: t('ECO') },
   ];
 
   /** Current filters and sort from the URL. */

@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { MoveNode, MoveTreeView } from '../api/api';
 import { nextPly } from '../engine/scores';
 import { TreePort } from '../review/tree-session';
+import { t } from '../shared/i18n';
 
 /** A move tree with no moves. */
 export const EMPTY_TREE: MoveTreeView = { firstMoves: [], nodes: [] };
@@ -105,7 +106,7 @@ export function localPort(tree: () => MoveTreeView, startFen: () => string): Tre
     try {
       return of(change());
     } catch {
-      return throwError(() => new Error('That move is not legal here.'));
+      return throwError(() => new Error(t('That move is not legal here.')));
     }
   };
   return {

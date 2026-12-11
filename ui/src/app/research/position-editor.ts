@@ -16,12 +16,13 @@ import type { Api as BoardApi } from '@lichess-org/chessground/api';
 import { dragNewPiece } from '@lichess-org/chessground/drag';
 import type { Color, Key, Piece, Role } from '@lichess-org/chessground/types';
 import { INITIAL_FEN } from '../shared/chess';
+import { TPipe, t } from '../shared/i18n';
 const ROLES: Role[] = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'];
 const CASTLING = [
-  { flag: 'K', label: 'White O-O' },
-  { flag: 'Q', label: 'White O-O-O' },
-  { flag: 'k', label: 'Black O-O' },
-  { flag: 'q', label: 'Black O-O-O' },
+  { flag: 'K', label: t('White O-O') },
+  { flag: 'Q', label: t('White O-O-O') },
+  { flag: 'k', label: t('Black O-O') },
+  { flag: 'q', label: t('Black O-O-O') },
 ];
 
 /** A palette choice: a piece to place, or the eraser. */
@@ -34,12 +35,13 @@ type Tool = Piece | 'erase';
  */
 @Component({
   selector: 'app-position-editor',
+  imports: [TPipe],
   schemas: [NO_ERRORS_SCHEMA],
   template: `
     <div class="editor">
-      <div class="palette" role="toolbar" aria-label="Black pieces">
+      <div class="palette" role="toolbar" [attr.aria-label]="'Black pieces' | t">
         @for (role of roles; track role) {
-          <button type="button" class="palette-piece cg-wrap" [class.on]="isTool('black', role)" [attr.aria-label]="'Black ' + role"
+          <button type="button" class="palette-piece cg-wrap" [class.on]="isTool('black', role)" [attr.aria-label]="'Black {0}' | t: (role | t)"
                   [attr.data-testid]="'palette-black-' + role" (click)="choose({ color: 'black', role })"
                   (mousedown)="startDrag($event, { color: 'black', role })">
             <piece [class]="'black ' + role"></piece>
@@ -49,34 +51,34 @@ type Tool = Piece | 'erase';
       <div class="board-frame">
         <div class="board" #board data-testid="editor-board"></div>
       </div>
-      <div class="palette" role="toolbar" aria-label="White pieces">
+      <div class="palette" role="toolbar" [attr.aria-label]="'White pieces' | t">
         @for (role of roles; track role) {
-          <button type="button" class="palette-piece cg-wrap" [class.on]="isTool('white', role)" [attr.aria-label]="'White ' + role"
+          <button type="button" class="palette-piece cg-wrap" [class.on]="isTool('white', role)" [attr.aria-label]="'White {0}' | t: (role | t)"
                   [attr.data-testid]="'palette-white-' + role" (click)="choose({ color: 'white', role })"
                   (mousedown)="startDrag($event, { color: 'white', role })">
             <piece [class]="'white ' + role"></piece>
           </button>
         }
         <button type="button" class="palette-erase" [class.on]="tool() === 'erase'" data-testid="palette-erase"
-                (click)="choose('erase')" title="Click squares to empty them">Erase</button>
+                (click)="choose('erase')" [title]="'Click squares to empty them' | t">{{ 'Erase' | t }}</button>
       </div>
 
       <div class="editor-options">
-        <div class="segmented" role="radiogroup" aria-label="Side to move">
+        <div class="segmented" role="radiogroup" [attr.aria-label]="'Side to move' | t">
           <button type="button" role="radio" data-testid="editor-white-to-move" [attr.aria-checked]="side() === 'w'"
-                  [class.on]="side() === 'w'" (click)="side.set('w')">White to move</button>
+                  [class.on]="side() === 'w'" (click)="side.set('w')">{{ 'White to move' | t }}</button>
           <button type="button" role="radio" data-testid="editor-black-to-move" [attr.aria-checked]="side() === 'b'"
-                  [class.on]="side() === 'b'" (click)="side.set('b')">Black to move</button>
+                  [class.on]="side() === 'b'" (click)="side.set('b')">{{ 'Black to move' | t }}</button>
         </div>
-        <div class="castling" role="group" aria-label="Castling rights">
+        <div class="castling" role="group" [attr.aria-label]="'Castling rights' | t">
           @for (c of castlingOptions; track c.flag) {
             <label><input type="checkbox" [checked]="castling().includes(c.flag)" (change)="toggleCastling(c.flag)" /> {{ c.label }}</label>
           }
         </div>
         <div class="editor-actions">
-          <button type="button" data-testid="editor-start" (click)="setUp(startFen)">Start position</button>
-          <button type="button" data-testid="editor-clear" (click)="setUp('8/8/8/8/8/8/8/8 w - - 0 1')">Clear board</button>
-          <button type="button" (click)="flipped.set(!flipped())">Flip</button>
+          <button type="button" data-testid="editor-start" (click)="setUp(startFen)">{{ 'Start position' | t }}</button>
+          <button type="button" data-testid="editor-clear" (click)="setUp('8/8/8/8/8/8/8/8 w - - 0 1')">{{ 'Clear board' | t }}</button>
+          <button type="button" (click)="flipped.set(!flipped())">{{ 'Flip' | t }}</button>
         </div>
       </div>
     </div>

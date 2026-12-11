@@ -2,17 +2,18 @@ import { Component, effect, inject, input, output, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { Api, BoardMove, Tablebase, TablebaseVerdict, problemMessage } from '../api/api';
+import { TPipe, t } from '../shared/i18n';
 
 /** How each verdict reads: for the position (after "White"/"Black", except draws) and for a move. */
 const VERDICTS: Record<TablebaseVerdict, { position: string; move: string }> = {
-  win: { position: 'wins', move: 'Win' },
-  cursedWin: { position: 'wins, but only after the 50-move rule', move: 'Win (50-move rule)' },
-  maybeWin: { position: 'probably wins', move: 'Win?' },
-  draw: { position: 'Draw', move: 'Draw' },
-  unknown: { position: 'Unknown', move: 'Unknown' },
-  maybeLoss: { position: 'probably loses', move: 'Loss?' },
-  blessedLoss: { position: 'loses, but the 50-move rule saves', move: 'Loss (50-move rule)' },
-  loss: { position: 'loses', move: 'Loss' },
+  win: { position: t('wins'), move: t('Win') },
+  cursedWin: { position: t('wins, but only after the 50-move rule'), move: t('Win (50-move rule)') },
+  maybeWin: { position: t('probably wins'), move: t('Win?') },
+  draw: { position: t('Draw'), move: t('Draw') },
+  unknown: { position: t('Unknown'), move: t('Unknown') },
+  maybeLoss: { position: t('probably loses'), move: t('Loss?') },
+  blessedLoss: { position: t('loses, but the 50-move rule saves'), move: t('Loss (50-move rule)') },
+  loss: { position: t('loses'), move: t('Loss') },
 };
 
 /**
@@ -21,11 +22,12 @@ const VERDICTS: Record<TablebaseVerdict, { position: string; move: string }> = {
  */
 @Component({
   selector: 'app-tablebase-panel',
+  imports: [TPipe],
   template: `
     @if (applies()) {
-      <section class="card tablebase-card" aria-label="Tablebase" data-testid="tablebase">
+      <section class="card tablebase-card" [attr.aria-label]="'Tablebase' | t" data-testid="tablebase">
         <header class="engine-head">
-          <span class="engine-title">Tablebase</span>
+          <span class="engine-title">{{ 'Tablebase' | t }}</span>
           @if (result(); as r) {
             @if (r.available) {
               <span class="tablebase-verdict" data-testid="tablebase-verdict" [attr.data-category]="r.category">{{ verdict(r) }}</span>
@@ -41,7 +43,7 @@ const VERDICTS: Record<TablebaseVerdict, { position: string; move: string }> = {
               @for (m of r.moves; track m.uci) {
                 <li>
                   <button type="button" class="engine-line tablebase-move" data-testid="tablebase-move" [attr.data-category]="m.category"
-                          (click)="play.emit(m)" [title]="'Show ' + m.san">
+                          (click)="play.emit(m)" [title]="'Show {0}' | t: m.san">
                     <span class="mono">{{ m.san }}</span>
                     <span class="tablebase-move-verdict">{{ verdicts[m.category].move }} <span class="hint">{{ distances(m.dtz, m.dtm) }}</span></span>
                   </button>
@@ -50,7 +52,7 @@ const VERDICTS: Record<TablebaseVerdict, { position: string; move: string }> = {
             </ol>
           }
         } @else {
-          <p class="engine-message">Looking it up…</p>
+          <p class="engine-message">{{ 'Looking it up…' | t }}</p>
         }
       </section>
     }
@@ -93,7 +95,7 @@ export class TablebasePanel {
 
   /** "White wins", "Draw", ... for the side to move. */
   protected verdict(r: Tablebase): string {
-    const side = this.fen().split(' ')[1] === 'b' ? 'Black' : 'White';
+    const side = t(this.fen().split(' ')[1] === 'b' ? 'Black' : 'White');
     const category = r.category ?? 'unknown';
     const text = VERDICTS[category].position;
     return category === 'draw' || category === 'unknown' ? text : `${side} ${text}`;
@@ -106,5 +108,5 @@ export class TablebasePanel {
 }
 
 function unavailable(message: string): Tablebase {
-  return { applicable: true, available: false, message: `Tablebase unavailable: ${message}`, category: null, outcome: null, dtz: null, dtm: null, moves: [] };
+  return { applicable: true, available: false, message: t('Tablebase unavailable: {0}', message), category: null, outcome: null, dtz: null, dtm: null, moves: [] };
 }

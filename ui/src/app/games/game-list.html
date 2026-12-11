@@ -1,70 +1,70 @@
 <section class="card list-card wide">
   <header class="card-head">
-    <h1>Games</h1>
-    @if (games(); as list) { <span class="hint" data-testid="game-count">{{ list.length }} shown</span> }
+    <h1>{{ 'Games' | t }}</h1>
+    @if (games(); as list) { <span class="hint" data-testid="game-count">{{ '{0} shown' | t: list.length }}</span> }
     <span class="spacer"></span>
     @if (selected().size) {
       @if (confirmingDelete()) {
-        <span class="confirm" role="alert">Delete {{ selectedLabel() }}? This can't be undone.</span>
-        <button type="button" class="danger" data-testid="confirm-delete-selected" (click)="deleteSelected()">Delete</button>
-        <button type="button" data-testid="keep-selected" (click)="confirmingDelete.set(false)">Keep</button>
+        <span class="confirm" role="alert">{{ 'Delete {0}? This can\'t be undone.' | t: selectedLabel() }}</span>
+        <button type="button" class="danger" data-testid="confirm-delete-selected" (click)="deleteSelected()">{{ 'Delete' | t }}</button>
+        <button type="button" data-testid="keep-selected" (click)="confirmingDelete.set(false)">{{ 'Keep' | t }}</button>
       } @else if (settingEvent()) {
-        <label class="set-event" for="set-event-input">Tournament for {{ selectedLabel() }}
-          <app-suggest-input inputId="set-event-input" testId="set-event-input" placeholder="Name, or empty for none"
+        <label class="set-event" for="set-event-input">{{ 'Tournament for {0}' | t: selectedLabel() }}
+          <app-suggest-input inputId="set-event-input" testId="set-event-input" [placeholder]="'Name, or empty for none' | t"
                              [search]="searchEvents" [suggestOnFocus]="true" (commit)="pendingEvent.set($event)" />
         </label>
-        <button type="button" class="primary" data-testid="apply-event" (click)="applyEvent()">Set</button>
-        <button type="button" data-testid="cancel-event" (click)="settingEvent.set(false)">Cancel</button>
+        <button type="button" class="primary" data-testid="apply-event" (click)="applyEvent()">{{ 'Set' | t }}</button>
+        <button type="button" data-testid="cancel-event" (click)="settingEvent.set(false)">{{ 'Cancel' | t }}</button>
       } @else {
-        <button type="button" data-testid="set-event" (click)="startSettingEvent()">Set tournament…</button>
-        <button type="button" data-testid="analyse-selected" (click)="analyseSelected(games() ?? [])">Analyse {{ selectedLabel() }}</button>
-        <button type="button" class="danger" data-testid="delete-selected" (click)="confirmingDelete.set(true)">Delete {{ selectedLabel() }}</button>
+        <button type="button" data-testid="set-event" (click)="startSettingEvent()">{{ 'Set tournament…' | t }}</button>
+        <button type="button" data-testid="analyse-selected" (click)="analyseSelected(games() ?? [])">{{ 'Analyse {0}' | t: selectedLabel() }}</button>
+        <button type="button" class="danger" data-testid="delete-selected" (click)="confirmingDelete.set(true)">{{ 'Delete {0}' | t: selectedLabel() }}</button>
       }
     }
     <a class="button" [href]="exportUrl()" download data-testid="export-all"
-       [title]="filtered() ? 'Exports the Games shown' : 'Exports the whole Collection'">
-      {{ filtered() ? 'Export shown to PGN' : 'Export to PGN' }}</a>
-    <a class="button primary" routerLink="/games/new" data-testid="new-game">New Game</a>
+       [title]="(filtered() ? 'Exports the Games shown' : 'Exports the whole Collection') | t">
+      {{ (filtered() ? 'Export shown to PGN' : 'Export to PGN') | t }}</a>
+    <a class="button primary" routerLink="/games/new" data-testid="new-game">{{ 'New Game' | t }}</a>
   </header>
 
-  <form class="filters" aria-label="Filter the game list" (submit)="$event.preventDefault()">
-    <label>Opponent
+  <form class="filters" [attr.aria-label]="'Filter the game list' | t" (submit)="$event.preventDefault()">
+    <label>{{ 'Opponent' | t }}
       <select data-testid="filter-opponent" (change)="setFilter('opponentId', $any($event.target).value)">
-        <option value="">Any</option>
+        <option value="">{{ 'Any' | t }}</option>
         @for (p of players(); track p.id) { <option [value]="p.id" [selected]="value('opponentId') === '' + p.id">{{ p.name }}</option> }
       </select>
     </label>
-    <label>Event
+    <label>{{ 'Event' | t }}
       <select data-testid="filter-event" (change)="setFilter('eventId', $any($event.target).value)">
-        <option value="">Any</option>
+        <option value="">{{ 'Any' | t }}</option>
         @for (e of events(); track e.id) { <option [value]="e.id" [selected]="value('eventId') === '' + e.id">{{ e.name }}</option> }
       </select>
     </label>
-    <label>From
-      <input data-testid="filter-from" class="date" placeholder="DD.MM.YYYY" [value]="dateLabel(value('from'))"
+    <label>{{ 'From' | t }}
+      <input data-testid="filter-from" class="date" [placeholder]="'DD.MM.YYYY' | t" [value]="dateLabel(value('from'))"
              (change)="setFilter('from', dateFromLabel($any($event.target).value.trim()))" />
     </label>
-    <label>To
-      <input data-testid="filter-to" class="date" placeholder="DD.MM.YYYY" [value]="dateLabel(value('to'))"
+    <label>{{ 'To' | t }}
+      <input data-testid="filter-to" class="date" [placeholder]="'DD.MM.YYYY' | t" [value]="dateLabel(value('to'))"
              (change)="setFilter('to', dateFromLabel($any($event.target).value.trim()))" />
     </label>
-    <label>Result
+    <label>{{ 'Result' | t }}
       <select data-testid="filter-result" (change)="setFilter('result', $any($event.target).value)">
-        <option value="" [selected]="!value('result')">Any</option>
-        <option value="win" [selected]="value('result') === 'win'">Won</option>
-        <option value="draw" [selected]="value('result') === 'draw'">Drawn</option>
-        <option value="loss" [selected]="value('result') === 'loss'">Lost</option>
+        <option value="" [selected]="!value('result')">{{ 'Any' | t }}</option>
+        <option value="win" [selected]="value('result') === 'win'">{{ 'Won' | t }}</option>
+        <option value="draw" [selected]="value('result') === 'draw'">{{ 'Drawn' | t }}</option>
+        <option value="loss" [selected]="value('result') === 'loss'">{{ 'Lost' | t }}</option>
       </select>
     </label>
-    <label>I played
+    <label>{{ 'I played' | t }}
       <select data-testid="filter-colour" (change)="setFilter('ownerColour', $any($event.target).value)">
-        <option value="" [selected]="!value('ownerColour')">Either</option>
-        <option value="white" [selected]="value('ownerColour') === 'white'">White</option>
-        <option value="black" [selected]="value('ownerColour') === 'black'">Black</option>
+        <option value="" [selected]="!value('ownerColour')">{{ 'Either' | t }}</option>
+        <option value="white" [selected]="value('ownerColour') === 'white'">{{ 'White' | t }}</option>
+        <option value="black" [selected]="value('ownerColour') === 'black'">{{ 'Black' | t }}</option>
       </select>
     </label>
     @if (filtered()) {
-      <button type="button" class="link-button" data-testid="clear-filters" (click)="clearFilters()">Clear filters</button>
+      <button type="button" class="link-button" data-testid="clear-filters" (click)="clearFilters()">{{ 'Clear filters' | t }}</button>
     }
   </form>
   @if (listError()) { <p class="field-error filter-error" role="alert" data-testid="filter-error">{{ listError() }}</p> }
@@ -73,16 +73,16 @@
   @if (games(); as list) {
     @if (list.length === 0) {
       @if (filtered()) {
-        <p class="empty" data-testid="no-matches">No Games match these filters.</p>
+        <p class="empty" data-testid="no-matches">{{ 'No Games match these filters.' | t }}</p>
       } @else {
-        <p class="empty" data-testid="empty-game-list">No Games yet. Start with <a routerLink="/games/new">New Game</a>.</p>
+        <p class="empty" data-testid="empty-game-list">{{ 'No Games yet. Start with' | t }} <a routerLink="/games/new">{{ 'New Game' | t }}</a>.</p>
       }
     } @else {
       <table class="game-table" data-testid="game-list">
         <thead>
           <tr>
             <th class="pick">
-              <input type="checkbox" aria-label="Select all Games shown" data-testid="select-all"
+              <input type="checkbox" [attr.aria-label]="'Select all Games shown' | t" data-testid="select-all"
                      [checked]="allSelected(list)" (change)="toggleAll(list)" />
             </th>
             @for (c of columns; track c.key) {
@@ -96,7 +96,7 @@
           @for (game of list; track game.id) {
             <tr (click)="open(game)" (keydown.enter)="open(game)" tabindex="0" data-testid="game-row" [class.picked]="isSelected(game.id)">
               <td class="pick" (click)="$event.stopPropagation()">
-                <input type="checkbox" [attr.aria-label]="'Select ' + game.white + ' – ' + game.black" data-testid="select-game"
+                <input type="checkbox" [attr.aria-label]="'Select {0}' | t: game.white + ' – ' + game.black" data-testid="select-game"
                        [checked]="isSelected(game.id)" (change)="toggle(game.id)" />
               </td>
               <td class="mono" data-testid="game-date">{{ dateLabel(game.date) }}</td>
@@ -106,8 +106,8 @@
               <td class="num" [class.unrated]="!game.blackElo">{{ eloLabel(game.blackElo) }}</td>
               <td class="mono">{{ resultLabel(game.result) }}</td>
               <td data-testid="game-opponent"><a routerLink="/players" [queryParams]="{ player: game.opponent.id }" (click)="$event.stopPropagation()"
-                     title="Show all Games against them">{{ game.opponent.name }}</a></td>
-              <td><span class="colour-dot" [class.black]="game.ownerColour === 'black'"></span>{{ game.ownerColour === 'white' ? 'White' : 'Black' }}</td>
+                     [title]="'Show all Games against them' | t">{{ game.opponent.name }}</a></td>
+              <td><span class="colour-dot" [class.black]="game.ownerColour === 'black'"></span>{{ (game.ownerColour === 'white' ? 'White' : 'Black') | t }}</td>
               <td data-testid="game-event">{{ game.event?.name ?? '' }}</td>
               <td class="mono" data-testid="game-eco" [title]="game.openingName ?? ''">{{ game.eco ?? '' }}</td>
             </tr>
@@ -116,6 +116,6 @@
       </table>
     }
   } @else {
-    <p class="empty">Loading…</p>
+    <p class="empty">{{ 'Loading…' | t }}</p>
   }
 </section>

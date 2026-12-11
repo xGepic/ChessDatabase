@@ -8,11 +8,12 @@ import { ScoreBar } from './score-bar';
 import { dateSpan, pointsLabel } from './tournament-labels';
 import { dateLabel } from '../shared/dates';
 import { PlayerTitle } from '../shared/player-title';
+import { TPipe } from '../shared/i18n';
 
 /** One tournament: the Owner's score in it and its Games in round order. */
 @Component({
   selector: 'app-tournament-page',
-  imports: [PlayerTitle, RouterLink, ScoreBar, DecimalPipe],
+  imports: [TPipe, PlayerTitle, RouterLink, ScoreBar, DecimalPipe],
   template: `
     @if (state(); as s) {
       @if (s.tournament; as t) {
@@ -21,25 +22,25 @@ import { PlayerTitle } from '../shared/player-title';
             <h1 data-testid="tournament-name">{{ t.name }}</h1>
             <span class="hint mono">{{ dateSpan(t) }}</span>
             <span class="spacer"></span>
-            <a routerLink="/tournaments">All tournaments</a>
+            <a routerLink="/tournaments">{{ 'All tournaments' | t }}</a>
           </header>
           <div class="head-to-head">
             <span class="big-score mono" data-testid="tournament-score">{{ pointsLabel(t.score) }}</span>
             <app-score-bar [score]="t.score" />
-            <span class="hint">{{ t.score.wins }} won · {{ t.score.draws }} drawn · {{ t.score.losses }} lost
-              @if (t.averageOpponentElo !== null) { · ⌀ Opponent {{ t.averageOpponentElo | number: '1.0-0' }} }
-              @if (t.performance !== null) { · <span title="Against rated Opponents (FIDE's method)">Performance <span class="mono" data-testid="tournament-performance">{{ t.performance }}</span></span> }</span>
+            <span class="hint">{{ '{0} won · {1} drawn · {2} lost' | t: t.score.wins : t.score.draws : t.score.losses }}
+              @if (t.averageOpponentElo !== null) { · ⌀ {{ 'Opponent' | t }} {{ t.averageOpponentElo | number: '1.0-0' }} }
+              @if (t.performance !== null) { · <span [title]="'Against rated Opponents (FIDE\\'s method)' | t">{{ 'Performance' | t }} <span class="mono" data-testid="tournament-performance">{{ t.performance }}</span></span> }</span>
           </div>
           <table class="game-table" data-testid="tournament-games">
-            <thead><tr><th>Round</th><th>Date</th><th>Opponent</th><th class="num">Elo</th><th>I played</th><th>Result</th><th>ECO</th></tr></thead>
+            <thead><tr><th>{{ 'Round' | t }}</th><th>{{ 'Date' | t }}</th><th>{{ 'Opponent' | t }}</th><th class="num">{{ 'Elo' | t }}</th><th>{{ 'I played' | t }}</th><th>{{ 'Result' | t }}</th><th>ECO</th></tr></thead>
             <tbody>
               @for (g of t.games; track g.id) {
                 <tr tabindex="0" data-testid="tournament-game" (click)="openGame(g.id)" (keydown.enter)="openGame(g.id)">
                   <td class="mono">{{ g.round ?? '' }}</td>
                   <td class="mono">{{ dateLabel(g.date) }}</td>
-                  <td><app-player-title [title]="g.opponentTitle" /><a routerLink="/players" [queryParams]="{ player: g.opponent.id }" (click)="$event.stopPropagation()" title="Show all Games against them">{{ g.opponent.name }}</a></td>
-                  <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? 'unrated' }}</td>
-                  <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ g.ownerColour === 'white' ? 'White' : 'Black' }}</td>
+                  <td><app-player-title [title]="g.opponentTitle" /><a routerLink="/players" [queryParams]="{ player: g.opponent.id }" (click)="$event.stopPropagation()" [title]="'Show all Games against them' | t">{{ g.opponent.name }}</a></td>
+                  <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? ('unrated' | t) }}</td>
+                  <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ (g.ownerColour === 'white' ? 'White' : 'Black') | t }}</td>
                   <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>
                   <td class="mono" [title]="g.openingName ?? ''">{{ g.eco ?? '' }}</td>
                 </tr>
@@ -51,7 +52,7 @@ import { PlayerTitle } from '../shared/player-title';
         <p class="empty" role="alert">{{ s.error }}</p>
       }
     } @else {
-      <p class="empty">Loading…</p>
+      <p class="empty">{{ 'Loading…' | t }}</p>
     }
   `,
 })

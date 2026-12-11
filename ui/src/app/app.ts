@@ -3,10 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AnalysisStrip } from './engine/analysis-strip';
+import { TPipe } from './shared/i18n';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AnalysisStrip],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AnalysisStrip, TPipe],
   templateUrl: './app.html',
 })
 export class App {

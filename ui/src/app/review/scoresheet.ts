@@ -3,6 +3,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { Classification, GameResult, MoveNode, MoveTreeView, resultLabel } from '../api/api';
 import { annotatedSan, buildSheet, isOnMainLine } from './notation';
 import type { TreeAction } from './tree-session';
+import { TPipe, t } from '../shared/i18n';
 
 /**
  * The notation as a scoresheet: numbered rows with White and Black columns. Variations sit as
@@ -53,7 +54,7 @@ import type { TreeAction } from './tree-session';
           </div>
         }
       } @empty {
-        <p class="sheet-empty">Play the moves on the board.</p>
+        <p class="sheet-empty">{{ 'Play the moves on the board.' | t }}</p>
       }
       @if (items().length && game().result) {
         <div class="sheet-end">{{ resultLabel(game().result!) }}</div>
@@ -70,15 +71,15 @@ import type { TreeAction } from './tree-session';
       <div class="context-menu" role="menu" data-testid="move-menu" [style.left.px]="m.x" [style.top.px]="m.y"
            (click)="$event.stopPropagation()">
         <button type="button" role="menuitem" data-testid="menu-promote" [disabled]="m.onMainLine"
-                (click)="act('promote', m.node)">Promote to main line</button>
+                (click)="act('promote', m.node)">{{ 'Promote to main line' | t }}</button>
         <button type="button" role="menuitem" data-testid="menu-delete-variation" [disabled]="m.onMainLine"
-                (click)="act('delete-variation', m.node)">Delete Variation</button>
+                (click)="act('delete-variation', m.node)">{{ 'Delete Variation' | t }}</button>
         <button type="button" role="menuitem" data-testid="menu-delete-from-here"
-                (click)="act('delete-from-here', m.node)">Delete from here</button>
+                (click)="act('delete-from-here', m.node)">{{ 'Delete from here' | t }}</button>
       </div>
     }
   `,
-  imports: [NgTemplateOutlet],
+  imports: [TPipe, NgTemplateOutlet],
 })
 export class Scoresheet {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -122,7 +123,7 @@ export class Scoresheet {
 
   protected markTitle(id: number): string | null {
     const mark = this.marks().get(id);
-    return mark ? `Engine: ${mark}` : null;
+    return mark ? `${t('Engine')}: ${t(mark)}` : null;
   }
 
   protected openMenu(event: MouseEvent, node: MoveNode) {

@@ -5,6 +5,7 @@ import { EMPTY, Subject, catchError, debounceTime, map, of, switchMap } from 'rx
 import { Api, BoardMove, Game, MasterGameRef, Masters, OpeningTree, PositionGame, problemMessage, resultLabel } from '../api/api';
 import { dateLabel } from '../shared/dates';
 import { PlayerTitle, titleOn } from '../shared/player-title';
+import { TPipe, language, t } from '../shared/i18n';
 
 /**
  * The Opening Tree for the board position, from the Owner's Games: every move played from here
@@ -12,22 +13,22 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
  */
 @Component({
   selector: 'app-opening-tree',
-  imports: [PlayerTitle],
+  imports: [TPipe, PlayerTitle],
   template: `
-    <section class="card tree-card" aria-label="Opening Tree" data-testid="opening-tree">
+    <section class="card tree-card" [attr.aria-label]="'Opening Tree' | t" data-testid="opening-tree">
       <header class="card-head">
-        <h2>Opening Tree</h2>
-        <div class="segmented tree-sources" role="tablist" aria-label="Source">
+        <h2>{{ 'Opening Tree' | t }}</h2>
+        <div class="segmented tree-sources" role="tablist" [attr.aria-label]="'Source' | t">
           <button type="button" role="tab" data-testid="tree-source-mine" [attr.aria-selected]="source() === 'mine'"
-                  [class.on]="source() === 'mine'" (click)="source.set('mine')">My Games</button>
+                  [class.on]="source() === 'mine'" (click)="source.set('mine')">{{ 'My Games' | t }}</button>
           <button type="button" role="tab" data-testid="tree-source-masters" [attr.aria-selected]="source() === 'masters'"
-                  [class.on]="source() === 'masters'" (click)="source.set('masters')">Masters</button>
+                  [class.on]="source() === 'masters'" (click)="source.set('masters')">{{ 'Masters' | t }}</button>
         </div>
         <span class="spacer"></span>
         @if (source() === 'mine') {
-          @if (tree(); as t) { <span class="hint" data-testid="tree-count">{{ t.gameCount }} {{ t.gameCount === 1 ? 'Game' : 'Games' }}</span> }
+          @if (tree(); as t) { <span class="hint" data-testid="tree-count">{{ t.gameCount }} {{ (t.gameCount === 1 ? 'Game' : 'Games') | t }}</span> }
         } @else if (masters()?.available) {
-          <span class="hint" data-testid="masters-count">{{ masters()!.gameCount.toLocaleString() }} Master Games</span>
+          <span class="hint" data-testid="masters-count">{{ masters()!.gameCount.toLocaleString(language) }} {{ 'Master Games' | t }}</span>
         }
       </header>
       @if (source() === 'masters') {
@@ -35,19 +36,19 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
           @if (!m.available) {
             <p class="assessment-note" role="status" data-testid="masters-unavailable">{{ m.message }}</p>
           } @else if (m.moves.length === 0) {
-            <p class="assessment-note">No Master Game reached this position.</p>
+            <p class="assessment-note">{{ 'No Master Game reached this position.' | t }}</p>
           } @else {
             <table class="tree-table">
-              <thead><tr><th>Move</th><th class="num">Games</th><th>White · draw · Black</th></tr></thead>
+              <thead><tr><th>{{ 'Move' | t }}</th><th class="num">{{ 'Games' | t }}</th><th>{{ 'White · draw · Black' | t }}</th></tr></thead>
               <tbody>
                 @for (mv of m.moves; track mv.uci) {
                   <tr>
                     <td><button type="button" class="tree-move mono" data-testid="masters-move" (click)="play.emit(mv)"
-                                [title]="'Show ' + mv.san + (mv.averageElo ? ' (average Elo ' + mv.averageElo + ')' : '')">{{ mv.san }}</button></td>
-                    <td class="num" data-testid="masters-games">{{ mv.gameCount.toLocaleString() }}</td>
+                                [title]="mv.averageElo ? ('Show {0} (average Elo {1})' | t: mv.san : mv.averageElo) : ('Show {0}' | t: mv.san)">{{ mv.san }}</button></td>
+                    <td class="num" data-testid="masters-games">{{ mv.gameCount.toLocaleString(language) }}</td>
                     <td>
                       <div class="score-cell">
-                        <div class="score-bar result-bar" [title]="mv.results.white + '% White, ' + mv.results.draw + '% draws, ' + mv.results.black + '% Black'">
+                        <div class="score-bar result-bar" [title]="'{0}% White, {1}% draws, {2}% Black' | t: mv.results.white : mv.results.draw : mv.results.black">
                           <span class="white-won" [style.flex-grow]="mv.results.white"></span>
                           <span class="drawn" [style.flex-grow]="mv.results.draw"></span>
                           <span class="black-won" [style.flex-grow]="mv.results.black"></span>
@@ -58,18 +59,18 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
                   </tr>
                 }
                 @if (m.otherMovesGameCount > 0) {
-                  <tr class="other-moves"><td class="hint">Others</td><td class="num hint">{{ m.otherMovesGameCount.toLocaleString() }}</td><td></td></tr>
+                  <tr class="other-moves"><td class="hint">{{ 'Others' | t }}</td><td class="num hint">{{ m.otherMovesGameCount.toLocaleString(language) }}</td><td></td></tr>
                 }
               </tbody>
             </table>
           }
           @if (m.available && m.topGames.length) {
-            <h3 class="tree-subhead">Top Master Games</h3>
+            <h3 class="tree-subhead">{{ 'Top Master Games' | t }}</h3>
             <ul class="position-games">
               @for (g of m.topGames; track g.id) {
                 <li>
                   <button type="button" class="position-game master-game" data-testid="master-game" (click)="openMaster(g)"
-                          title="Replay this Master Game (it is not added to your Collection)">
+                          [title]="'Replay this Master Game (it is not added to your Collection)' | t">
                     <span class="mono">{{ g.year ?? '' }}</span>
                     <span>{{ g.white.name }} <span class="hint">{{ g.white.elo ?? '' }}</span> – {{ g.black.name }} <span class="hint">{{ g.black.elo ?? '' }}</span></span>
                     <span class="mono">{{ resultLabel(g.result) }}</span>
@@ -79,23 +80,23 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
             </ul>
           }
         } @else {
-          <p class="assessment-note">Asking Lichess…</p>
+          <p class="assessment-note">{{ 'Asking Lichess…' | t }}</p>
         }
       } @else if (error()) {
         <p class="assessment-note error" role="alert">{{ error() }}</p>
       } @else if (tree(); as t) {
         @if (t.moves.length) {
           <table class="tree-table">
-            <thead><tr><th>Move</th><th class="num">Games</th><th>My score</th></tr></thead>
+            <thead><tr><th>{{ 'Move' | t }}</th><th class="num">{{ 'Games' | t }}</th><th>{{ 'My score' | t }}</th></tr></thead>
             <tbody>
               @for (m of t.moves; track m.uci) {
                 <tr>
                   <td><button type="button" class="tree-move mono" data-testid="tree-move" (click)="play.emit(m)"
-                              [title]="'Play ' + m.san">{{ m.san }}</button></td>
+                              [title]="'Play {0}' | t: m.san">{{ m.san }}</button></td>
                   <td class="num" data-testid="tree-games">{{ m.gameCount }}</td>
                   <td>
                     <div class="score-cell">
-                    <div class="score-bar" [title]="m.wins + ' won, ' + m.draws + ' drawn, ' + m.losses + ' lost'">
+                    <div class="score-bar" [title]="'{0} won, {1} drawn, {2} lost' | t: m.wins : m.draws : m.losses">
                       <span class="won" [style.flex-grow]="m.wins"></span>
                       <span class="drawn" [style.flex-grow]="m.draws"></span>
                       <span class="lost" [style.flex-grow]="m.losses"></span>
@@ -108,13 +109,13 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
             </tbody>
           </table>
         } @else if (t.gameCount) {
-          <p class="assessment-note">No Game went on from here.</p>
+          <p class="assessment-note">{{ 'No Game went on from here.' | t }}</p>
         } @else {
-          <p class="assessment-note">None of your Games reached this position.</p>
+          <p class="assessment-note">{{ 'None of your Games reached this position.' | t }}</p>
         }
 
         @if (t.games.length) {
-          <h3 class="tree-subhead">Games with this position</h3>
+          <h3 class="tree-subhead">{{ 'Games with this position' | t }}</h3>
           <ul class="position-games">
             @for (p of shownGames(); track p.game.id) {
               <li>
@@ -123,25 +124,26 @@ import { PlayerTitle, titleOn } from '../shared/player-title';
                   <span class="mono">{{ dateLabel(p.game.date) }}</span>
                   <span><app-player-title [title]="titleOn(p.game, 'white')" />{{ p.game.white }} – <app-player-title [title]="titleOn(p.game, 'black')" />{{ p.game.black }}</span>
                   <span class="mono">{{ resultLabel(p.game.result) }}</span>
-                  <span class="hint">move {{ p.moveNumber }}</span>
+                  <span class="hint">{{ 'move {0}' | t: p.moveNumber }}</span>
                 </button>
               </li>
             }
           </ul>
           @if (t.games.length > shownGames().length) {
-            <button type="button" class="link-button tree-more" (click)="showAll.set(true)">Show {{ t.games.length }}</button>
+            <button type="button" class="link-button tree-more" (click)="showAll.set(true)">{{ 'Show {0}' | t: t.games.length }}</button>
           } @else if (t.gameCount > t.games.length) {
-            <p class="hint tree-more">The newest {{ t.games.length }} of {{ t.gameCount }}. Position Search lists more.</p>
+            <p class="hint tree-more">{{ 'The newest {0} of {1}. Position Search lists more.' | t: t.games.length : t.gameCount }}</p>
           }
         }
       } @else {
-        <p class="assessment-note">Loading…</p>
+        <p class="assessment-note">{{ 'Loading…' | t }}</p>
       }
     </section>
   `,
 })
 export class OpeningTreePanel {
   protected readonly titleOn = titleOn;
+  protected readonly language = language;
   protected readonly dateLabel = dateLabel;
   private readonly api = inject(Api);
 
@@ -221,5 +223,5 @@ export class OpeningTreePanel {
 }
 
 function unavailable(message: string): Masters {
-  return { available: false, message: `Masters unavailable: ${message}`, gameCount: 0, moves: [], otherMovesGameCount: 0, topGames: [] };
+  return { available: false, message: t('Masters unavailable: {0}', message), gameCount: 0, moves: [], otherMovesGameCount: 0, topGames: [] };
 }

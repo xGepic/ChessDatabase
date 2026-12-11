@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { Api, MoveTreeView, problemMessage } from '../api/api';
 import { INITIAL_FEN } from '../shared/chess';
 import { TreeSession } from '../review/tree-session';
+import { TPipe, t } from '../shared/i18n';
 
 /** A game against the Engine being played on the board. */
 interface EnginePlay {
@@ -55,11 +56,11 @@ export class EngineGame {
     const play = this.playing();
     if (!play) return null;
     const chess = this.boardGame();
-    if (chess.isCheckmate()) return chess.turn() === play.side[0] ? 'Checkmate: Stockfish wins.' : 'Checkmate: you win.';
-    if (chess.isStalemate()) return 'Stalemate: a draw.';
-    if (chess.isInsufficientMaterial()) return 'A draw: neither side can mate.';
-    if (chess.isThreefoldRepetition()) return 'A draw by threefold repetition.';
-    if (chess.isDrawByFiftyMoves()) return 'A draw by the fifty-move rule.';
+    if (chess.isCheckmate()) return t(chess.turn() === play.side[0] ? 'Checkmate: Stockfish wins.' : 'Checkmate: you win.');
+    if (chess.isStalemate()) return t('Stalemate: a draw.');
+    if (chess.isInsufficientMaterial()) return t('A draw: neither side can mate.');
+    if (chess.isThreefoldRepetition()) return t('A draw by threefold repetition.');
+    if (chess.isDrawByFiftyMoves()) return t('A draw by the fifty-move rule.');
     return null;
   });
 
@@ -71,12 +72,12 @@ export class EngineGame {
   readonly status = computed(() => {
     const play = this.playing();
     if (!play) return '';
-    const opponent = play.elo ? `Stockfish (${play.elo})` : 'Stockfish (full strength)';
+    const opponent = play.elo ? `Stockfish (${play.elo})` : t('Stockfish (full strength)');
     const over = this.over();
     if (over) return over;
-    if (this.thinking()) return `${opponent} is thinking…`;
-    if (this.yourTurn()) return `Your move with ${play.side === 'white' ? 'White' : 'Black'}, against ${opponent}.`;
-    return `${opponent} to move.`;
+    if (this.thinking()) return t('{0} is thinking…', opponent);
+    if (this.yourTurn()) return t(play.side === 'white' ? 'Your move with White, against {0}.' : 'Your move with Black, against {0}.', opponent);
+    return t('{0} to move.', opponent);
   });
 
   /** Opens the form with this side, and the strength nearest the Opponent's Elo when there is one. */
@@ -155,38 +156,39 @@ export class EngineGame {
 /** The form to start a game against the Engine, and the bar shown while one is played. */
 @Component({
   selector: 'app-play-controls',
+  imports: [TPipe],
   template: `
     @let g = game();
     @if (g.setupOpen()) {
-      <form class="play-bar" data-testid="play-setup" aria-label="Play against Stockfish" (submit)="$event.preventDefault(); g.start()">
-        <span class="play-title">Play on against Stockfish</span>
-        <label>You play
+      <form class="play-bar" data-testid="play-setup" [attr.aria-label]="'Play against Stockfish' | t" (submit)="$event.preventDefault(); g.start()">
+        <span class="play-title">{{ 'Play on against Stockfish' | t }}</span>
+        <label>{{ 'You play' | t }}
           <select data-testid="play-side" (change)="g.side.set($any($event.target).value)">
-            <option value="white" [selected]="g.side() === 'white'">White</option>
-            <option value="black" [selected]="g.side() === 'black'">Black</option>
+            <option value="white" [selected]="g.side() === 'white'">{{ 'White' | t }}</option>
+            <option value="black" [selected]="g.side() === 'black'">{{ 'Black' | t }}</option>
           </select>
         </label>
-        <label>Strength
+        <label>{{ 'Strength' | t }}
           <select data-testid="play-strength" (change)="g.setElo($any($event.target).value)">
             @for (s of g.strengths; track s) {
-              <option [value]="s ?? 'full'" [selected]="g.elo() === s">{{ s ? s + ' Elo' : 'Full strength' }}</option>
+              <option [value]="s ?? 'full'" [selected]="g.elo() === s">{{ s ? s + ' Elo' : ('Full strength' | t) }}</option>
             }
           </select>
         </label>
         <span class="spacer"></span>
-        <button type="submit" class="primary" data-testid="play-start">Start</button>
-        <button type="button" (click)="g.setupOpen.set(false)">Cancel</button>
+        <button type="submit" class="primary" data-testid="play-start">{{ 'Start' | t }}</button>
+        <button type="button" (click)="g.setupOpen.set(false)">{{ 'Cancel' | t }}</button>
       </form>
     }
     @if (g.playing()) {
       <div class="play-bar playing" [class.over]="!!g.over()" role="status" data-testid="play-bar">
         <span class="play-status" data-testid="play-status">{{ g.status() }}</span>
         <button type="button" data-testid="play-take-back" (click)="g.takeBack()" [disabled]="!explored() || g.thinking()"
-                title="Take back your last move (←)">Take back</button>
-        <button type="button" data-testid="play-stop" (click)="g.stop()">{{ g.over() ? 'Done' : 'Stop playing' }}</button>
+                [title]="'Take back your last move (←)' | t">{{ 'Take back' | t }}</button>
+        <button type="button" data-testid="play-stop" (click)="g.stop()">{{ (g.over() ? 'Done' : 'Stop playing') | t }}</button>
         @if (g.error(); as message) {
           <span class="board-error play-error" role="alert" data-testid="play-error">{{ message }}
-            <button type="button" class="link-button" (click)="g.reply()">Try again</button></span>
+            <button type="button" class="link-button" (click)="g.reply()">{{ 'Try again' | t }}</button></span>
         }
       </div>
     }

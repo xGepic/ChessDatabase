@@ -6,11 +6,12 @@ import { dateFromLabel, dateLabel } from '../shared/dates';
 import { SuggestInput } from '../shared/suggest-input';
 import { concatMap, from, last, map, of } from 'rxjs';
 import { parseElo } from '../shared/elo';
+import { TPipe, t } from '../shared/i18n';
 
 /** Starts a Game: the Owner's colour, the Opponent and their title, both Elos, the result, and optionally the Event and Round. Moves follow on the board. */
 @Component({
   selector: 'app-new-game',
-  imports: [PlayerPicker, SuggestInput],
+  imports: [TPipe, PlayerPicker, SuggestInput],
   templateUrl: './new-game.html',
 })
 export class NewGame {
@@ -46,7 +47,7 @@ export class NewGame {
     const ownerElo = parseElo(this.ownerElo());
     const opponentElo = parseElo(this.opponentElo());
     if (ownerElo === undefined || opponentElo === undefined) {
-      this.error.set('An Elo is a number. Leave it empty or enter 0 for unrated.');
+      this.error.set(t('An Elo is a number. Leave it empty or enter 0 for unrated.'));
       return;
     }
     const white = this.ownerColour() === 'white';

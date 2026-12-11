@@ -4,18 +4,19 @@ import { ANALYSIS_SECONDS, AnalysisQueue, Api, AssessmentRules, Classification }
 import { GameAnalysis, KindFilter, MistakeSide, isGoodMove } from './game-analysis';
 import { EvalGraph } from './eval-graph';
 import { numberedLine } from './scores';
+import { TPipe, t } from '../shared/i18n';
 
 type Kind = { kind: Classification | 'best'; label: string; symbol: string; meaning: string };
 
 /** The kinds of move the summary counts, with what each means (the thresholds come from the backend, in percentage points). */
 function kindsFor(rules: AssessmentRules): Kind[] {
   return [
-    { kind: 'great', label: 'Great', symbol: '!',
-      meaning: "The only good move: the Engine's, where every other move would have been at least a mistake. Recaptures, checkmates and forced moves don't count." },
-    { kind: 'best', label: 'Best', symbol: '★', meaning: "The Engine's own move." },
-    { kind: 'inaccuracy', label: 'Inaccuracy', symbol: '?!', meaning: `Gave away ${rules.inaccuracyFrom} to ${rules.mistakeFrom} percentage points of winning chance.` },
-    { kind: 'mistake', label: 'Mistake', symbol: '?', meaning: `Gave away ${rules.mistakeFrom} to ${rules.blunderFrom} percentage points of winning chance.` },
-    { kind: 'blunder', label: 'Blunder', symbol: '??', meaning: `Gave away ${rules.blunderFrom} percentage points of winning chance or more.` },
+    { kind: 'great', label: t('Great'), symbol: '!',
+      meaning: t("The only good move: the Engine's, where every other move would have been at least a mistake. Recaptures, checkmates and forced moves don't count.") },
+    { kind: 'best', label: t('Best'), symbol: '★', meaning: t("The Engine's own move.") },
+    { kind: 'inaccuracy', label: t('Inaccuracy'), symbol: '?!', meaning: t('Gave away {0} to {1} percentage points of winning chance.', rules.inaccuracyFrom, rules.mistakeFrom) },
+    { kind: 'mistake', label: t('Mistake'), symbol: '?', meaning: t('Gave away {0} to {1} percentage points of winning chance.', rules.mistakeFrom, rules.blunderFrom) },
+    { kind: 'blunder', label: t('Blunder'), symbol: '??', meaning: t('Gave away {0} percentage points of winning chance or more.', rules.blunderFrom) },
   ];
 }
 
@@ -26,18 +27,18 @@ function kindsFor(rules: AssessmentRules): Kind[] {
  */
 @Component({
   selector: 'app-assessment-card',
-  imports: [EvalGraph, DatePipe, DecimalPipe],
+  imports: [TPipe, EvalGraph, DatePipe, DecimalPipe],
   template: `
-    <section class="card assessment-card" aria-label="Game Analysis" data-testid="assessment-card">
-      <header class="card-head"><h2>Game Analysis</h2></header>
+    <section class="card assessment-card" [attr.aria-label]="'Game Analysis' | t" data-testid="assessment-card">
+      <header class="card-head"><h2>{{ 'Game Analysis' | t }}</h2></header>
 
       @if (running(); as r) {
         <div class="analysis-progress" data-testid="analysis-progress">
-          <span>Analysing… {{ r.done }} of {{ r.total || '?' }} positions</span>
+          <span>{{ 'Analysing… {0} of {1} positions' | t: r.done : (r.total || '?') }}</span>
           <progress [value]="r.done" [max]="r.total || 1"></progress>
         </div>
       } @else if (waiting()) {
-        <p class="assessment-note" data-testid="analysis-waiting">Waiting in the analysis queue.</p>
+        <p class="assessment-note" data-testid="analysis-waiting">{{ 'Waiting in the analysis queue.' | t }}</p>
       }
       @if (analysis().error()) { <p class="assessment-note error" role="alert" data-testid="analysis-error">{{ analysis().error() }}</p> }
 
@@ -45,25 +46,25 @@ function kindsFor(rules: AssessmentRules): Kind[] {
         <table class="game-summary" data-testid="game-summary">
           <thead>
             <tr>
-              <th scope="col"><span class="visually-hidden">Players</span></th>
+              <th scope="col"><span class="visually-hidden">{{ 'Players' | t }}</span></th>
               <th scope="col" class="summary-player" [class.owner]="analysis().ownerColour() === 'white'" data-testid="summary-white">
                 <span class="colour-dot"></span><span class="summary-name">{{ whiteName() }}</span></th>
-              <th scope="col"><span class="visually-hidden">Symbol</span></th>
+              <th scope="col"><span class="visually-hidden">{{ 'Symbol' | t }}</span></th>
               <th scope="col" class="summary-player" [class.owner]="analysis().ownerColour() === 'black'" data-testid="summary-black">
                 <span class="colour-dot black"></span><span class="summary-name">{{ blackName() }}</span></th>
             </tr>
           </thead>
           <tbody>
             <tr class="summary-accuracy" data-testid="accuracy">
-              <th scope="row">Accuracy</th>
+              <th scope="row">{{ 'Accuracy' | t }}</th>
               <td><strong class="accuracy-box white" data-testid="accuracy-white">{{ a.whiteAccuracy === null ? '–' : (a.whiteAccuracy | number: '1.1-1') }}<small>{{ a.whiteAccuracy === null ? '' : '%' }}</small></strong></td>
               <td></td>
               <td><strong class="accuracy-box black" data-testid="accuracy-black">{{ a.blackAccuracy === null ? '–' : (a.blackAccuracy | number: '1.1-1') }}<small>{{ a.blackAccuracy === null ? '' : '%' }}</small></strong></td>
             </tr>
             @if (a.gameRating; as r) {
               <tr class="summary-rating" data-testid="game-rating"
-                  [title]="'Estimated from Accuracy, calibrated on ' + r.sides + ' rated sides of your analysed Games; typically within ±' + r.margin">
-                <th scope="row">Played like</th>
+                  [title]="'Estimated from Accuracy, calibrated on {0} rated sides of your analysed Games; typically within ±{1}' | t: r.sides : r.margin">
+                <th scope="row">{{ 'Played like' | t }}</th>
                 <td class="mono" data-testid="game-rating-white">{{ r.white ?? '–' }}</td>
                 <td class="summary-margin mono">±{{ r.margin }}</td>
                 <td class="mono" data-testid="game-rating-black">{{ r.black ?? '–' }}</td>
@@ -80,7 +81,7 @@ function kindsFor(rules: AssessmentRules): Kind[] {
           </tbody>
         </table>
         <details class="marks-help" data-testid="marks-help">
-          <summary>What the marks mean</summary>
+          <summary>{{ 'What the marks mean' | t }}</summary>
           <dl>
             @for (k of kinds(); track k.kind) {
               <div [attr.data-mark]="k.kind">
@@ -89,25 +90,19 @@ function kindsFor(rules: AssessmentRules): Kind[] {
               </div>
             }
           </dl>
-          <p>Winning chance is the Engine's evaluation turned into a 0–100% chance of winning (Lichess's formula). A pawn
-            matters less in a position that is already won or lost, so a wild move there isn't called a blunder.
-            Book moves (known opening theory) are never marked.</p>
-          <p>Accuracy is how close a player's moves stayed to the Engine's over the whole Game, 100% being only Engine moves
-            (Lichess's method).</p>
-          <p>"Played like" turns Accuracy into an Elo. There is no reliable general formula for that, so it is calibrated on your
-            own Collection: each analysed Game gives two points, each side's Accuracy against its recorded Elo, and a straight
-            line through them gives the estimate. ± is its typical error. It appears once {{ a.rules.gameRatingMinSides }} rated, analysed sides
-            are there; a single Game's Accuracy varies a lot, so read it as a rough guide.</p>
+          <p>{{ "Winning chance is the Engine's evaluation turned into a 0–100% chance of winning (Lichess's formula). A pawn matters less in a position that is already won or lost, so a wild move there isn't called a blunder. Book moves (known opening theory) are never marked." | t }}</p>
+          <p>{{ "Accuracy is how close a player's moves stayed to the Engine's over the whole Game, 100% being only Engine moves (Lichess's method)." | t }}</p>
+          <p>{{ '"Played like" turns Accuracy into an Elo. There is no reliable general formula for that, so it is calibrated on your own Collection: each analysed Game gives two points, each side\\'s Accuracy against its recorded Elo, and a straight line through them gives the estimate. ± is its typical error. It appears once {0} rated, analysed sides are there; a single Game\\'s Accuracy varies a lot, so read it as a rough guide.' | t: a.rules.gameRatingMinSides }}</p>
         </details>
         <app-eval-graph [positions]="a.positions" [moves]="analysis().shownMoves()" [currentPly]="currentPly()" (select)="goToPly.emit($event)" />
 
-        <div class="segmented mistake-side" role="radiogroup" aria-label="Whose moves">
+        <div class="segmented mistake-side" role="radiogroup" [attr.aria-label]="'Whose moves' | t">
           <button type="button" role="radio" data-testid="side-mine" [attr.aria-checked]="analysis().side() === 'mine'" [class.on]="analysis().side() === 'mine'"
-                  (click)="analysis().side.set('mine')">My moves ({{ analysis().counts().mine }})</button>
+                  (click)="analysis().side.set('mine')">{{ 'My moves ({0})' | t: analysis().counts().mine }}</button>
           <button type="button" role="radio" data-testid="side-opponent" [attr.aria-checked]="analysis().side() === 'opponent'" [class.on]="analysis().side() === 'opponent'"
-                  (click)="analysis().side.set('opponent')">Opponent's moves ({{ analysis().counts().opponent }})</button>
+                  (click)="analysis().side.set('opponent')">{{ "Opponent's moves ({0})" | t: analysis().counts().opponent }}</button>
         </div>
-        <div class="segmented mistake-kind" role="radiogroup" aria-label="Which moves">
+        <div class="segmented mistake-kind" role="radiogroup" [attr.aria-label]="'Which moves' | t">
           @for (k of kindFilters; track k.kind) {
             <button type="button" role="radio" [attr.data-testid]="'kind-' + k.kind" [attr.aria-checked]="analysis().kind() === k.kind" [class.on]="analysis().kind() === k.kind"
                     (click)="analysis().kind.set(k.kind)">{{ k.label }}<span class="segment-count">{{ analysis().kindCounts()[k.kind] }}</span></button>
@@ -125,24 +120,24 @@ function kindsFor(rules: AssessmentRules): Kind[] {
                   <span class="mark-dot"></span>
                   <span class="mono">{{ numberedLine(m.ply, [m.san]) }}</span>
                   <span class="classified-kind">{{ kindLabel(m.classification!) }}</span>
-                  @if (m.bestSan && !isGoodMove(m.classification)) { <span class="classified-best">best <span class="mono" data-testid="best-move">{{ numberedLine(m.ply, [m.bestSan]) }}</span></span> }
+                  @if (m.bestSan && !isGoodMove(m.classification)) { <span class="classified-best">{{ 'best' | t }} <span class="mono" data-testid="best-move">{{ numberedLine(m.ply, [m.bestSan]) }}</span></span> }
                 </button>
                 <button type="button" class="copy-move" data-testid="copy-move" [disabled]="m.nodeId === null"
-                        [attr.aria-label]="'Copy ' + numberedLine(m.ply, [m.san]) + ' into the Game'"
-                        [title]="isGoodMove(m.classification) ? 'Copy into the Game: the symbol' : 'Copy into the Game: the symbol and the Engine line as a Variation'"
-                        (click)="analysis().copy(m.ply)">Copy</button>
+                        [attr.aria-label]="'Copy {0} into the Game' | t: numberedLine(m.ply, [m.san])"
+                        [title]="(isGoodMove(m.classification) ? 'Copy into the Game: the symbol' : 'Copy into the Game: the symbol and the Engine line as a Variation') | t"
+                        (click)="analysis().copy(m.ply)">{{ 'Copy' | t }}</button>
                 @if (m.explanation) { <p class="classified-why" data-testid="move-explanation">{{ m.explanation }}</p> }
               </li>
             }
           </ul>
         } @else {
-          <p class="assessment-note" data-testid="no-classified">{{ analysis().side() === 'mine' ? 'You made' : 'Your Opponent made' }} {{ noneOf(analysis().kind()) }}.</p>
+          <p class="assessment-note" data-testid="no-classified">{{ (analysis().side() === 'mine' ? 'You made {0}.' : 'Your Opponent made {0}.') | t: noneOf(analysis().kind()) }}</p>
         }
         </div>
         @if (selected(); as m) {
           @if (!isGoodMove(m.classification)) {
           <div class="best-line" data-testid="best-line">
-            <p>Instead of <span class="mono">{{ numberedLine(m.ply, [m.san]) }}</span>, the Engine plays <span class="mono">{{ numberedLine(m.ply, m.bestLineSan) }}</span></p>
+            <p>{{ 'Instead of' | t }} <span class="mono">{{ numberedLine(m.ply, [m.san]) }}</span>{{ ', the Engine plays' | t }} <span class="mono">{{ numberedLine(m.ply, m.bestLineSan) }}</span></p>
           </div>
           }
         }
@@ -150,24 +145,22 @@ function kindsFor(rules: AssessmentRules): Kind[] {
           <p class="assessment-note" role="status" data-testid="copy-status">{{ analysis().copyMessage() }}</p>
         }
         @if (a.stale) {
-          <p class="assessment-note warn" data-testid="assessment-stale">The moves have changed since this analysis. Analyse again to bring it up to date.</p>
+          <p class="assessment-note warn" data-testid="assessment-stale">{{ 'The moves have changed since this analysis. Analyse again to bring it up to date.' | t }}</p>
         }
         <p class="assessment-meta" data-testid="assessment-meta">
-          {{ a.engineName }} · {{ a.secondsPerMove }} s per position · {{ a.threads }} {{ a.threads === 1 ? 'thread' : 'threads' }} · {{ a.hashMb }} MB hash ·
+          {{ a.engineName }} · {{ '{0} s per position' | t: a.secondsPerMove }} · {{ a.threads }} {{ (a.threads === 1 ? 'thread' : 'threads') | t }} · {{ a.hashMb }} MB hash ·
           {{ a.analysedAt | date: 'mediumDate' }}
         </p>
       } @else if (!running() && !waiting()) {
-        <p class="assessment-note">The Engine goes through every move of the main line and marks inaccuracies, mistakes and blunders,
-          and great moves.
-          Your own Annotations stay untouched.</p>
+        <p class="assessment-note">{{ 'The Engine goes through every move of the main line and marks inaccuracies, mistakes and blunders, and great moves. Your own Annotations stay untouched.' | t }}</p>
       }
 
       @if (!running() && !waiting()) {
         <form class="analysis-start" (submit)="$event.preventDefault(); start(secondsInput.value)">
-          <label for="analysis-seconds">Time per position</label>
+          <label for="analysis-seconds">{{ 'Time per position' | t }}</label>
           <input #secondsInput id="analysis-seconds" class="elo" type="number" [min]="seconds.min" [max]="seconds.max" step="0.1"
                  [value]="defaultSeconds()" /> s
-          <button type="submit" class="primary" data-testid="analyse-game">{{ analysis().assessment() ? 'Analyse again' : 'Analyse Game' }}</button>
+          <button type="submit" class="primary" data-testid="analyse-game">{{ (analysis().assessment() ? 'Analyse again' : 'Analyse Game') | t }}</button>
         </form>
       }
     </section>
@@ -179,8 +172,8 @@ export class AssessmentCard {
 
   readonly analysis = input.required<GameAnalysis>();
   readonly queue = input.required<AnalysisQueue>();
-  readonly whiteName = input('White');
-  readonly blackName = input('Black');
+  readonly whiteName = input(t('White'));
+  readonly blackName = input(t('Black'));
   /** The move on the board. */
   readonly currentId = input<number | null>(null);
   readonly goToPly = output<number>();
@@ -197,16 +190,16 @@ export class AssessmentCard {
 
   /** The kind switch: every classified move, or one kind. */
   protected readonly kindFilters: { kind: KindFilter; label: string }[] = [
-    { kind: 'all', label: 'All' },
-    { kind: 'great', label: 'Great' },
-    { kind: 'inaccuracy', label: 'Inaccuracies' },
-    { kind: 'mistake', label: 'Mistakes' },
-    { kind: 'blunder', label: 'Blunders' },
+    { kind: 'all', label: t('All') },
+    { kind: 'great', label: t('Great') },
+    { kind: 'inaccuracy', label: t('Inaccuracies') },
+    { kind: 'mistake', label: t('Mistakes') },
+    { kind: 'blunder', label: t('Blunders') },
   ];
 
   /** What the side shown made none of, for the empty list. */
   protected noneOf(kind: KindFilter): string {
-    return kind === 'all' ? 'no inaccuracies, mistakes or blunders' : kind === 'great' ? 'no great moves' : `no ${kind === 'inaccuracy' ? 'inaccuracies' : kind + 's'}`;
+    return t(kind === 'all' ? 'no inaccuracies, mistakes or blunders' : kind === 'great' ? 'no great moves' : `no ${kind === 'inaccuracy' ? 'inaccuracies' : kind + 's'}`);
   }
 
   /**
@@ -229,7 +222,7 @@ export class AssessmentCard {
   }
 
   protected kindLabel(c: Classification): string {
-    return c === 'great' ? 'great move' : c;
+    return t(c === 'great' ? 'great move' : c);
   }
 
   constructor() {

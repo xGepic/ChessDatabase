@@ -5,24 +5,24 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, TournamentRow } from '../api/api';
 import { ScoreBar } from './score-bar';
 import { dateSpan, pointsLabel } from './tournament-labels';
+import { TPipe } from '../shared/i18n';
 
 /** Every tournament (Event with Games), the latest first, with the Owner's score; each opens its Games. */
 @Component({
   selector: 'app-tournaments-page',
-  imports: [RouterLink, ScoreBar, DecimalPipe],
+  imports: [TPipe, RouterLink, ScoreBar, DecimalPipe],
   template: `
     <section class="card list-card">
       <header class="card-head">
-        <h1>Tournaments</h1>
-        @if (tournaments(); as list) { <span class="hint">{{ list.length }} {{ list.length === 1 ? 'tournament' : 'tournaments' }}</span> }
+        <h1>{{ 'Tournaments' | t }}</h1>
+        @if (tournaments(); as list) { <span class="hint">{{ list.length }} {{ (list.length === 1 ? 'tournament' : 'tournaments') | t }}</span> }
       </header>
       @if (tournaments(); as list) {
         @if (list.length === 0) {
-          <p class="empty" data-testid="no-tournaments">No tournaments yet. Give a Game an Event (in New Game or its Details tab), or tick
-            Games in the game list and use "Set tournament".</p>
+          <p class="empty" data-testid="no-tournaments">{{ 'No tournaments yet. Give a Game an Event (in New Game or its Details tab), or tick Games in the game list and use "Set tournament".' | t }}</p>
         } @else {
           <table class="game-table" data-testid="tournament-list">
-            <thead><tr><th>Tournament</th><th>Dates</th><th class="num">Games</th><th class="num">Points</th><th>My score</th><th class="num">⌀ Opponent</th><th class="num" title="Performance rating against rated Opponents (FIDE's method)">Performance</th></tr></thead>
+            <thead><tr><th>{{ 'Tournament' | t }}</th><th>{{ 'Dates' | t }}</th><th class="num">{{ 'Games' | t }}</th><th class="num">{{ 'Points' | t }}</th><th>{{ 'My score' | t }}</th><th class="num">⌀ {{ 'Opponent' | t }}</th><th class="num" [title]="'Performance rating against rated Opponents (FIDE\\'s method)' | t">{{ 'Performance' | t }}</th></tr></thead>
             <tbody>
               @for (t of list; track t.id) {
                 <tr tabindex="0" data-testid="tournament-row" (click)="open(t)" (keydown.enter)="open(t)">
@@ -39,7 +39,7 @@ import { dateSpan, pointsLabel } from './tournament-labels';
           </table>
         }
       } @else {
-        <p class="empty">Loading…</p>
+        <p class="empty">{{ 'Loading…' | t }}</p>
       }
     </section>
   `,

@@ -1,6 +1,7 @@
 import { Component, input, signal } from '@angular/core';
 import { problemMessage } from '../api/api';
 import { GameStore } from './game-store';
+import { TPipe } from '../shared/i18n';
 
 /**
  * Loads a freshly entered Game's moves from PGN instead of playing them on the board: paste the
@@ -9,15 +10,16 @@ import { GameStore } from './game-store';
  */
 @Component({
   selector: 'app-load-pgn',
+  imports: [TPipe],
   template: `
     <div class="load-pgn" data-testid="load-pgn">
-      <p class="hint">Or load the moves from PGN:</p>
-      <textarea data-testid="load-pgn-text" rows="5" spellcheck="false" aria-label="PGN of this Game"
+      <p class="hint">{{ 'Or load the moves from PGN:' | t }}</p>
+      <textarea data-testid="load-pgn-text" rows="5" spellcheck="false" [attr.aria-label]="'PGN of this Game' | t"
                 placeholder="1. e4 e5 2. Nf3 …" [value]="pgn()" (input)="pgn.set($any($event.target).value)"></textarea>
       <div class="form-actions">
         <button type="button" class="primary" data-testid="load-pgn-button" [disabled]="busy() || !pgn().trim()"
-                (click)="load(pgn())">Load moves</button>
-        <label class="button quiet" for="load-pgn-file">Choose PGN file…</label>
+                (click)="load(pgn())">{{ 'Load moves' | t }}</button>
+        <label class="button quiet" for="load-pgn-file">{{ 'Choose PGN file…' | t }}</label>
         <input id="load-pgn-file" data-testid="load-pgn-file" type="file" accept=".pgn,text/plain" class="sr-only"
                (change)="loadFile($any($event.target))" />
         @if (error()) { <span class="field-error" role="alert" data-testid="load-pgn-error">{{ error() }}</span> }

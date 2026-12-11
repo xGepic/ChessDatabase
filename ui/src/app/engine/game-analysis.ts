@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, signal } from '@angular/core';
 import { AnalysisFinished, AnalysisQueue, AssessedMove, AssessedPosition, Classification, EngineAssessment, Game, OwnerColour, problemMessage } from '../api/api';
+import { t } from '../shared/i18n';
 
 /** Whose inaccuracies, mistakes and blunders are listed and marked: the Owner's own, or the Opponent's. */
 export type MistakeSide = 'mine' | 'opponent';
@@ -147,7 +148,7 @@ export class GameAnalysis {
     const game = this.game();
     if (!game) return;
     this.port.copyAssessedMove(game.id, ply).subscribe({
-      next: ({ copied }) => this.copyMessage.set(copied ? 'Copied into the Game.' : 'Already in the Game.'),
+      next: ({ copied }) => this.copyMessage.set(t(copied ? 'Copied into the Game.' : 'Already in the Game.')),
       error: (e) => this.copyMessage.set(problemMessage(e)),
     });
   }

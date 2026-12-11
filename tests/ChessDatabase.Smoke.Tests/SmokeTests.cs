@@ -317,6 +317,23 @@ public class SmokeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Switch_the_app_to_german_and_back_in_settings()
+    {
+        await Page.GotoAsync($"{_app.BaseUrl}/settings");
+
+        await Page.GetByTestId("language").SelectOptionAsync("de");
+
+        // Switching reloads the page; the choice is remembered in this browser.
+        await Expect(Page.GetByTestId("tab-games")).ToHaveTextAsync("Partien");
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByTestId("new-game")).ToHaveTextAsync("Neue Partie");
+
+        await Page.GotoAsync($"{_app.BaseUrl}/settings");
+        await Page.GetByTestId("language").SelectOptionAsync("en");
+        await Expect(Page.GetByTestId("tab-games")).ToHaveTextAsync("Games");
+    }
+
+    [Fact]
     public async Task Play_a_position_out_against_the_engine_take_back_and_keep_the_moves()
     {
         var gameId = await _app.CreateGameAsync("e4", "e5");
