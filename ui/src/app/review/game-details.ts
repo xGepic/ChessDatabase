@@ -1,6 +1,7 @@
 import { Component, OnDestroy, computed, effect, inject, input, output, signal } from '@angular/core';
 import { map } from 'rxjs';
-import { Api, Game, GameDetails, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, outcomeOf, problemMessage, resultFor } from '../api/api';
+import { Api, Game, GameDetails, PLAYER_TITLES, OwnerColour, OpponentChoice, problemMessage } from '../api/api';
+import { OUTCOMES, Outcome, outcomeOf, resultFor } from '../shared/owner-side';
 import { PlayerPicker } from '../shared/player-picker';
 import { Icon } from '../shared/icon';
 import { SuggestInput } from '../shared/suggest-input';

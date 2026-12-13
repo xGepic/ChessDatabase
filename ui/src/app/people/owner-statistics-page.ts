@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, GameSummary, Score, OwnerOpeningScore, OwnerStatistics, OwnerColour, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Api, Score, OwnerOpeningScore, OwnerStatistics, OwnerColour, problemMessage, resultLabel } from '../api/api';
+import { outcomeLabel } from '../shared/owner-side';
 import { Icon } from '../shared/icon';
 import { dateLabel } from '../shared/dates';
 import { ScoreBar } from './score-bar';
@@ -163,7 +164,7 @@ import { TPipe, t } from '../shared/i18n';
                   <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td><app-player-title [title]="g.opponentTitle" />{{ g.opponent.name }}</td>
                   <td class="num mono">{{ g.opponentElo ?? '' }}</td>
-                  <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeText(g) }}</span></td>
+                  <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeLabel(g) }}</span></td>
                   <td>{{ g.event?.name ?? '' }}</td>
                 </tr>
               }
@@ -209,10 +210,11 @@ export class OwnerStatisticsPage {
   protected readonly dateLabel = dateLabel;
   protected readonly resultLabel = resultLabel;
   protected readonly pointsLabel = pointsLabel;
+  protected readonly outcomeLabel = outcomeLabel;
 
-  /** The share of Games won, in percent (draws are not wins); a dash without Games. */
+  /** The share of Games won, a dash without Games. */
   protected winRate(score: Score): string {
-    return score.games ? `${Math.round((score.wins / score.games) * 100)}%` : '–';
+    return score.games ? `${Math.round(score.winPercent)}%` : '–';
   }
 
   protected readonly colours: { value: OwnerColour; label: string }[] = [
@@ -235,12 +237,6 @@ export class OwnerStatisticsPage {
   protected openOpening(o: OwnerOpeningScore) {
     this.opening.set(o);
     this.openingDialog().nativeElement.showModal();
-  }
-
-  /** "won", "drawn" or "lost", from the Owner's side. */
-  protected outcomeText(g: GameSummary): string {
-    const outcome = outcomeOf(g.result, g.ownerColour);
-    return outcome ? t(outcome === 'draw' ? 'drawn' : outcome) : '';
   }
 
   protected openGame(id: number) {

@@ -32,7 +32,7 @@ public static class Highlights
     public static HighlightsDto Of(IReadOnlyList<(GameRecord Game, GameSummaryDto Row)> games, IReadOnlyDictionary<int, int> plies)
     {
         // Newest first, so that on a tie the first one found is the newest.
-        var newest = games.OrderByDescending(g => g.Game.Date ?? "", StringComparer.Ordinal).ThenByDescending(g => g.Game.CreatedAt).ToList();
+        var newest = Figures.NewestFirst(games, g => g.Game).ToList();
         var rated = newest.Where(g => g.Game.OpponentElo() is not null).ToList();
 
         GameSummaryDto? Extreme(OwnerResult result, bool highest)
@@ -61,7 +61,7 @@ public static class Highlights
         .Where(g => g.Game.EventId is not null)
         .GroupBy(g => g.Game.EventId!.Value)
         .Where(group => group.Count(g => g.Game.OpponentElo() is not null) >= MinRatedGamesForTournament)
-        .Select(group => TournamentEndpoints.Row(group.Key, group.First().Row.Event!.Name, [.. group.Select(g => g.Game)]))
+        .Select(group => Figures.Tournament(group.Key, group.First().Row.Event!.Name, [.. group.Select(g => g.Game)]))
         .OrderByDescending(t => t.Performance)
         .ThenByDescending(t => t.To ?? "", StringComparer.Ordinal)
         .FirstOrDefault();

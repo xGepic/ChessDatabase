@@ -371,7 +371,10 @@ export interface Score {
   wins: number;
   draws: number;
   losses: number;
+  /** Points (a draw counts half) per Game, in percent. */
   percent: number;
+  /** Games won per Game, in percent (a draw is not a win). */
+  winPercent: number;
 }
 
 export interface PlayerDetails {
@@ -461,26 +464,6 @@ export interface Highlights {
   longestGame: GameLength | null;
   /** The tournament with the highest performance rating, among those with at least 3 Games against rated Opponents. */
   bestTournament: TournamentRow | null;
-}
-
-/** A result as the Owner sees it. Stored Games keep the board result (1-0, 0-1, ½-½). */
-export type Outcome = 'won' | 'lost' | 'draw';
-
-export const OUTCOMES: { value: Outcome; label: string }[] = [
-  { value: 'won', label: t('I won') },
-  { value: 'lost', label: t('I lost') },
-  { value: 'draw', label: t('Remis') },
-];
-
-export function resultFor(outcome: Outcome, ownerColour: OwnerColour): GameResult {
-  if (outcome === 'draw') return '1/2-1/2';
-  return (outcome === 'won') === (ownerColour === 'white') ? '1-0' : '0-1';
-}
-
-export function outcomeOf(result: GameResult | null, ownerColour: OwnerColour | null): Outcome | null {
-  if (!result || !ownerColour) return null;
-  if (result === '1/2-1/2') return 'draw';
-  return (result === '1-0') === (ownerColour === 'white') ? 'won' : 'lost';
 }
 
 export function resultLabel(result: GameResult): string {

@@ -32,7 +32,7 @@ public static class TournamentEndpoints
             // By id: read without tracking, each Game carries its own copy of the Event.
             return games
                 .GroupBy(g => g.EventId!.Value)
-                .Select(group => Row(group.Key, group.First().Event!.Name, [.. group]))
+                .Select(group => Figures.Tournament(group.Key, group.First().Event!.Name, [.. group]))
                 .OrderByDescending(r => r.To ?? "", StringComparer.Ordinal)
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
@@ -44,7 +44,7 @@ public static class TournamentEndpoints
             if (tournament is null) return Results.NotFound();
             var games = await db.Games.WithDetails().Where(g => g.EventId == id).ToListAsync();
             var summaries = await GameSummaries.LoadAsync(db, games.Select(g => g.Id));
-            var row = Row(tournament.Id, tournament.Name, games);
+            var row = Figures.Tournament(tournament.Id, tournament.Name, games);
             return Results.Ok(new TournamentDto(
                 row.Id, row.Name, row.From, row.To, row.Score, row.AverageOpponentElo, row.Performance,
                 [.. InRoundOrder(games).Select(summaries.Of)]));
@@ -65,20 +65,6 @@ public static class TournamentEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(new { Updated = games.Count, Event = tournament is null ? null : new EventDto(tournament.Id, tournament.Name) });
         });
-    }
-
-    /// <summary>A tournament's row: its dates and the Owner's figures in its Games.</summary>
-    public static TournamentRowDto Row(int id, string name, IReadOnlyList<GameRecord> games)
-    {
-        var dates = games.Select(g => g.Date).OfType<string>().ToList();
-        var opponentElos = games.Select(g => g.OpponentElo()).OfType<int>().ToList();
-        return new TournamentRowDto(
-            id, name,
-            dates.Count > 0 ? dates.Min(StringComparer.Ordinal) : null,
-            dates.Count > 0 ? dates.Max(StringComparer.Ordinal) : null,
-            ScoreDto.Of(games),
-            opponentElos.Count > 0 ? Math.Round(opponentElos.Average(), 1) : null,
-            Performance.Of(games));
     }
 
     /// <summary>Rounds that read as numbers ("3", "3.1") in number order, other rounds after them, then by date and entry.</summary>

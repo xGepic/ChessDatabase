@@ -2,7 +2,8 @@ import { Component, ElementRef, effect, inject, signal, viewChild } from '@angul
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, map, startWith, switchMap } from 'rxjs';
-import { Api, GameSummary, PlayerRow, outcomeOf, resultLabel } from '../api/api';
+import { Api, GameSummary, PlayerRow, resultLabel } from '../api/api';
+import { outcomeLabel, outcomeOf } from '../shared/owner-side';
 import { dateLabel } from '../shared/dates';
 import { Icon } from '../shared/icon';
 import { PlayerTitle } from '../shared/player-title';
@@ -67,7 +68,7 @@ import { TPipe, t } from '../shared/i18n';
                   <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ (g.ownerColour === 'white' ? 'White' : 'Black') | t }}</td>
                   <td class="num mono">{{ g.opponentElo ?? '' }}</td>
-                  <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeText(g) }}</span></td>
+                  <td><span class="mono">{{ resultLabel(g.result) }}</span>{{ ' ' }}<span class="hint">{{ outcomeLabel(g) }}</span></td>
                   <td>{{ g.event?.name ?? '' }}</td>
                   <td class="mono" [title]="g.openingName ?? ''">{{ g.eco ?? '' }}</td>
                 </tr>
@@ -82,6 +83,7 @@ import { TPipe, t } from '../shared/i18n';
 export class PlayersPage {
   protected readonly dateLabel = dateLabel;
   protected readonly resultLabel = resultLabel;
+  protected readonly outcomeLabel = outcomeLabel;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly search = new Subject<string>();
@@ -135,12 +137,6 @@ export class PlayersPage {
   protected wonDrawnLost(games: GameSummary[]): string {
     const count = (o: string) => games.filter((g) => outcomeOf(g.result, g.ownerColour) === o).length;
     return t('{0} won · {1} drawn · {2} lost', count('won'), count('draw'), count('lost'));
-  }
-
-  /** "won", "drawn" or "lost", from the Owner's side. */
-  protected outcomeText(g: GameSummary): string {
-    const outcome = outcomeOf(g.result, g.ownerColour);
-    return outcome ? t(outcome === 'draw' ? 'drawn' : outcome) : '';
   }
 
   protected openGame(id: number) {

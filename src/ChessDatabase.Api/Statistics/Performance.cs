@@ -23,8 +23,8 @@ public static class Performance
         var rated = games.Where(g => g.OpponentElo() is not null).ToList();
         if (rated.Count == 0) return null;
         var average = Math.Round(rated.Average(g => g.OpponentElo()!.Value), MidpointRounding.AwayFromZero);
-        var points = rated.Sum(g => g.ResultForOwner() switch { OwnerResult.Win => 1.0, OwnerResult.Draw => 0.5, _ => 0.0 });
-        var percent = (int)Math.Round(100 * points / rated.Count, MidpointRounding.AwayFromZero);
+        // Rounded once, from the points: FIDE's table is by whole percent.
+        var percent = (int)Math.Round(100 * ScoreDto.Of(rated).Points / rated.Count, MidpointRounding.AwayFromZero);
         var difference = percent >= 50 ? Difference[percent - 50] : -Difference[50 - percent];
         return (int)average + difference;
     }

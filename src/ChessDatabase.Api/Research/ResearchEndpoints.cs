@@ -70,11 +70,9 @@ public static class ResearchEndpoints
     private static TreeMoveDto? ToTreeMove(Position position, string uci, List<Hit> games)
     {
         if (!Move.TryParseUci(uci, out var move) || !position.IsLegal(move)) return null;
-        var results = games.Select(g => g.Result.ForOwner(g.OwnerColour)).ToList();
-        int wins = results.Count(r => r == OwnerResult.Win), draws = results.Count(r => r == OwnerResult.Draw);
-        var score = Math.Round((wins + draws / 2.0) / games.Count * 100, 1);
-        return new TreeMoveDto(uci, position.ToSan(move), position.Play(move).ToFen(), games.Count, wins, draws,
-            games.Count - wins - draws, score);
+        var score = Statistics.ScoreDto.Of(games.Select(g => g.Result.ForOwner(g.OwnerColour)));
+        return new TreeMoveDto(uci, position.ToSan(move), position.Play(move).ToFen(), score.Games, score.Wins, score.Draws,
+            score.Losses, score.Percent);
     }
 
     /// <summary>

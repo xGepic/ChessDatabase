@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, OUTCOMES, PLAYER_TITLES, Outcome, OwnerColour, OpponentChoice, problemMessage, resultFor } from '../api/api';
+import { Api, PLAYER_TITLES, OwnerColour, OpponentChoice, problemMessage } from '../api/api';
+import { OUTCOMES, Outcome, resultFor } from '../shared/owner-side';
 import { PlayerPicker } from '../shared/player-picker';
 import { dateFromLabel, dateLabel } from '../shared/dates';
 import { SuggestInput } from '../shared/suggest-input';

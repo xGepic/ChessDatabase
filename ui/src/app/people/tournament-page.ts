@@ -3,7 +3,8 @@ import { Component, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { Api, GameSummary, OwnerColour, Tournament, outcomeOf, problemMessage, resultLabel } from '../api/api';
+import { Api, Tournament, problemMessage, resultLabel } from '../api/api';
+import { outcomeOf } from '../shared/owner-side';
 import { ScoreBar } from './score-bar';
 import { dateSpan, pointsLabel } from './tournament-labels';
 import { dateLabel } from '../shared/dates';
@@ -39,7 +40,7 @@ import { TPipe } from '../shared/i18n';
                   <td class="mono">{{ g.round ?? '' }}</td>
                   <td class="mono">{{ dateLabel(g.date) }}</td>
                   <td><app-player-title [title]="g.opponentTitle" /><a routerLink="/players" [queryParams]="{ player: g.opponent.id }" (click)="$event.stopPropagation()" [title]="'Show all Games against them' | t">{{ g.opponent.name }}</a></td>
-                  <td class="num" [class.unrated]="!opponentElo(g)">{{ opponentElo(g) ?? ('unrated' | t) }}</td>
+                  <td class="num" [class.unrated]="!g.opponentElo">{{ g.opponentElo ?? ('unrated' | t) }}</td>
                   <td><span class="colour-dot" [class.black]="g.ownerColour === 'black'"></span>{{ (g.ownerColour === 'white' ? 'White' : 'Black') | t }}</td>
                   <td class="mono"><span class="outcome" [attr.data-outcome]="outcome(g.result, g.ownerColour)">{{ resultLabel(g.result) }}</span></td>
                   <td class="mono" [title]="g.openingName ?? ''">{{ g.eco ?? '' }}</td>
@@ -79,9 +80,6 @@ export class TournamentPage {
   protected readonly resultLabel = resultLabel;
   protected readonly outcome = outcomeOf;
 
-  protected opponentElo(g: GameSummary): number | null {
-    return g.ownerColour === ('white' as OwnerColour) ? g.blackElo : g.whiteElo;
-  }
 
   protected openGame(id: number) {
     this.router.navigate(['/games', id]);
