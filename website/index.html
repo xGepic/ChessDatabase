@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Database: meine Turnierpartien, von Stockfish geprüft</title>
+<meta name="description" content="Chess Database ist eine persönliche Schachdatenbank: Sie hält die eigenen Turnierpartien, lässt Stockfish jeden Zug prüfen und zeigt die Bilanz pro Eröffnung. Chess Database is a personal chess database: it keeps one player's tournament games, has Stockfish check every move and shows the score per opening.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="scene.js">
+<script>try{document.documentElement.lang=localStorage.lang||(navigator.language.startsWith("de")?"de":"en")}catch(e){}</script>
+<script src="boot.js"></script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="26" height="26">Chess Database</a>
+  <nav>
+    <a href="#top"><span lang="de">Eine Partie</span><span lang="en">One game</span></a>
+    <a href="#mehr"><span lang="de">Mehr</span><span lang="en">More</span></a>
+    <a href="#bilanz"><span lang="de">Bilanz</span><span lang="en">Score</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de">DE</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+  <a class="btn quiet" data-link="demo" href="https://stefansimanek.at/demos/schach">Demo</a>
+</header>
+
+<main id="top">
+<section class="pin" data-pin>
+  <div class="stage">
+    <div class="copy">
+      <h1><span lang="de">Sieben Züge, ein Patzer.</span><span lang="en">Seven moves, one blunder.</span></h1>
+      <p class="lede">
+        <span lang="de">Chess Database ist meine eigene Schachdatenbank. Sie hält meine Turnierpartien, lässt Stockfish jeden Zug prüfen und zeigt, wo eine Partie gekippt ist. <i class="live">Scroll weiter und sieh zu.</i></span>
+        <span lang="en">Chess Database is my own chess database. It keeps my tournament games, has Stockfish check every move and shows where a game tipped. <i class="live">Scroll on and watch.</i></span>
+      </p>
+      <ol class="steps" data-steps>
+        <li>
+          <b class="n">1</b>
+          <div>
+            <h2><span lang="de">Eingeben</span><span lang="en">Enter</span></h2>
+            <p><span lang="de">Die Partie kommt Zug für Zug aufs Brett oder als PGN-Datei herein. Diese hier dauerte sieben Züge.</span><span lang="en">The game goes onto the board move by move, or comes in as a PGN file. This one lasted seven moves.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">2</b>
+          <div>
+            <h2><span lang="de">Auswerten</span><span lang="en">Analyse</span></h2>
+            <p><span lang="de">Stockfish geht jede Stellung durch, zwei Sekunden pro Zug. Die Kurve zeigt, wie die Partie stand.</span><span lang="en">Stockfish goes through every position, two seconds per move. The curve shows how the game stood.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">3</b>
+          <div>
+            <h2><span lang="de">Den Fehler finden</span><span lang="en">Find the mistake</span></h2>
+            <p><span lang="de">Der vierte Zug von Schwarz erlaubt das Läuferopfer auf f7. Die App markiert ihn als Patzer und zeigt den besseren Zug.</span><span lang="en">Black’s fourth move allows the bishop sacrifice on f7. The app marks it as a blunder and shows the better move.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">4</b>
+          <div>
+            <h2><span lang="de">Eröffnungen vergleichen</span><span lang="en">Compare openings</span></h2>
+            <p><span lang="de">Die Partie zählt in meiner Bilanz mit Weiß gegen die Moderne Verteidigung. Dort sehe ich, welche Eröffnung mir Punkte bringt.</span><span lang="en">The game counts in my score as White against the Modern Defense. There I see which opening earns me points.</span></p>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <figure class="show">
+      <div class="app" data-app>
+        <!-- Four views of the app, in its own look (ui/src/styles.css) and with its own labels (ui/src/app/shared/de.ts). The board is drawn by script: flat here, in 3D over it. -->
+        <div class="cap">
+          <b class="n">1</b>
+          <div>
+            <h2><span lang="de">Eingeben</span><span lang="en">Enter</span></h2>
+            <p><span lang="de">Die Partie kommt Zug für Zug aufs Brett oder als PGN-Datei herein. Diese hier dauerte sieben Züge.</span><span lang="en">The game goes onto the board move by move, or comes in as a PGN file. This one lasted seven moves.</span></p>
+          </div>
+        </div>
+        <div class="view on" data-view="enter">
+          <div class="boardwrap"><span class="evalbar off" data-bar></span><span class="board" data-board><canvas class="flat" data-flat="enter" width="992" height="992"></canvas></span></div>
+          <div class="side">
+            <div class="card head">
+              <p class="pl"><i class="dot w"></i><b>Stefan</b><span>1470</span></p>
+              <p class="pl"><i class="dot b"></i><b><span lang="de">Gegner</span><span lang="en">Opponent</span></b><span class="un"><span lang="de">ohne Elo</span><span lang="en">unrated</span></span></p>
+              <p class="meta">Open B 2025 · <span lang="de">Runde</span><span lang="en">Round</span> 3<br><b>B06</b> Modern Defense</p>
+            </div>
+            <div class="card">
+              <ol class="moves" data-moves>
+                <li><span class="no">1.</span><b data-ply="1">e4</b><b data-ply="2">g6</b></li>
+                <li><span class="no">2.</span><b data-ply="3">d4</b><b data-ply="4">Bg7</b></li>
+                <li><span class="no">3.</span><b data-ply="5">Nf3</b><b data-ply="6">d6</b></li>
+                <li><span class="no">4.</span><b data-ply="7">Bc4</b><b data-ply="8">Nd7</b></li>
+                <li><span class="no">5.</span><b data-ply="9">Bxf7+</b><b data-ply="10">Kxf7</b></li>
+                <li><span class="no">6.</span><b data-ply="11">Ng5+</b><b data-ply="12">Ke8</b></li>
+                <li><span class="no">7.</span><b data-ply="13">Ne6</b><b class="res" data-ply="14">1-0</b></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">2</b>
+          <div>
+            <h2><span lang="de">Auswerten</span><span lang="en">Analyse</span></h2>
+            <p><span lang="de">Stockfish geht jede Stellung durch, zwei Sekunden pro Zug. Die Kurve zeigt, wie die Partie stand.</span><span lang="en">Stockfish goes through every position, two seconds per move. The curve shows how the game stood.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="analyse">
+          <div class="boardwrap"><span class="evalbar" data-bar></span><span class="board" data-board><canvas class="flat" data-flat="analyse" width="992" height="992"></canvas></span></div>
+          <div class="side">
+            <div class="card">
+              <h3><span lang="de">Partieanalyse</span><span lang="en">Game Analysis</span></h3>
+              <div class="pair">
+                <span></span><span class="who"><i class="dot w"></i>Stefan</span><span class="who"><i class="dot b"></i><span lang="de">Gegner</span><span lang="en">Opponent</span></span>
+                <span><span lang="de">Genauigkeit</span><span lang="en">Accuracy</span></span><b class="acc w" data-acc="0">99.7<small>%</small></b><b class="acc b" data-acc="1">47.5<small>%</small></b>
+                <span><span lang="de">Gespielt wie</span><span lang="en">Played like</span></span><b class="like" data-acc="2">1600</b><b class="like" data-acc="3">1230</b>
+                <span><span lang="de">Großartig</span><span lang="en">Great</span><i class="badge great">!</i></span><b data-count="great w">0</b><b data-count="great b">0</b>
+                <span><span lang="de">Patzer</span><span lang="en">Blunder</span><i class="badge blunder">??</i></span><b data-count="blunder w">0</b><b class="bad" data-count="blunder b">0</b>
+              </div>
+              <canvas class="graph" data-graph width="640" height="180"></canvas>
+              <p class="engine">Stockfish 19 · 2 s <span lang="de">pro Stellung</span><span lang="en">per position</span> · 16 Threads</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">3</b>
+          <div>
+            <h2><span lang="de">Den Fehler finden</span><span lang="en">Find the mistake</span></h2>
+            <p><span lang="de">Der vierte Zug von Schwarz erlaubt das Läuferopfer auf f7. Die App markiert ihn als Patzer und zeigt den besseren Zug.</span><span lang="en">Black’s fourth move allows the bishop sacrifice on f7. The app marks it as a blunder and shows the better move.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="mistake">
+          <div class="boardwrap"><span class="evalbar" data-bar></span><span class="board" data-board><canvas class="flat" data-flat="mistake" width="992" height="992"></canvas></span></div>
+          <div class="side">
+            <div class="card">
+              <ol class="moves" data-moves>
+                <li><span class="no">1.</span><b data-ply="1">e4</b><b data-ply="2">g6</b></li>
+                <li><span class="no">2.</span><b data-ply="3">d4</b><b data-ply="4">Bg7</b></li>
+                <li><span class="no">3.</span><b data-ply="5">Nf3</b><b data-ply="6">d6</b></li>
+                <li><span class="no">4.</span><b data-ply="7">Bc4</b><b data-ply="8">Nd7</b></li>
+                <li><span class="no">5.</span><b data-ply="9">Bxf7+</b><b data-ply="10">Kxf7</b></li>
+                <li><span class="no">6.</span><b data-ply="11">Ng5+</b><b data-ply="12">Ke8</b></li>
+                <li><span class="no">7.</span><b data-ply="13">Ne6</b><b class="res" data-ply="14">1-0</b></li>
+              </ol>
+            </div>
+            <div class="card notes">
+              <div class="note on" data-note="8">
+                <p class="what"><i class="badge blunder">??</i><b>4…Nd7</b><span lang="de">Patzer</span><span lang="en">Blunder</span></p>
+                <p><span lang="de">Erlaubt 5.Bxf7+ und verliert einen Bauern. Besser war <b>Nf6</b>.</span><span lang="en">Allows 5.Bxf7+, losing a pawn. Better was <b>Nf6</b>.</span></p>
+                <p class="swing"><span lang="de">Bewertung</span><span lang="en">Evaluation</span> <b>+0.5</b> → <b>+6.4</b></p>
+              </div>
+              <div class="note" data-note="9">
+                <p class="what"><i class="badge great">!</i><b>5.Bxf7+</b><span lang="de">großartiger Zug</span><span lang="en">great move</span></p>
+                <p><span lang="de">Das Läuferopfer holt den König aus seiner Ecke.</span><span lang="en">The bishop sacrifice draws the king out of his corner.</span></p>
+              </div>
+              <div class="note" data-note="11">
+                <p class="what"><i class="badge great">!</i><b>6.Ng5+</b><span lang="de">großartiger Zug</span><span lang="en">great move</span></p>
+                <p><span lang="de">Das Schach treibt den König zurück und macht e6 frei für den Springer.</span><span lang="en">The check drives the king back and clears e6 for the knight.</span></p>
+              </div>
+              <div class="note" data-note="13">
+                <p class="what"><i class="badge great">!</i><b>7.Ne6</b><span lang="de">großartiger Zug</span><span lang="en">great move</span></p>
+                <p><span lang="de">Der Springer greift die Dame an, und sie hat kein Feld mehr. Schwarz gibt auf.</span><span lang="en">The knight attacks the queen, and she has no square left. Black resigns.</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">4</b>
+          <div>
+            <h2><span lang="de">Eröffnungen vergleichen</span><span lang="en">Compare openings</span></h2>
+            <p><span lang="de">Die Partie zählt in meiner Bilanz mit Weiß gegen die Moderne Verteidigung. Dort sehe ich, welche Eröffnung mir Punkte bringt.</span><span lang="en">The game counts in my score as White against the Modern Defense. There I see which opening earns me points.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="openings">
+          <div class="boardwrap"><span class="evalbar" data-bar></span><span class="board" data-board><canvas class="flat" data-flat="openings" width="992" height="992"></canvas></span></div>
+          <div class="side">
+            <div class="card">
+              <h3><span lang="de">Meine Eröffnungen</span><span lang="en">My openings</span></h3>
+              <p class="seg"><b><i class="dot w"></i><span lang="de">Mit Weiß</span><span lang="en">As White</span> 22</b><span><i class="dot b"></i><span lang="de">Mit Schwarz</span><span lang="en">As Black</span> 22</span></p>
+              <ol class="ops">
+                <li class="th"><span>ECO</span><span><span lang="de">Eröffnung</span><span lang="en">Opening</span></span><span><span lang="de">Partien</span><span lang="en">Games</span></span><span><span lang="de">Meine Bilanz</span><span lang="en">My score</span></span></li>
+                <li><span>B12</span><span>Caro-Kann Defense: Advance Variation</span><span>4</span><span class="bar"><i class="w" data-n="1"></i><i class="l" data-n="3"></i></span><span>25%</span></li>
+                <li><span>B21</span><span>Sicilian Defense: Smith-Morra Gambit Accepted</span><span>4</span><span class="bar"><i class="d" data-n="2"></i><i class="l" data-n="2"></i></span><span>25%</span></li>
+                <li><span>B01</span><span>Scandinavian Defense: Main Line</span><span>2</span><span class="bar"><i class="w" data-n="1"></i><i class="l" data-n="1"></i></span><span>50%</span></li>
+                <li class="me"><span>B06</span><span>Modern Defense</span><span>2</span><span class="bar"><i class="w" data-n="1"></i><i class="l" data-n="1"></i></span><span>50%</span></li>
+                <li><span>C31</span><span>King’s Gambit Declined: Falkbeer Countergambit</span><span>2</span><span class="bar"><i class="w" data-n="1"></i><i class="l" data-n="1"></i></span><span>50%</span></li>
+                <li><span>B03</span><span>Alekhine Defense: Four Pawns Attack</span><span>1</span><span class="bar"><i class="l" data-n="1"></i></span><span>0%</span></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="file" data-file aria-live="off"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="mehr" class="sec more">
+  <div class="intro">
+    <h2><span lang="de">Alles dreht sich um die eigenen Partien.</span><span lang="en">Everything is about my own games.</span></h2>
+    <p>
+      <span lang="de">In der Datenbank liegt keine einzige fremde Partie. Darum beantwortet jede Ansicht eine Frage über mein eigenes Schach.</span>
+      <span lang="en">The database holds not a single game by someone else. So every view answers a question about my own chess.</span>
+    </p>
+  </div>
+  <dl class="views">
+    <div><dt><span lang="de">Turniere</span><span lang="en">Tournaments</span></dt><dd><span lang="de">Jedes Turnier mit Punkten, Gegnerschnitt und Performance.</span><span lang="en">Each tournament with its points, the opponents’ average and the performance.</span></dd></div>
+    <div><dt><span lang="de">Spieler</span><span lang="en">Players</span></dt><dd><span lang="de">Vor einer Partie: alle Partien gegen diesen Gegner und meine Bilanz gegen ihn.</span><span lang="en">Before a game: every game against this opponent and my score against them.</span></dd></div>
+    <div><dt><span lang="de">Eröffnungsbaum</span><span lang="en">Opening Tree</span></dt><dd><span lang="de">Welche Züge ich in einer Stellung schon gespielt habe und was dabei herauskam.</span><span lang="en">Which moves I have already played in a position, and how they turned out.</span></dd></div>
+    <div><dt><span lang="de">Analysebrett</span><span lang="en">Analysis Board</span></dt><dd><span lang="de">Eine Stellung aufbauen und mit der Engine ausprobieren.</span><span lang="en">Set up a position and try it out with the engine.</span></dd></div>
+    <div><dt>PGN</dt><dd><span lang="de">Partien kommen als PGN herein und gehen als PGN hinaus. Deutsche Figurenbuchstaben werden beim Import umgewandelt.</span><span lang="en">Games come in as PGN and go out as PGN. German piece letters are converted on import.</span></dd></div>
+    <div><dt><span lang="de">Eigene Anmerkungen</span><span lang="en">My own notes</span></dt><dd><span lang="de">Was die Engine sagt, steht daneben und überschreibt nie, was ich selbst notiert habe.</span><span lang="en">What the engine says stands beside them and never overwrites what I wrote myself.</span></dd></div>
+  </dl>
+</section>
+
+<section id="bilanz" class="sec score">
+  <div class="intro">
+    <h2><span lang="de">Die Bilanz, ungeschönt.</span><span lang="en">The score, unvarnished.</span></h2>
+    <p>
+      <span lang="de">44 Turnierpartien seit 2022, 42 davon hat Stockfish geprüft. Mit Schwarz hole ich mehr Punkte als mit Weiß.</span>
+      <span lang="en">44 tournament games since 2022, 42 of them checked by Stockfish. I score better with Black than with White.</span>
+    </p>
+  </div>
+  <div class="card stat" role="img" aria-label="Chess Database, Meine Statistik / My statistics">
+    <h3><span lang="de">Bilanz</span><span lang="en">Score</span><small>44 <span lang="de">Partien</span><span lang="en">Games</span></small></h3>
+    <p><span><span lang="de">Gewinnquote gesamt</span><span lang="en">Win rate overall</span></span><b>32%</b><small>14/7/23</small></p>
+    <p><span><span lang="de">Gewinnquote mit Weiß</span><span lang="en">Win rate with White</span></span><b>23%</b><small>5/4/13</small></p>
+    <p><span><span lang="de">Gewinnquote mit Schwarz</span><span lang="en">Win rate with Black</span></span><b>41%</b><small>9/3/10</small></p>
+    <p class="gap"><span><span lang="de">Durchschnittliche Genauigkeit gesamt</span><span lang="en">Average Accuracy overall</span></span><b>82.5%</b><small>42 <span lang="de">analysiert</span><span lang="en">analysed</span></small></p>
+    <p><span><span lang="de">Durchschnittliche Genauigkeit mit Weiß</span><span lang="en">Average Accuracy with White</span></span><b>80.5%</b><small>21 <span lang="de">analysiert</span><span lang="en">analysed</span></small></p>
+    <p><span><span lang="de">Durchschnittliche Genauigkeit mit Schwarz</span><span lang="en">Average Accuracy with Black</span></span><b>84.6%</b><small>21 <span lang="de">analysiert</span><span lang="en">analysed</span></small></p>
+  </div>
+</section>
+
+<section class="sec close">
+  <span class="board end" data-end><canvas class="flat" data-flat="end" width="992" height="992"></canvas></span>
+  <div>
+    <h2><span lang="de">Blätter durch meine Partien.</span><span lang="en">Leaf through my games.</span></h2>
+    <p>
+      <span lang="de">Die App läuft bei mir zu Hause auf dem PC. Im Browser liegt eine Demo mit meinen Turnierpartien, in der Stockfish nicht live rechnet.</span>
+      <span lang="en">The app runs on my PC at home. In the browser there is a demo with my tournament games, in which Stockfish does not run live.</span>
+    </p>
+    <div class="cta">
+      <a class="btn primary" data-link="demo" href="https://stefansimanek.at/demos/schach"><span lang="de">Demo öffnen</span><span lang="en">Open the demo</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="26" height="26">Chess Database</a>
+  <p>
+    <span lang="de">Partie und Zahlen stammen aus meiner eigenen Sammlung. Gegner und Turniere sind anonymisiert. Figuren: Maestro von sadsnake1, CC BY-NC-SA 4.0.</span>
+    <span lang="en">The game and the figures come from my own collection. Opponents and tournaments are anonymised. Pieces: Maestro by sadsnake1, CC BY-NC-SA 4.0.</span>
+  </p>
+  <nav>
+    <a data-legal href="https://stefansimanek.at/de/impressum"><span lang="de">Impressum</span><span lang="en">Legal notice</span></a>
+    <a data-legal href="https://stefansimanek.at/de/datenschutz"><span lang="de">Datenschutz</span><span lang="en">Privacy</span></a>
+  </nav>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "chess-database-website",
+  "private": true,
+  "scripts": {
+    "start": "node serve.mjs"
+  }
+}

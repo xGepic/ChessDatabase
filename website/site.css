@@ -1,0 +1,1120 @@
+/* Chess Database website. The page wears the app's look (ui/src/styles.css): a warm brown room, cream chalk, dark green. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/manrope-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --shell: #1d1815;
+  --ground: #2a231e;
+  --sunken: #302823;
+  --panel: #3a3029;
+  --raised: #4e4238;
+  --edge: rgba(239, 230, 216, .09);
+  --rule: rgba(239, 230, 216, .1);
+  --rule-strong: rgba(239, 230, 216, .2);
+  --chalk: #efe6d8;
+  --chalk-2: #cdc1b1;
+  --chalk-3: #b0a292;
+  --green: #173b2c;
+  --primary: #1f4d3a;
+  --select-edge: rgba(111, 181, 146, .45);
+  --accent: #6fb592;
+  --engine: #8cc7a8;
+  --great: #8fc29a;
+  --blunder: #e85a3f;
+  --blunder-ink: #f27c62;
+  --drawn: #8a7a69;
+  --top: 0px;          /* what a host page pins above the site */
+  --nav: 56px;
+  --pad: clamp(20px, 4.4vw, 64px);
+  --font: "Manrope", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--top) + var(--nav));
+  scrollbar-color: var(--raised) var(--shell);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html[lang="de"] :is(span, small)[lang="en"],
+html[lang="en"] :is(span, small)[lang="de"] {
+  display: none;
+}
+
+body {
+  font: 500 1.0625rem/1.55 var(--font);
+  color: var(--chalk);
+  background: var(--ground);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--shell);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+i {
+  font-style: normal;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -.022em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 3.6vw, 3.75rem);
+  line-height: 1.04;
+}
+
+h2 {
+  font-size: clamp(2rem, 3.2vw, 2.875rem);
+  line-height: 1.08;
+}
+
+#gl {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gl #gl {
+  display: block;
+}
+
+/* ---------- nav ---------- */
+.nav {
+  position: sticky;
+  top: var(--top);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 32px);
+  height: var(--nav);
+  padding: 0 max(var(--pad), calc(50% - 780px));
+  background: #201a16;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.nav nav {
+  display: flex;
+  gap: inherit;
+}
+
+.nav nav a {
+  padding: 8px 0;
+  color: var(--chalk-2);
+  text-decoration: none;
+}
+
+.nav nav a:hover {
+  color: var(--chalk);
+  text-decoration: underline;
+}
+
+.lang {
+  display: flex;
+  padding: 3px;
+  background: var(--sunken);
+  border-radius: 999px;
+  font-size: .8125rem;
+}
+
+.lang button {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--chalk-3);
+}
+
+.lang button[aria-pressed="true"] {
+  background: var(--chalk);
+  color: var(--shell);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 22px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: rgba(239, 230, 216, .075);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+
+.btn:hover {
+  background: rgba(239, 230, 216, .14);
+  border-color: var(--chalk-3);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn.quiet {
+  padding: 6px 16px;
+}
+
+.btn.primary {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--shell);
+}
+
+.btn.primary:hover {
+  background: #fff8ec;
+}
+
+/* ---------- the pinned story ---------- */
+.pin {
+  position: relative;
+}
+
+.gl .pin {
+  height: calc(100vh * 5.2);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 10fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  padding: 40px max(var(--pad), calc(50% - 780px)) 64px;
+}
+
+.gl .stage {
+  position: sticky;
+  top: calc(var(--top) + var(--nav));
+  height: calc(100vh - var(--nav));
+  padding-block: 20px;
+}
+
+.gl .copy {
+  align-self: start;
+  margin-top: max(8px, calc((100vh - var(--nav) - 700px) / 2));
+}
+
+.lede {
+  max-width: 36ch;
+  margin-top: 20px;
+  color: var(--chalk-2);
+}
+
+html:not(.gl) .live {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin-top: 26px;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: background .25s, border-color .25s;
+}
+
+.n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--chalk-2);
+  font-size: .8125rem;
+  font-weight: 800;
+  transition: background .25s, color .25s;
+}
+
+.steps h2,
+.cap h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -.012em;
+}
+
+.steps p,
+.cap p {
+  font-size: .9375rem;
+  color: var(--chalk-2);
+}
+
+/* with the 3D scene a step's text opens when its turn comes */
+.gl .steps li>div {
+  display: grid;
+  grid-template-rows: auto 0fr;
+  transition: grid-template-rows .3s;
+}
+
+.gl .steps li.on>div {
+  grid-template-rows: auto 1fr;
+}
+
+.gl .steps p {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gl .steps li.on {
+  background: var(--panel);
+  border-color: var(--edge);
+}
+
+.gl .steps li.on .n,
+.cap .n {
+  background: var(--chalk);
+  color: var(--shell);
+}
+
+.gl .steps li.on p {
+  color: var(--chalk);
+}
+
+.show {
+  container-type: inline-size;   /* the app's views scale to its width */
+  min-width: 0;
+  justify-self: center;
+  width: min(100%, calc((100vh - var(--nav) - 130px) * 1040 / 620));
+}
+
+/* without the 3D scene: the text, then the four views one below the other, each under its step */
+.still .stage {
+  display: block;
+  max-width: 1048px;
+  margin-inline: auto;
+}
+
+.still .show {
+  width: 100%;
+}
+
+.still .steps {
+  display: none;
+}
+
+html:not(.still) .cap {
+  display: none;
+}
+
+.cap {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  max-width: 62ch;
+  margin: 64px 0 18px;
+}
+
+/* what the scroll is at right now, in one line */
+.file {
+  min-height: 34px;
+  margin-top: 14px;
+  font-size: .9375rem;
+  color: var(--chalk-2);
+}
+
+.file b {
+  color: var(--chalk);
+  font-weight: 700;
+}
+
+.still .file {
+  display: none;
+}
+
+/* ---------- the app's views, drawn at the app's own size and scaled to the width of .show (--k) ---------- */
+.app {
+  --aw: 1040;
+  --ah: 620;
+  --k: tan(atan2(100cqw, calc(var(--aw) * 1px)));   /* a length divided by a length */
+  display: grid;
+}
+
+.view {
+  position: relative;
+  display: grid;
+  grid-template-columns: 584px minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  width: calc(var(--aw) * 1px);
+  height: calc(var(--ah) * 1px);
+  padding: 20px;
+  /* scaled, and the margins take back the room the unscaled box would hold */
+  transform: scale(var(--k, 1));
+  transform-origin: 0 0;
+  margin: 0 calc(var(--aw) * (var(--k, 1) - 1) * 1px) calc(var(--ah) * (var(--k, 1) - 1) * 1px) 0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--shell);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gl .view {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .25s, visibility 0s .25s;
+}
+
+.gl .view.on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity .25s;
+}
+
+.boardwrap {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* the Engine's bar beside the board: cream is White's share */
+.evalbar {
+  --w: 50%;
+  border-radius: 4px;
+  background: linear-gradient(to top, var(--chalk) var(--w), #0f0c0a var(--w));
+}
+
+.evalbar.off {
+  visibility: hidden;
+}
+
+.board {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+
+.flat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.lit .flat {
+  visibility: hidden;
+}
+
+.side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.card {
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.card h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -.012em;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--chalk);
+}
+
+.dot.w {
+  background: var(--chalk);
+}
+
+.pl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+}
+
+.pl b {
+  margin-right: auto;
+  font-weight: 700;
+}
+
+.pl>span {
+  font-weight: 700;
+}
+
+.pl .un {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--chalk-3);
+}
+
+.meta {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.meta b {
+  font-weight: 700;
+  color: var(--chalk-2);
+}
+
+.moves {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+}
+
+.moves li {
+  display: grid;
+  grid-template-columns: 34px 1fr 1fr;
+  align-items: center;
+}
+
+.moves .no {
+  color: var(--chalk-3);
+}
+
+.moves b {
+  justify-self: start;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.gl .moves b {
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.gl .moves b.in {
+  opacity: 1;
+}
+
+.moves b.cur {
+  background: var(--green);
+  border-color: var(--select-edge);
+}
+
+.moves b.great {
+  color: var(--engine);
+  text-decoration: underline;
+}
+
+.moves b.blunder {
+  color: var(--blunder-ink);
+  text-decoration: underline;
+}
+
+.moves .res {
+  font-weight: 800;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  color: var(--shell);
+  background: var(--great);
+}
+
+.badge.blunder {
+  background: var(--blunder);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  gap: 9px 10px;
+  align-items: center;
+  margin-top: 10px;
+  color: var(--chalk-2);
+}
+
+.pair>span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pair .who {
+  justify-content: center;
+  font-size: 12.5px;
+  color: var(--chalk);
+}
+
+.pair b {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--chalk);
+}
+
+.pair .acc {
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  align-items: baseline;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 20px;
+}
+
+.acc small {
+  font-size: 11px;
+}
+
+.acc.w {
+  background: var(--chalk);
+  color: var(--shell);
+}
+
+.acc.b {
+  background: var(--shell);
+}
+
+.pair .bad {
+  color: var(--blunder-ink);
+}
+
+/* the Engine's verdicts come when it is through */
+.gl .view:not(.done) [data-acc] {
+  color: transparent;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  border-radius: 8px;
+  background: var(--sunken);
+}
+
+.engine {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.notes {
+  min-height: 128px;
+}
+
+.note {
+  display: none;
+}
+
+.note.on {
+  display: block;
+}
+
+.note p {
+  color: var(--chalk-2);
+}
+
+.note p b {
+  color: var(--chalk);
+}
+
+.note .what {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 15.5px;
+}
+
+.note .swing {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.seg {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 6px;
+  font-size: 13px;
+}
+
+.seg>* {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--chalk-2);
+}
+
+.seg b {
+  background: var(--green);
+  border-color: var(--select-edge);
+  color: var(--chalk);
+}
+
+.ops {
+  list-style: none;
+  font-size: 13px;
+}
+
+.ops li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 46px 46px 34px;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  margin-inline: -8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--rule);
+  line-height: 1.3;
+}
+
+.ops li>span:nth-child(3),
+.ops li>span:nth-child(5) {
+  text-align: right;
+}
+
+.ops li>span:nth-child(5) {
+  font-weight: 700;
+}
+
+.ops .th {
+  min-height: 30px;
+  border-top: 0;
+  font-size: 12px;
+  color: var(--chalk-3);
+}
+
+.ops .th>span:last-child {
+  grid-column: span 2;
+  text-align: left;
+}
+
+/* the opening this Game counts in */
+.ops .me {
+  border-radius: 8px;
+  background: var(--green);
+  outline: 1px solid var(--select-edge);
+  border-top-color: transparent;
+}
+
+.ops .me+li {
+  border-top-color: transparent;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar i {
+  flex: 1;
+  background: var(--blunder);
+}
+
+.bar .w {
+  background: var(--great);
+}
+
+.bar .d {
+  background: var(--drawn);
+}
+
+.bar [data-n="2"] {
+  flex: 2;
+}
+
+.bar [data-n="3"] {
+  flex: 3;
+}
+
+/* ---------- sections ---------- */
+.sec {
+  padding: clamp(72px, 9vw, 132px) max(var(--pad), calc(50% - 600px));
+}
+
+.sec .intro p,
+.close p {
+  max-width: 56ch;
+  margin-top: 18px;
+  color: var(--chalk-2);
+}
+
+.more {
+  background: var(--shell);
+  border-block: 1px solid var(--rule);
+}
+
+.views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(28px, 5vw, 72px);
+  margin-top: 44px;
+}
+
+.views div {
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.views dt {
+  font-weight: 800;
+  letter-spacing: -.012em;
+}
+
+.views dd {
+  margin-top: 4px;
+  color: var(--chalk-2);
+}
+
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+
+.stat {
+  padding: 6px 22px 10px;
+  font-size: 1rem;
+}
+
+.stat h3,
+.stat p {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+}
+
+.stat h3 {
+  font-size: 1.125rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.stat h3 small {
+  margin-left: auto;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--chalk-3);
+}
+
+.stat p>span {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.stat b {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.stat p small {
+  min-width: 96px;
+  font-size: .875rem;
+  color: var(--chalk-2);
+}
+
+.stat .gap {
+  margin-top: 6px;
+  border-top: 1px solid var(--rule);
+}
+
+/* the closing field: the app's dark green */
+.close {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 88px);
+  align-items: center;
+  background: var(--green);
+}
+
+.close p {
+  color: #d5dfd3;
+}
+
+.close :focus-visible {
+  outline-color: var(--chalk);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+body>footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 32px;
+  padding: 32px max(var(--pad), calc(50% - 600px)) 44px;
+  background: var(--shell);
+  font-size: .875rem;
+  color: var(--chalk-3);
+}
+
+body>footer p {
+  flex: 1 1 320px;
+  max-width: 72ch;
+}
+
+body>footer nav {
+  display: flex;
+  gap: 22px;
+}
+
+/* ---------- a narrow window with the 3D scene: one column, and only the current step's text ---------- */
+@media (max-width: 1040px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gl .stage {
+    align-content: start;
+    gap: 12px;
+  }
+
+  .gl .copy {
+    margin-top: 0;
+  }
+
+  .gl h1 {
+    font-size: clamp(1.75rem, 5vw, 2.25rem);
+  }
+
+  .gl .lede {
+    display: none;
+  }
+
+  .gl .steps {
+    margin-top: 10px;
+    min-height: 106px;
+    align-content: start;
+  }
+
+  /* before the first step all four stand there by name, side by side; then only the current one */
+  .gl .steps:not(:has(li.on)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gl .steps:has(li.on) li:not(.on) {
+    display: none;
+  }
+
+  .gl .steps li {
+    padding-block: 6px;
+  }
+
+  .gl .show {
+    width: min(100%, calc((100vh - var(--nav) - 290px) * 1040 / 620));
+  }
+
+  .score,
+  .close {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .close .board {
+    width: min(320px, 70vw);
+  }
+}
+
+/* ---------- a phone: the board above, the app's panel below it ---------- */
+@media (max-width: 760px) {
+  .nav nav {
+    display: none;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+  }
+
+  .stage {
+    padding-top: 28px;
+  }
+
+  .app {
+    --aw: 430;
+    --ah: 850;
+  }
+
+  .view {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .boardwrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .evalbar {
+    display: none;
+  }
+
+  .still [data-view="enter"] {
+    --ah: 770;
+  }
+
+  .still [data-view="mistake"] {
+    --ah: 800;
+  }
+
+  /* the table needs no board beside it */
+  .still [data-view="openings"] {
+    --ah: 440;
+  }
+
+  .still [data-view="openings"] .boardwrap {
+    display: none;
+  }
+
+  .gl .show {
+    width: min(100%, calc((100vh - var(--nav) - 290px) * 430 / 850));
+  }
+
+  .cap {
+    margin-top: 48px;
+  }
+
+  .views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat {
+    padding-inline: 16px;
+  }
+
+  .stat p {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .stat p>span {
+    flex: 1 1 100%;
+  }
+
+  .stat p small {
+    min-width: 0;
+  }
+}
+
+/* a low, wide screen: smaller type, so the four steps fit beside the board */
+@media (min-width: 1041px) and (max-height: 700px) {
+  h1 {
+    font-size: 2.25rem;
+  }
+
+  .lede {
+    margin-top: 12px;
+    font-size: 1rem;
+  }
+
+  .steps {
+    margin-top: 14px;
+    gap: 0;
+  }
+
+  .steps li {
+    padding-block: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
