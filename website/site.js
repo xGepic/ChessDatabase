@@ -5,7 +5,6 @@ import { N, square, fenOf, loadPieces, drawPosition, drawGraph } from './board.j
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = document.documentElement;
 const clamp = v => Math.min(1, Math.max(0, v));
-const sstep = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const TITLE = { de: 'Chess Database: meine Turnierpartien, von Stockfish geprüft', en: 'Chess Database: my tournament games, checked by Stockfish' };
 const BLUNDER = PLIES.findIndex(p => p.mark === 'blunder') + 1;   // the ply the story turns on
 
@@ -18,7 +17,7 @@ export function scenes(p) {
   const punish = Math.round(clamp((p - .7) / .09) * (N - BLUNDER));  // after the blunder has been looked at, the rest plays out
   const ply = at < 2 ? entered : at === 2 ? Math.round(sweep * N) : at === 3 ? BLUNDER + punish : N;
   return {
-    view, step: at - 1, ply, tilt: 1 - sstep(.02, .1, p),
+    view, step: at - 1, ply,
     listed: at < 2 ? entered : N, result: p >= .38,
     assessed: at < 2 ? 0 : at === 2 ? sweep * N : N, done: p >= .58,
     arrow: p >= .63 && p < .7,
@@ -53,7 +52,7 @@ function show(view, s) {
     el.textContent = PLIES.filter((p, i) => p.mark === mark && (i % 2 ? 'b' : 'w') === side && s.assessed >= i + 1).length;
   }
   const bar = $('[data-bar]', view);
-  bar.classList.toggle('off', s.assessed < s.ply || !s.assessed);
+  bar.classList.toggle('off', !s.assessed);   // there from the moment the Engine starts: the position on the board is always one it has reached
   bar.style.setProperty('--w', WHITE[s.ply] + '%');
 }
 
@@ -82,7 +81,7 @@ export function frame(dt) {
   const p = progress();
   sp = sp === undefined ? p : sp + (p - sp) * (1 - Math.exp(-dt * 10));   // a wheel's steps become a glide
   const s = scenes(sp);
-  once('ui', [s.view, s.step, s.ply, s.listed, s.result, Math.floor(s.assessed), s.done, s.note].join(), () => {
+  once('ui', [s.view, s.step, s.ply, s.listed, s.result, Math.floor(s.assessed), s.assessed > 0, s.done, s.note].join(), () => {
     for (const el of views) { el.classList.toggle('on', el.dataset.view === s.view); el.classList.toggle('done', s.done); }
     $$('li', steps).forEach((li, i) => li.classList.toggle('on', i === s.step));
     show($(`[data-view="${s.view}"]`), s);

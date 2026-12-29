@@ -1,5 +1,5 @@
-// Chess Database website: the 3D scene. One wooden demonstration board with its 32 flat pieces stands in the slot the page
-// gives it; the pieces slide to where the story's ply puts them. 1 world unit = 1 CSS px at z = 0. Nothing is lit: the shadows are drawn.
+// Chess Database website: the 3D scene. One wooden demonstration board with its 32 flat pieces lies face-on in the slot the page
+// gives it, exactly where the flat picture was; the pieces slide to where the story's ply puts them. 1 world unit = 1 CSS px at z = 0. Nothing is lit: the shadows are drawn.
 import * as THREE from './vendor/three.module.min.js';
 import { TRACK, PIECES, canvas as make, drawBoard, drawUnder, drawOver } from './board.js';
 
@@ -26,7 +26,7 @@ export function start({ canvas, imgs, frame, marksOf }) {
   gx.shadowColor = 'rgba(8,4,2,.9)'; gx.shadowBlur = 26; gx.fillStyle = 'rgba(8,4,2,.9)'; gx.fillRect(48, 48, 160, 160);
 
   const board = new THREE.Group();
-  const ground = plane(1.6, { map: tex(gc) }, 0, -.1);   // the board fills 160 of its 256 pixels
+  const ground = plane(1.6, { map: tex(gc), opacity: .35 }, 0, -.1); ground.position.y = -.02;   // the board fills 160 of its 256 pixels
   const wood = [0x5b3a27, 0x5b3a27, 0x6a4530, 0x3d2619, 0x4a2f20, 0x4a2f20].map(color => new THREE.MeshBasicMaterial({ color, depthTest: false }));   // the slab's sides: the top one catches the light, the bottom one lies in shade
   const slab = new THREE.Mesh(new THREE.BoxGeometry(1.03, 1.03, .05), wood); slab.position.z = -.026; slab.renderOrder = 1;
   const [bc, bx] = make(S, S); drawBoard(bx, S);
@@ -55,7 +55,7 @@ export function start({ canvas, imgs, frame, marksOf }) {
   const box = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - W / 2, y: H / 2 - (r.top + r.height / 2), w: r.width, top: r.top, bottom: r.bottom }; };
   const slots = Object.fromEntries([...document.querySelectorAll('[data-view]')].map(v => [v.dataset.view, v.querySelector('[data-board]')])), endEl = $('[data-end]');
 
-  let last = performance.now(), cleared = false, key = '', from, time = 1, cur, lean = 1, marks = '';
+  let last = performance.now(), cleared = false, key = '', from, time = 1, cur, marks = '';
   renderer.setAnimationLoop(now => {
     const dt = Math.min(Math.max(now - last, 0) / 1000, .1); last = now;   // the first frame's time can lie before the start
     const s = frame(dt), here = box(slots[s.view]), end = box(endEl);
@@ -69,10 +69,7 @@ export function start({ canvas, imgs, frame, marksOf }) {
     time = Math.min(1, time + dt / FLY);
     const e = sstep(0, 1, time);
     cur = e < 1 ? { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), w: lerp(from.w, to.w, e) } : { x: to.x, y: to.y, w: to.w };
-    lean += ((toEnd ? .75 : s.tilt) - lean) * (1 - Math.exp(-dt * 6));   // how far the board leans back: a board on a table at first, upright for the analysis
     board.position.set(cur.x, cur.y + Math.sin(e * Math.PI) * 60, 0); board.scale.setScalar(cur.w);
-    board.rotation.set(-(.14 + .5 * lean), .16 * lean, .07 * lean);
-    ground.position.set(.015 * lean, -.02 - .06 * lean, -.1); ground.material.opacity = .35 + .4 * lean;
 
     const m = marksOf(s), mk = JSON.stringify(m);
     if (mk !== marks) { marks = mk; drawUnder(ux, S, m); drawOver(ox, S, m); under.material.map.needsUpdate = over.material.map.needsUpdate = true; }

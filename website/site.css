@@ -457,10 +457,23 @@ html:not(.still) .cap {
   width: 100%;
   height: 100%;
   border-radius: inherit;
+  box-shadow: 0 0 0 8px #4a2f20;   /* the wooden edge of the 3D board, so the flat picture has it too */
+}
+
+/* The 3D picture fades in over the flat one, which then fades out beneath it: the handover is never a jump. */
+#gl {
+  opacity: 0;
+}
+
+.lit #gl {
+  opacity: 1;
+  transition: opacity .5s;
 }
 
 .lit .flat {
   visibility: hidden;
+  opacity: 0;
+  transition: opacity .3s .5s, visibility 0s .8s;
 }
 
 .side {
